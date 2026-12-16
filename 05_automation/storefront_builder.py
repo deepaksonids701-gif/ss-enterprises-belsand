@@ -147,6 +147,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <span class="pill">Service Areas: {areas}</span>
         {f'<a class="pill" style="color:#86efac;text-decoration:none;font-weight:600;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp / Call: {wa_display}</a>' if wa_digits and wa_display else ''}
         <button type="button" class="pill" id="heroPayBtn" style="border:0;color:#fff;background:#16a34a;font-weight:700;cursor:pointer;">Pay UPI / WhatsApp Order</button>
+        <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer / Manager Login</button>
+        <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Open Dealer Dashboard (Ops)</a>
         {f'<span class="pill">GSTIN: {gstin}</span>' if gstin else ''}
         {f'<a class="pill" style="color:#fff;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial Listing</a>' if justdial else ''}
       </div>
@@ -254,17 +256,53 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     </div>
   </div>
 
+  <div class="modal-bg" id="dealerLoginModal">
+    <div class="modal" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.12rem;">Dealer / Manager Portal Login</h2>
+          <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted);">{shop_name} — Stock, Orders, Bill Book &amp; Cash Tracking</p>
+        </div>
+        <button class="btn btn-outline" id="closeDealerLoginBtn" type="button">Close</button>
+      </div>
+      <div id="dlSignedOutBox">
+        <button type="button" id="dlGoogleBtn" class="btn" style="width:100%;margin-bottom:10px;">Sign in with Google (Dealer / Owner)</button>
+        <form id="dlEmailForm" style="display:flex;flex-direction:column;gap:8px;">
+          <input id="dlEmailIn" type="email" placeholder="Dealer / Manager / Staff Email" required />
+          <input id="dlPassIn" type="password" placeholder="Password" required />
+          <button type="submit" class="btn" style="background:#16a34a;">Sign in with Email</button>
+        </form>
+        <div style="text-align:center;margin:12px 0 8px;font-size:0.78rem;color:var(--muted);">OR OFFLINE / PIN PORTAL</div>
+        <a href="./ops/" class="btn btn-outline" style="display:block;text-align:center;text-decoration:none;width:100%;">Open Full Ops App (PIN / Install PWA)</a>
+      </div>
+      <div id="dlSignedInBox" style="display:none;padding:12px;background:#f8fafc;border:1px solid var(--border);border-radius:10px;">
+        <div style="font-size:0.86rem;margin-bottom:8px;">
+          Signed in: <strong id="dlUserEmail">-</strong><br>
+          Role: <strong id="dlUserRole" style="color:#0369a1;">-</strong>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a href="./ops/" class="btn" style="flex:1;text-align:center;text-decoration:none;background:#16a34a;">Open Management &amp; Bill Book</a>
+          <button type="button" id="dlLogoutBtn" class="btn btn-outline">Sign Out</button>
+        </div>
+      </div>
+      <p id="dlErr" style="color:#dc2626;font-size:0.8rem;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+
   <script type="module">
     import {{ initializeApp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import {{ getFirestore, collection, onSnapshot, addDoc, serverTimestamp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import {{ getFirestore, collection, doc, getDoc, setDoc, onSnapshot, addDoc, serverTimestamp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import {{ getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signInWithEmailAndPassword, onAuthStateChanged, signOut }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
     const STATIC_ITEMS = {items_json};
     let ITEMS = STATIC_ITEMS.map(x => ({{ ...x }}));
     const WA_NUMBER = "{wa_digits}";
     const UPI_ID = "{upi_id}";
     const SHOP_NAME = "{shop_name}";
+    const BOOTSTRAP_OWNER_EMAIL = "deepaksoni.ds701@gmail.com";
     const cart = {{}};
     let fbDb = null;
+    let fbAuth = null;
     let visitorGeo = {{
       ip: "", city: "", region: "", country: "", postal: "",
       lat: null, lng: null, source: "ip-geo"
@@ -313,6 +351,45 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       }});
       const db = getFirestore(fbApp);
       fbDb = db;
+      fbAuth = getAuth(fbApp);
+      getRedirectResult(fbAuth).catch(() => {{}});
+      onAuthStateChanged(fbAuth, async (user) => {{
+        const openBtn = document.getElementById("dealerLoginOpenBtn");
+        const opsPill = document.getElementById("dealerOpsLinkPill");
+        const outBox = document.getElementById("dlSignedOutBox");
+        const inBox = document.getElementById("dlSignedInBox");
+        const errEl = document.getElementById("dlErr");
+        if (!user) {{
+          if (openBtn) openBtn.textContent = "Dealer / Manager Login";
+          if (opsPill) opsPill.style.display = "none";
+          if (outBox) outBox.style.display = "";
+          if (inBox) inBox.style.display = "none";
+          return;
+        }}
+        try {{
+          const roleRef = doc(db, "roles", user.uid);
+          let roleSnap = await getDoc(roleRef);
+          if (!roleSnap.exists() && user.email === BOOTSTRAP_OWNER_EMAIL && user.emailVerified) {{
+            await setDoc(roleRef, {{ role: "owner", email: user.email, name: (user.displayName || "Owner").slice(0, 100) }});
+            roleSnap = await getDoc(roleRef);
+          }}
+          if (!roleSnap.exists()) {{
+            if (errEl) errEl.textContent = "No role assigned for " + (user.email || user.uid) + ". Ask Owner to add your email in Team & PINs.";
+            await signOut(fbAuth);
+            return;
+          }}
+          const roleName = String(roleSnap.data().role || "staff").toUpperCase();
+          if (openBtn) openBtn.textContent = `Logged in: ${{roleName}}`;
+          if (opsPill) opsPill.style.display = "inline-block";
+          if (document.getElementById("dlUserEmail")) document.getElementById("dlUserEmail").textContent = user.email || user.uid;
+          if (document.getElementById("dlUserRole")) document.getElementById("dlUserRole").textContent = roleName;
+          if (outBox) outBox.style.display = "none";
+          if (inBox) inBox.style.display = "block";
+          if (errEl) errEl.textContent = "";
+        }} catch (err) {{
+          if (errEl) errEl.textContent = err.message;
+        }}
+      }});
       onSnapshot(collection(db, "inventory"), (snap) => {{
         if (snap.empty) {{
           if (applyLocalPreviewFallback()) {{
@@ -743,11 +820,52 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       document.getElementById("orderHint").textContent = "Order summary copied!";
     }});
 
+    document.getElementById("dealerLoginOpenBtn").addEventListener("click", () => {{
+      document.getElementById("dealerLoginModal").classList.add("open");
+    }});
+    document.getElementById("closeDealerLoginBtn").addEventListener("click", () => {{
+      document.getElementById("dealerLoginModal").classList.remove("open");
+    }});
+    document.getElementById("dlGoogleBtn").addEventListener("click", async () => {{
+      const errEl = document.getElementById("dlErr");
+      errEl.textContent = "";
+      if (!fbAuth) {{ errEl.textContent = "Firebase loading..."; return; }}
+      const provider = new GoogleAuthProvider();
+      try {{
+        await signInWithPopup(fbAuth, provider);
+      }} catch (err) {{
+        if (err.code === "auth/popup-blocked") {{
+          await signInWithRedirect(fbAuth, provider);
+        }} else if (err.code === "auth/unauthorized-domain") {{
+          errEl.textContent = "Add '" + location.hostname + "' in Firebase Console -> Authentication -> Settings -> Authorized domains.";
+        }} else {{
+          errEl.textContent = err.message;
+        }}
+      }}
+    }});
+    document.getElementById("dlEmailForm").addEventListener("submit", async (e) => {{
+      e.preventDefault();
+      const errEl = document.getElementById("dlErr");
+      errEl.textContent = "";
+      if (!fbAuth) return;
+      try {{
+        await signInWithEmailAndPassword(fbAuth, document.getElementById("dlEmailIn").value.trim(), document.getElementById("dlPassIn").value);
+      }} catch (err) {{
+        errEl.textContent = err.message;
+      }}
+    }});
+    document.getElementById("dlLogoutBtn").addEventListener("click", async () => {{
+      if (fbAuth) await signOut(fbAuth);
+    }});
+
     searchBox.addEventListener("input", renderGrid);
     catFilter.addEventListener("change", renderGrid);
     brandFilter.addEventListener("change", renderGrid);
     renderGrid();
     updateCartBar();
+    if (new URLSearchParams(location.search).get("login") === "1") {{
+      document.getElementById("dealerLoginModal").classList.add("open");
+    }}
     if (urlSku) {{
       const cardEl = document.getElementById("card-" + urlSku);
       if (cardEl) {{

@@ -148,7 +148,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button id="syncLocalEditsBtn" class="btn btn-green" type="button" style="display:none;">Push Local Photos &amp; Edits to Cloud</button>
-        <button id="seedCloudBtn" class="btn" type="button" style="display:none;">Sync 35 Items to Cloud</button>
+        <button id="seedCloudBtn" class="btn" type="button" style="display:none;">Sync All Items to Cloud</button>
         <button id="logoutBtn" class="btn btn-outline" type="button">Lock / Sign Out</button>
       </div>
     </header>
