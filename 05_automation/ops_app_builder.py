@@ -102,7 +102,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     .ok {{ color: #4ade80; border-color: #22c55e; }}
     .qty-btn {{ width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; font-weight: 700; }}
     @media (max-width: 640px) {{
-      body {{ padding: 10px 10px 48px; }}
+      body {{ padding: 10px 10px 78px; }}
       header {{ padding: 12px; gap: 8px; }}
       .kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }}
       .kpi {{ padding: 10px 11px; }}
@@ -112,6 +112,17 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       .panel {{ padding: 12px; }}
       .form-grid {{ grid-template-columns: 1fr; }}
     }}
+    .quick-search-bar {{ background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; }}
+    .quick-search-bar input {{ flex: 1; min-width: 0; font-size: 0.9rem; }}
+    .ops-search-fab {{ position: fixed; right: 14px; bottom: 16px; z-index: 35; background: linear-gradient(135deg, #0284c7, #16a34a); color: #fff; border: 2px solid #7dd3fc; border-radius: 999px; padding: 10px 16px; font-weight: 700; font-size: 0.85rem; cursor: pointer; box-shadow: 0 8px 22px rgba(2,132,199,0.42); display: inline-flex; align-items: center; gap: 6px; }}
+    .qs-modal-bg {{ position: fixed; inset: 0; background: rgba(2,6,23,0.78); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 60; }}
+    .qs-modal-bg.open {{ display: flex; }}
+    .qs-modal {{ background: var(--card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 620px; max-height: 90vh; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }}
+    .qs-item {{ background: var(--content); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }}
+    .qs-head {{ display: flex; gap: 12px; align-items: flex-start; }}
+    .qs-head img {{ width: 72px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex: 0 0 auto; background: #1e293b; }}
+    .qs-meta-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; font-size: 0.8rem; background: rgba(30,41,59,0.55); padding: 8px; border-radius: 8px; border: 1px solid var(--border); }}
+    .qs-actions {{ display: flex; flex-wrap: wrap; gap: 6px; }}
     .num-in {{ width: 74px; padding: 4px 6px; }}
     .status-banner {{ padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; display: none; }}
     .status-banner.ok {{ display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #86efac; }}
@@ -122,7 +133,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     .invoice-sheet th, .invoice-sheet td {{ border-bottom: 1px solid #e2e8f0; color: #0f172a; }}
     @media print {{
       body {{ background: #fff; padding: 0; }}
-      header, .kpis, .tabs, #ordersPanel, #inventoryPanel, #alertsPanel, #teamPanel, .no-print {{ display: none !important; }}
+      header, .kpis, .tabs, .quick-search-bar, .ops-search-fab, .qs-modal-bg, #ordersPanel, #inventoryPanel, #alertsPanel, #teamPanel, .no-print {{ display: none !important; }}
       #billbookPanel {{ display: block !important; background: #fff; border: 0; padding: 0; }}
       .invoice-sheet {{ border: 0; margin: 0; padding: 0; }}
     }}
@@ -158,11 +169,17 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         <p class="sub" id="roleSubtitle">Sync Status{wa_label}{gstin_label}</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="openQuickSearchBtn" class="btn" type="button" style="background:#0f766e;">Search SKU / Item</button>
         <button id="syncLocalEditsBtn" class="btn btn-green" type="button" style="display:none;">Push Local Photos &amp; Edits to Cloud</button>
         <button id="seedCloudBtn" class="btn" type="button" style="display:none;">Sync All Items to Cloud</button>
         <button id="logoutBtn" class="btn btn-outline" type="button">Lock / Sign Out</button>
       </div>
     </header>
+
+    <form id="globalSearchForm" class="quick-search-bar">
+      <input id="globalSearchInput" type="search" placeholder="Search by SKU (e.g. SS-SEC-001) or Product Name / Brand..." autocomplete="off" />
+      <button class="btn btn-green" type="submit">Search</button>
+    </form>
 
     <section class="kpis" id="kpiGrid"></section>
 
@@ -394,6 +411,26 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       </form>
       <p id="pinSaveMsg" class="sub" style="margin-top:8px;color:#4ade80;"></p>
     </section>
+
+    <button type="button" id="opsSearchFab" class="ops-search-fab" aria-label="Search Product by SKU or Name">🔍 Search SKU</button>
+  </div>
+
+  <div class="qs-modal-bg" id="quickSearchModal">
+    <div class="qs-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;">Quick Product &amp; SKU Lookup</h2>
+          <p class="sub" style="margin:2px 0 0;">Type SKU number (e.g. <code>SS-SEC-001</code> / <code>001</code>) or product name</p>
+        </div>
+        <button type="button" class="btn btn-outline" id="closeQuickSearchBtn">Close</button>
+      </div>
+      <form id="modalSearchForm" style="display:flex;gap:8px;">
+        <input id="modalSearchInput" type="search" style="flex:1;min-width:0;" placeholder="Enter SKU or Product Name..." autocomplete="off" />
+        <button type="submit" class="btn btn-green">Search</button>
+      </form>
+      <div id="quickSearchMeta" class="sub"></div>
+      <div id="quickSearchResults" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
   </div>
 
   <script type="module">
@@ -1639,6 +1676,150 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }});
 
     document.getElementById("invSearch").addEventListener("input", renderInventory);
+
+    function escQs(val) {{
+      return String(val || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }}
+
+    function resolveOpsImg(rawImg) {{
+      const s = String(rawImg || "").trim();
+      if (!s) return "";
+      if (s.startsWith("data:") || s.startsWith("http") || s.startsWith("../")) return s;
+      return "../" + s;
+    }}
+
+    function renderQuickSearchResults(rawQuery) {{
+      const q = String(rawQuery || "").trim().toLowerCase();
+      const metaEl = document.getElementById("quickSearchMeta");
+      const listEl = document.getElementById("quickSearchResults");
+      if (!listEl || !metaEl) return;
+      const matches = !q
+        ? state.items.slice(0, 8)
+        : state.items
+            .map(item => {{
+              const sku = String(item["Master SKU"] || "").toLowerCase();
+              const hay = `${{sku}} ${{item["Item Name"] || ""}} ${{item.Brand || ""}} ${{item.Category || ""}} ${{item["Customer Description"] || ""}}`.toLowerCase();
+              let score = 0;
+              if (sku === q) score += 100;
+              else if (sku.includes(q)) score += 40;
+              if (hay.includes(q)) score += 15;
+              const parts = q.split(/\\s+/).filter(Boolean);
+              if (parts.length && parts.every(p => hay.includes(p))) score += 10;
+              return {{ item, score }};
+            }})
+            .filter(x => x.score > 0)
+            .sort((a, b) => b.score - a.score)
+            .map(x => x.item);
+
+      metaEl.textContent = q
+        ? `Found ${{matches.length}} matching product(s) for "${{rawQuery}}"`
+        : `Showing first ${{matches.length}} of ${{state.items.length}} items (type SKU or name to filter)`;
+
+      if (!matches.length) {{
+        listEl.innerHTML = `<div class="qs-item"><div class="sub">No product matched "${{escQs(rawQuery)}}". Try SKU code like <code>SS-SEC-001</code>, <code>SS-APP-009</code>, or a keyword like <code>CP Plus</code>, <code>Sofa</code>, <code>Inverter</code>.</div></div>`;
+        return;
+      }}
+
+      const isOwner = activeRole === "owner";
+      const canStock = activeRole === "owner" || activeRole === "manager";
+      listEl.innerHTML = matches.slice(0, 15).map(item => {{
+        const sku = item["Master SKU"] || "";
+        const qty = Number(item["Stock Qty"] || 0);
+        const mrp = Number(item["MRP"] || 0);
+        const disc = Number(item["Discount %"] || 0);
+        const sell = Number(item["Selling Price"] || 0);
+        const cost = Number(item["Cost Price"] || 0);
+        const margin = (sell > 0 && cost > 0) ? (sell - cost) : 0;
+        const imgSrc = resolveOpsImg(item["Image"]);
+        const priceStr = sell > 0 ? `Rs. ${{sell}}` : "Blank (Ask Rate)";
+        return `<div class="qs-item">
+          <div class="qs-head">
+            ${{imgSrc ? `<img src="${{escQs(imgSrc)}}" alt="${{escQs(sku)}}" />` : ""}}
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge" style="color:var(--primary);border-color:var(--primary);">${{escQs(sku)}}</span>
+                <span class="badge ${{qty <= BUFFER_MAX ? "low" : "ok"}}">Stock: ${{qty}} pcs</span>
+              </div>
+              <div style="font-weight:700;font-size:0.96rem;margin-top:4px;">${{escQs(item["Item Name"])}}</div>
+              <div class="sub">${{escQs(item.Brand || "-")}} &bull; ${{escQs(item.Category || "-")}}</div>
+            </div>
+          </div>
+          <div class="qs-meta-grid">
+            <div><span class="sub">Selling Price</span><br><strong style="color:#4ade80;">${{priceStr}}</strong></div>
+            <div><span class="sub">MRP / Disc</span><br><strong>${{mrp > 0 ? "Rs. " + mrp : "-"}} (${{disc}}%)</strong></div>
+            <div><span class="sub">HSN / GST</span><br><strong>${{escQs(item["HSN Code"] || "-")}} / ${{escQs(item["GST %"] || 18)}}%</strong></div>
+            ${{isOwner ? `<div><span class="sub">Cost / Profit</span><br><strong>Rs. ${{cost}} ${{margin ? "(+Rs. " + margin + ")" : ""}}</strong></div>` : ""}}
+          </div>
+          ${{item["Customer Description"] ? `<div class="sub" style="line-height:1.4;">${{escQs(item["Customer Description"])}}</div>` : ""}}
+          <div class="qs-actions">
+            ${{canStock ? `<button type="button" class="btn btn-outline" style="padding:6px 9px;font-size:0.76rem;" onclick="qsAdjStock('${{escQs(sku)}}', -1)">Stock -1</button><button type="button" class="btn btn-outline" style="padding:6px 9px;font-size:0.76rem;" onclick="qsAdjStock('${{escQs(sku)}}', 1)">Stock +1</button>` : ""}}
+            <button type="button" class="btn btn-green" style="padding:6px 10px;font-size:0.76rem;" onclick="qsQuickOrder('${{escQs(sku)}}')">Use in Order / Sale</button>
+            <button type="button" class="btn" style="padding:6px 10px;font-size:0.76rem;" onclick="qsOpenInInventory('${{escQs(sku)}}')">Open in Inventory</button>
+            <button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:0.76rem;" onclick="qsCopyDetails('${{escQs(sku)}}', this)">Copy Rate</button>
+          </div>
+        </div>`;
+      }}).join("");
+    }}
+
+    function openQuickSearch(initialQuery = "") {{
+      const modal = document.getElementById("quickSearchModal");
+      const mIn = document.getElementById("modalSearchInput");
+      if (!modal || !mIn) return;
+      mIn.value = initialQuery;
+      renderQuickSearchResults(initialQuery);
+      modal.classList.add("open");
+      setTimeout(() => mIn.focus(), 100);
+    }}
+
+    window.qsAdjStock = async function(sku, delta) {{
+      await adjStock(sku, delta);
+      renderQuickSearchResults(document.getElementById("modalSearchInput")?.value || "");
+    }};
+
+    window.qsQuickOrder = function(sku) {{
+      document.getElementById("quickSearchModal").classList.remove("open");
+      activeTab = "orders";
+      renderTabs();
+      const ordSel = document.getElementById("ordSku");
+      if (ordSel) ordSel.value = sku;
+    }};
+
+    window.qsOpenInInventory = function(sku) {{
+      document.getElementById("quickSearchModal").classList.remove("open");
+      activeTab = "inventory";
+      renderTabs();
+      const invIn = document.getElementById("invSearch");
+      if (invIn) {{
+        invIn.value = sku;
+        renderInventory();
+      }}
+    }};
+
+    window.qsCopyDetails = async function(sku, btnEl) {{
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      const p = Number(item["Selling Price"] || 0);
+      const txt = `${{item["Item Name"]}} (${{sku}}) - ${{p > 0 ? "Rs. " + p : "Ask Rate"}} | SS Enterprises Belsand`;
+      try {{
+        await navigator.clipboard.writeText(txt);
+        if (btnEl) {{ btnEl.textContent = "Copied!"; setTimeout(() => {{ btnEl.textContent = "Copy Rate"; }}, 1400); }}
+      }} catch (e) {{}}
+    }};
+
+    document.getElementById("openQuickSearchBtn")?.addEventListener("click", () => openQuickSearch(document.getElementById("globalSearchInput")?.value || ""));
+    document.getElementById("opsSearchFab")?.addEventListener("click", () => openQuickSearch(document.getElementById("globalSearchInput")?.value || ""));
+    document.getElementById("closeQuickSearchBtn")?.addEventListener("click", () => document.getElementById("quickSearchModal")?.classList.remove("open"));
+    document.getElementById("globalSearchForm")?.addEventListener("submit", (e) => {{
+      e.preventDefault();
+      openQuickSearch(document.getElementById("globalSearchInput")?.value || "");
+    }});
+    document.getElementById("modalSearchForm")?.addEventListener("submit", (e) => {{
+      e.preventDefault();
+      renderQuickSearchResults(document.getElementById("modalSearchInput")?.value || "");
+    }});
+    document.getElementById("modalSearchInput")?.addEventListener("input", (e) => {{
+      renderQuickSearchResults(e.target.value || "");
+    }});
     document.getElementById("exportInvBtn").addEventListener("click", () => {{
       const headers = Object.keys(state.items[0] || {{}});
       downloadCsv("catalog_details_updated.csv", headers, state.items);
