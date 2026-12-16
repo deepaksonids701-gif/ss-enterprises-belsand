@@ -80,7 +80,7 @@ def build_whatsapp_html(rows: list[dict], profile: dict, image_prefix: str = "..
     .price {{ color: #15803d; font-weight: 700; font-size: 0.9rem; }}
     .desc {{ font-size: 0.82rem; color: var(--muted); flex: 1; }}
     .copy-row {{ display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); align-items: center; }}
-    .rate-in {{ width: 112px; padding: 5px 8px; border: 1px solid #94a3b8; border-radius: 7px; font-size: 0.78rem; }}
+    .rate-in {{ width: 142px; padding: 5px 8px; border: 1px solid #94a3b8; border-radius: 7px; font-size: 0.78rem; }}
     .btn {{ padding: 6px 10px; border-radius: 7px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 0.76rem; font-weight: 600; cursor: pointer; text-decoration: none; color: var(--text); display: inline-block; }}
     .btn:hover {{ background: #dcfce7; border-color: #16a34a; }}
     .btn-wa {{ background: #16a34a; color: #fff; border-color: #16a34a; }}
