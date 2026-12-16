@@ -68,6 +68,13 @@
     .qs-head img { width: 72px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); flex: 0 0 auto; background: #1e293b; }
     .qs-meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 6px; font-size: 0.8rem; background: rgba(30,41,59,0.55); padding: 8px; border-radius: 8px; border: 1px solid var(--border); }
     .qs-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .qs-chips { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
+    .qs-chips::-webkit-scrollbar { display: none; }
+    .qs-chip { background: var(--content); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; font-weight: 600; white-space: nowrap; flex: 0 0 auto; cursor: pointer; }
+    .qs-chip.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    .qs-alt-box { margin-top: 6px; padding-top: 8px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 6px; }
+    .qs-alt-pill { background: rgba(2,132,199,0.14); border: 1px solid #0284c7; color: #bae6fd; border-radius: 8px; padding: 6px 9px; font-size: 0.76rem; text-align: left; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .qs-alt-pill:hover { background: rgba(2,132,199,0.28); }
     .num-in { width: 74px; padding: 4px 6px; }
     .status-banner { padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; display: none; }
     .status-banner.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #86efac; }
@@ -122,7 +129,7 @@
     </header>
 
     <form id="globalSearchForm" class="quick-search-bar">
-      <input id="globalSearchInput" type="search" placeholder="Search by SKU (e.g. SS-SEC-001) or Product Name / Brand..." autocomplete="off" />
+      <input id="globalSearchInput" type="search" placeholder="Search SKU (SS-SEC-001), Name, or Price (e.g. 2000, under 5000)..." autocomplete="off" />
       <button class="btn btn-green" type="submit">Search</button>
     </form>
 
@@ -370,10 +377,26 @@
         <button type="button" class="btn btn-outline" id="closeQuickSearchBtn">Close</button>
       </div>
       <form id="modalSearchForm" style="display:flex;gap:8px;">
-        <input id="modalSearchInput" type="search" style="flex:1;min-width:0;" placeholder="Enter SKU or Product Name..." autocomplete="off" />
+        <input id="modalSearchInput" type="search" style="flex:1;min-width:0;" placeholder="SKU, Name, or Price (e.g. 2000, under 5000)..." autocomplete="off" />
         <button type="submit" class="btn btn-green">Search</button>
       </form>
-      <div id="quickSearchMeta" class="sub"></div>
+      <div class="qs-chips" id="qsPriceChips">
+        <button type="button" class="qs-chip active" data-pmode="all" onclick="setQsPriceMode('all', this)">All Prices</button>
+        <button type="button" class="qs-chip" data-pmode="u2k" onclick="setQsPriceMode('u2k', this)">Under Rs. 2,000</button>
+        <button type="button" class="qs-chip" data-pmode="2k5k" onclick="setQsPriceMode('2k5k', this)">Rs. 2k - 5k</button>
+        <button type="button" class="qs-chip" data-pmode="5k15k" onclick="setQsPriceMode('5k15k', this)">Rs. 5k - 15k</button>
+        <button type="button" class="qs-chip" data-pmode="15kplus" onclick="setQsPriceMode('15kplus', this)">Rs. 15,000+</button>
+        <button type="button" class="qs-chip" data-pmode="blank" onclick="setQsPriceMode('blank', this)">Blank Rate</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="quickSearchMeta" class="sub" style="flex:1;min-width:160px;"></div>
+        <select id="qsSortSelect" style="padding:5px 8px;font-size:0.78rem;">
+          <option value="best">Sort: Best / Closest Price</option>
+          <option value="price_asc">Price: Low to High</option>
+          <option value="price_desc">Price: High to Low</option>
+          <option value="stock_desc">Stock: High to Low</option>
+        </select>
+      </div>
       <div id="quickSearchResults" style="display:flex;flex-direction:column;gap:10px;"></div>
     </div>
   </div>
@@ -1633,41 +1656,120 @@
       return "../" + s;
     }
 
+    let qsPriceMode = "all";
+
+    window.setQsPriceMode = function(pmode, btn) {
+      qsPriceMode = pmode;
+      document.querySelectorAll("#qsPriceChips .qs-chip").forEach(b => b.classList.toggle("active", b === btn));
+      renderQuickSearchResults(document.getElementById("modalSearchInput")?.value || "");
+    };
+
+    window.qsJumpSku = function(sku) {
+      const mIn = document.getElementById("modalSearchInput");
+      if (mIn) mIn.value = sku;
+      qsPriceMode = "all";
+      document.querySelectorAll("#qsPriceChips .qs-chip").forEach((b, idx) => b.classList.toggle("active", idx === 0));
+      renderQuickSearchResults(sku);
+    };
+
+    function passQsPriceBucket(item, pmode) {
+      const p = Number(item["Selling Price"] || 0);
+      if (pmode === "u2k") return p > 0 && p <= 2000;
+      if (pmode === "2k5k") return p >= 2000 && p <= 5000;
+      if (pmode === "5k15k") return p >= 5000 && p <= 15000;
+      if (pmode === "15kplus") return p >= 15000;
+      if (pmode === "blank") return p <= 0;
+      return true;
+    }
+
     function renderQuickSearchResults(rawQuery) {
       const q = String(rawQuery || "").trim().toLowerCase();
+      const sortBy = document.getElementById("qsSortSelect")?.value || "best";
       const metaEl = document.getElementById("quickSearchMeta");
       const listEl = document.getElementById("quickSearchResults");
       if (!listEl || !metaEl) return;
-      const matches = !q
-        ? state.items.slice(0, 8)
-        : state.items
-            .map(item => {
-              const sku = String(item["Master SKU"] || "").toLowerCase();
-              const hay = `${sku} ${item["Item Name"] || ""} ${item.Brand || ""} ${item.Category || ""} ${item["Customer Description"] || ""}`.toLowerCase();
-              let score = 0;
-              if (sku === q) score += 100;
-              else if (sku.includes(q)) score += 40;
-              if (hay.includes(q)) score += 15;
-              const parts = q.split(/\s+/).filter(Boolean);
-              if (parts.length && parts.every(p => hay.includes(p))) score += 10;
-              return { item, score };
-            })
-            .filter(x => x.score > 0)
-            .sort((a, b) => b.score - a.score)
-            .map(x => x.item);
 
+      const rangeMatch = q.match(/(\d{3,5})\s*(?:-|to)\s*(\d{3,5})/i);
+      const underMatch = q.match(/(?:under|below|upto|kam|max)\s*(?:rs\.?|₹)?\s*(\d{3,5})/i);
+      const standaloneNumMatch = !rangeMatch && !underMatch && !q.includes("ss-")
+        ? q.match(/(?:^|\s)(?:rs\.?|₹)?(\d{3,5})(?:\s|$)/i)
+        : null;
+      const minPrice = rangeMatch ? Math.min(Number(rangeMatch[1]), Number(rangeMatch[2])) : 0;
+      const maxPrice = rangeMatch ? Math.max(Number(rangeMatch[1]), Number(rangeMatch[2])) : (underMatch ? Number(underMatch[1]) : 0);
+      const targetPrice = (standaloneNumMatch && !/^0\d+$/.test(standaloneNumMatch[1]) && Number(standaloneNumMatch[1]) >= 250)
+        ? Number(standaloneNumMatch[1])
+        : 0;
+      const textQuery = q
+        .replace(/(\d{3,5})\s*(?:-|to)\s*(\d{3,5})/gi, " ")
+        .replace(/(?:under|below|upto|kam|max)\s*(?:rs\.?|₹)?\s*(\d{3,5})/gi, " ")
+        .replace(targetPrice ? new RegExp("\\b" + targetPrice + "\\b", "g") : /$^/, " ")
+        .trim();
+
+      let matches = state.items.filter(item => passQsPriceBucket(item, qsPriceMode));
+      if (maxPrice > 0) {
+        matches = matches.filter(item => {
+          const p = Number(item["Selling Price"] || 0);
+          return p > 0 && (minPrice > 0 ? (p >= minPrice && p <= maxPrice) : (p <= maxPrice));
+        });
+      }
+
+      if (q) {
+        matches = matches
+          .map(item => {
+            const sku = String(item["Master SKU"] || "").toLowerCase();
+            const sell = Number(item["Selling Price"] || 0);
+            const hay = `${sku} ${item["Item Name"] || ""} ${item.Brand || ""} ${item.Category || ""} ${item["Customer Description"] || ""}`.toLowerCase();
+            let score = 0;
+            if (textQuery) {
+              if (sku === textQuery) score += 120;
+              else if (sku.includes(textQuery)) score += 45;
+              if (hay.includes(textQuery)) score += 18;
+              const parts = textQuery.split(/\s+/).filter(Boolean);
+              if (parts.length && parts.every(p => hay.includes(p))) score += 12;
+            } else if (targetPrice > 0) {
+              if (sku.includes(String(targetPrice))) score += 50;
+              if (sell > 0 && Math.abs(sell - targetPrice) <= Math.max(1500, targetPrice * 0.55)) {
+                score += Math.max(5, 45 - Math.round(Math.abs(sell - targetPrice) / Math.max(50, targetPrice * 0.02)));
+              }
+            } else if (maxPrice > 0) {
+              score += 20;
+            }
+            if (textQuery && targetPrice > 0 && score > 0 && sell > 0) {
+              score += Math.max(0, 20 - Math.round(Math.abs(sell - targetPrice) / Math.max(100, targetPrice * 0.05)));
+            }
+            return { item, score, diff: targetPrice > 0 && sell > 0 ? Math.abs(sell - targetPrice) : 0 };
+          })
+          .filter(x => x.score > 0)
+          .sort((a, b) => b.score - a.score || a.diff - b.diff)
+          .map(x => x.item);
+      }
+
+      if (sortBy === "price_asc") {
+        matches = [...matches].sort((a, b) => (Number(a["Selling Price"] || 0) || 9e9) - (Number(b["Selling Price"] || 0) || 9e9));
+      } else if (sortBy === "price_desc") {
+        matches = [...matches].sort((a, b) => Number(b["Selling Price"] || 0) - Number(a["Selling Price"] || 0));
+      } else if (sortBy === "stock_desc") {
+        matches = [...matches].sort((a, b) => Number(b["Stock Qty"] || 0) - Number(a["Stock Qty"] || 0));
+      } else if (!q && qsPriceMode !== "all" && qsPriceMode !== "blank") {
+        matches = [...matches].sort((a, b) => Number(a["Selling Price"] || 0) - Number(b["Selling Price"] || 0));
+      }
+
+      const modeHint = targetPrice > 0
+        ? ` (Suggested closest to Rs. ${targetPrice})`
+        : (maxPrice > 0 ? ` (Price Range: Rs. ${minPrice || 1} - Rs. ${maxPrice})` : "");
       metaEl.textContent = q
-        ? `Found ${matches.length} matching product(s) for "${rawQuery}"`
-        : `Showing first ${matches.length} of ${state.items.length} items (type SKU or name to filter)`;
+        ? `Found ${matches.length} match(es) for "${rawQuery}"${modeHint}`
+        : `Showing ${Math.min(matches.length, 15)} of ${matches.length} items`;
 
       if (!matches.length) {
-        listEl.innerHTML = `<div class="qs-item"><div class="sub">No product matched "${escQs(rawQuery)}". Try SKU code like <code>SS-SEC-001</code>, <code>SS-APP-009</code>, or a keyword like <code>CP Plus</code>, <code>Sofa</code>, <code>Inverter</code>.</div></div>`;
+        listEl.innerHTML = `<div class="qs-item"><div class="sub">No product matched "${escQs(rawQuery)}". Try SKU (<code>SS-SEC-001</code>), price (<code>2000</code>, <code>under 5000</code>), or tap a Price Filter chip above.</div></div>`;
         return;
       }
 
       const isOwner = activeRole === "owner";
       const canStock = activeRole === "owner" || activeRole === "manager";
-      listEl.innerHTML = matches.slice(0, 15).map(item => {
+      const shown = matches.slice(0, 15);
+      listEl.innerHTML = shown.map(item => {
         const sku = item["Master SKU"] || "";
         const qty = Number(item["Stock Qty"] || 0);
         const mrp = Number(item["MRP"] || 0);
@@ -1677,6 +1779,26 @@
         const margin = (sell > 0 && cost > 0) ? (sell - cost) : 0;
         const imgSrc = resolveOpsImg(item["Image"]);
         const priceStr = sell > 0 ? `Rs. ${sell}` : "Blank (Ask Rate)";
+
+        let similarHtml = "";
+        if (shown.length <= 2 && sell > 0) {
+          const lo = sell * 0.65;
+          const hi = sell * 1.35;
+          const alts = state.items
+            .filter(other => other["Master SKU"] !== sku && Number(other["Selling Price"] || 0) >= lo && Number(other["Selling Price"] || 0) <= hi)
+            .sort((a, b) => Math.abs(Number(a["Selling Price"]) - sell) - Math.abs(Number(b["Selling Price"]) - sell))
+            .slice(0, 3);
+          if (alts.length) {
+            similarHtml = `<div class="qs-alt-box">
+              <div style="font-size:0.75rem;font-weight:700;color:var(--primary);">Similar Price Suggestions (Around Rs. ${sell}):</div>
+              ${alts.map(a => `<button type="button" class="qs-alt-pill" onclick="qsJumpSku('${escQs(a["Master SKU"])}')">
+                <span><strong>${escQs(a["Master SKU"])}</strong> &bull; ${escQs(a["Item Name"])}</span>
+                <strong style="color:#4ade80;white-space:nowrap;">Rs. ${a["Selling Price"]}</strong>
+              </button>`).join("")}
+            </div>`;
+          }
+        }
+
         return `<div class="qs-item">
           <div class="qs-head">
             ${imgSrc ? `<img src="${escQs(imgSrc)}" alt="${escQs(sku)}" />` : ""}
@@ -1702,6 +1824,7 @@
             <button type="button" class="btn" style="padding:6px 10px;font-size:0.76rem;" onclick="qsOpenInInventory('${escQs(sku)}')">Open in Inventory</button>
             <button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:0.76rem;" onclick="qsCopyDetails('${escQs(sku)}', this)">Copy Rate</button>
           </div>
+          ${similarHtml}
         </div>`;
       }).join("");
     }
@@ -1764,6 +1887,9 @@
     });
     document.getElementById("modalSearchInput")?.addEventListener("input", (e) => {
       renderQuickSearchResults(e.target.value || "");
+    });
+    document.getElementById("qsSortSelect")?.addEventListener("change", () => {
+      renderQuickSearchResults(document.getElementById("modalSearchInput")?.value || "");
     });
     document.getElementById("exportInvBtn").addEventListener("click", () => {
       const headers = Object.keys(state.items[0] || {});
