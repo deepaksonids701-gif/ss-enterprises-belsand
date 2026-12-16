@@ -16,6 +16,8 @@
   - `Furniture Store`
   - `Networking Equipment` *(or `Computer Networking Service`)*
 - **Address:** `07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar`
+- **Exact GPS Pin:** `26.4428061, 85.4011794` (`https://maps.google.com/maps?q=26.4428061%2C85.4011794&z=17&hl=en`)
+- **Primary Email:** `dineshpayphone203@gmail.com`
 - **Service Areas (10–20 km Radius):**
   - `Belsand, Bihar 843316`
   - `Sitamarhi, Bihar`

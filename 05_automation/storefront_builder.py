@@ -59,6 +59,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     address = html.escape(loc.get("full_address", "Belsand, Sitamarhi - 843316, Bihar"))
     areas = html.escape(", ".join(loc.get("target_areas", ["Belsand", "Sitamarhi"])))
     justdial = html.escape(profile.get("online_listings", {}).get("justdial_shortlink", ""))
+    maps_url = html.escape((loc.get("google_maps_url") or "").strip())
+    site_verif = html.escape((profile.get("online_listings", {}).get("google_site_verification") or "").strip())
     wa_raw = (profile.get("contact", {}).get("whatsapp_number") or "").strip()
     wa_display = html.escape(wa_raw) if wa_raw and "[FILL" not in wa_raw else ""
     wa_digits = clean_wa_number(wa_raw)
@@ -77,6 +79,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  {f'<meta name="google-site-verification" content="{site_verif}" />' if site_verif else ''}
   <title>{shop_name} — Online Store & Catalog</title>
   <style>
     :root {{
@@ -150,6 +153,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer / Manager Login</button>
         <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Open Dealer Dashboard (Ops)</a>
         {f'<span class="pill">GSTIN: {gstin}</span>' if gstin else ''}
+        {f'<a class="pill" style="color:#bae6fd;text-decoration:none;font-weight:600;" href="{maps_url}" target="_blank" rel="noopener">Shop Map Location</a>' if maps_url else ''}
         {f'<a class="pill" style="color:#fff;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial Listing</a>' if justdial else ''}
       </div>
     </div>

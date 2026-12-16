@@ -1,0 +1,86 @@
+{
+  "business_name": "SS Enterprises Belsand",
+  "brands": [
+    "CP Plus",
+    "Imou",
+    "Okaya",
+    "Exide",
+    "Luminous",
+    "Microtek",
+    "Amaze",
+    "Samsung",
+    "Xiaomi",
+    "Ego",
+    "Dish TV",
+    "Airtel Digital TV",
+    "Bajaj",
+    "Usha",
+    "Orpat",
+    "Pagaria",
+    "Yoroto"
+  ],
+  "location": {
+    "town": "Belsand",
+    "pin_code": "843316",
+    "district": "Sitamarhi",
+    "state": "Bihar",
+    "target_radius_km": 20,
+    "target_areas": [
+      "Belsand",
+      "Sitamarhi",
+      "Parsauni",
+      "Riga",
+      "Runnisaidpur",
+      "Bajpatti"
+    ],
+    "full_address": "07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar",
+    "coordinates": {
+      "lat": 26.4428061,
+      "lng": 85.4011794
+    },
+    "google_maps_url": "https://maps.google.com/maps?q=26.4428061%2C85.4011794&z=17&hl=en",
+    "established": "January 2023"
+  },
+  "online_listings": {
+    "justdial": "https://www.justdial.com/Sitamarhi/SS-enterprises-Belsand/999P6226-6226-250215001531-Q8A3_BZDET",
+    "justdial_shortlink": "https://jsdl.in/DT-99KITAD18VQ",
+    "google_site_verification": "H67CB-irNliKVa-Sc3Qs8t3WBWIOnIOd3aWYVNZJWz8",
+    "google_business_profile": "[FILL: GBP link once verified]",
+    "facebook_page": "[FILL: Facebook page URL]",
+    "instagram_page": "[FILL: Instagram profile URL]"
+  },
+  "contact": {
+    "owner_name": "[FILL: Owner name]",
+    "whatsapp_number": "+919931084367",
+    "phone_number": "+919931084367",
+    "email": "dineshpayphone203@gmail.com",
+    "website_url": "https://deepaksonids701-gif.github.io/ss-enterprises-belsand/",
+    "business_hours": "8:00 AM - 8:00 PM (Daily)"
+  },
+  "tax_and_payments": {
+    "gstin": "10CRYPK8054K1Z8",
+    "upi_id": "9931084367@ybl",
+    "upi_qr_image": "images/upi_qr.png",
+    "payment_gateways": ["UPI", "Razorpay", "Cashfree"],
+    "payment_policy": "Prepaid Only (Order confirmed after payment)",
+    "cod_enabled": false,
+    "cod_areas": []
+  },
+  "inventory_rules": {
+    "reorder_buffer_min": 1,
+    "reorder_buffer_max": 2
+  },
+  "whatsapp_crm_labels": [
+    "New Order",
+    "Site Survey / Installation",
+    "Installation Scheduled",
+    "Out for Delivery",
+    "Paid",
+    "Pending"
+  ],
+  "ops_role_pins": {
+    "owner": "112233",
+    "manager": "223344",
+    "staff": "334455"
+  }
+}
