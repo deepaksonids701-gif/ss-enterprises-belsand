@@ -160,6 +160,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       <button class="tab-btn" id="billTabBtn" data-tab="billbook" style="display:none;">Bill Book / GST Invoice</button>
       <button class="tab-btn" data-tab="inventory">Inventory &amp; Rates</button>
       <button class="tab-btn" data-tab="alerts">Low-Stock Alerts</button>
+      <button class="tab-btn" id="visitorsTabBtn" data-tab="visitors" style="display:none;">Visitors &amp; Geo Logs</button>
       <button class="tab-btn" id="teamTabBtn" data-tab="team" style="display:none;">Team &amp; PINs</button>
     </div>
 
@@ -341,6 +342,20 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       </div>
     </section>
 
+    <section class="panel" id="visitorsPanel" style="display:none;">
+      <div class="panel-head">
+        <h2>Website Visitor Geo-Location &amp; IP Sync</h2>
+        <button class="btn btn-outline" id="exportVisitorsBtn" type="button">Export Visitors CSV</button>
+      </div>
+      <p class="sub" style="margin-bottom:10px;">Shows Storefront visitors' approximate City/PIN &amp; IP (or exact GPS Map link when shared by customer).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>City / PIN</th><th>State &amp; Country</th><th>IP Address</th><th>Action / Product</th><th>Source &amp; GPS Map</th></tr></thead>
+          <tbody id="visitorsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="panel" id="teamPanel" style="display:none;">
       <div id="cloudTeamBox" style="margin-bottom:18px;display:none;">
         <div class="panel-head"><h2>Create Staff / Manager Cloud Account (Owner Only)</h2></div>
@@ -407,6 +422,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     let activeTab = "orders";
     let unsubs = [];
     let cloudRoles = [];
+    let cloudVisitors = [];
     let cloudPrivateCosts = {{}};
     let draftBillLines = [];
     let state = loadLocalState();
@@ -617,6 +633,11 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           state.bills = snap.docs.map(d => ({{ id: d.id, ...d.data() }}))
             .sort((a, b) => String(b.billNo).localeCompare(String(a.billNo)));
           renderBillBook();
+        }}));
+        unsubs.push(onSnapshot(collection(db, "visitor_logs"), (snap) => {{
+          cloudVisitors = snap.docs.map(d => ({{ id: d.id, ...d.data() }}))
+            .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+          renderVisitors();
         }}));
       }}
 
@@ -1163,6 +1184,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       document.getElementById("billbookPanel").style.display = (activeTab === "billbook" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
       document.getElementById("inventoryPanel").style.display = activeTab === "inventory" ? "" : "none";
       document.getElementById("alertsPanel").style.display = activeTab === "alerts" ? "" : "none";
+      document.getElementById("visitorsPanel").style.display = (activeTab === "visitors" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
       document.getElementById("teamPanel").style.display = (activeTab === "team" && activeRole === "owner") ? "" : "none";
     }}
 
@@ -1612,6 +1634,45 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       }}
     }});
 
+    function getVisitorRows() {{
+      if (mode === "cloud" && cloudVisitors.length) return cloudVisitors;
+      try {{
+        return JSON.parse(localStorage.getItem("ss_enterprises_visitors_v1") || "[]");
+      }} catch (e) {{
+        return [];
+      }}
+    }}
+
+    function renderVisitors() {{
+      if (activeRole !== "owner" && activeRole !== "manager") return;
+      const body = document.getElementById("visitorsBody");
+      if (!body) return;
+      const rows = getVisitorRows();
+      if (!rows.length) {{
+        body.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No storefront visits logged yet. Open the Storefront once to test Geo-IP sync.</td></tr>`;
+        return;
+      }}
+      body.innerHTML = rows.map(v => {{
+        const hasCoords = typeof v.lat === "number" && typeof v.lng === "number";
+        const mapHtml = hasCoords
+          ? ` <a href="https://maps.google.com/?q=${{v.lat}},${{v.lng}}" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none;font-weight:600;">Open Map</a>`
+          : "";
+        return `<tr>
+          <td>${{v.date || "-"}}</td>
+          <td><strong>${{v.city || "-"}}</strong>${{v.postal ? " (" + v.postal + ")" : ""}}</td>
+          <td>${{v.region || "-"}}, ${{v.country || "-"}}</td>
+          <td><code style="font-size:0.76rem;">${{v.ip || "-"}}</code></td>
+          <td>${{v.action || "visit"}}${{v.sku ? " (" + v.sku + ")" : ""}}</td>
+          <td><span class="badge">${{v.source || "ip-geo"}}</span>${{mapHtml}}</td>
+        </tr>`;
+      }}).join("");
+    }}
+
+    document.getElementById("exportVisitorsBtn").addEventListener("click", () => {{
+      const headers = ["date", "city", "postal", "region", "country", "ip", "action", "sku", "source", "lat", "lng"];
+      downloadCsv("website_visitors_geo.csv", headers, getVisitorRows());
+    }});
+
     function render() {{
       if (!activeRole) return;
       document.getElementById("roleBadge").textContent = activeRole.toUpperCase() + " VIEW";
@@ -1620,6 +1681,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         (mode === "cloud" ? `Cloud Live (${{currentUser.email}})` : "Local Offline Demo (This Device Only)") + "{wa_label}{gstin_label}";
       document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
       document.getElementById("billTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
+      document.getElementById("visitorsTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
       document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
       document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
       document.getElementById("syncLocalEditsBtn").style.display = (mode === "cloud" && activeRole === "owner" && getLocalCustomItems().length > 0) ? "" : "none";
@@ -1643,6 +1705,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       renderBillBook();
       renderInventory();
       renderAlerts();
+      renderVisitors();
     }}
   </script>
 </body>

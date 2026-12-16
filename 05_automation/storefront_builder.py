@@ -146,7 +146,13 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       <select id="catFilter"><option value="">All Categories</option></select>
       <select id="brandFilter"><option value="">All Brands</option></select>
     </div>
-    <div id="countText" style="font-size:0.84rem;color:var(--muted);margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+      <div id="countText" style="font-size:0.84rem;color:var(--muted);"></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span id="geoBadge" style="background:#e0f2fe;color:#0369a1;padding:4px 10px;border-radius:999px;font-size:0.78rem;font-weight:600;">Detecting delivery area...</span>
+        <button type="button" id="gpsDetectBtn" class="btn btn-outline" style="padding:4px 10px;font-size:0.76rem;">Use Exact GPS</button>
+      </div>
+    </div>
     <div id="grid" class="grid"></div>
     <section style="margin-top:24px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
       <h2 style="margin:0 0 10px;font-size:1.05rem;">Inside Our Belsand Shop (8 Real Store Photos)</h2>
@@ -210,7 +216,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
 
   <script type="module">
     import {{ initializeApp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import {{ getFirestore, collection, onSnapshot }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import {{ getFirestore, collection, onSnapshot, addDoc, serverTimestamp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
     const STATIC_ITEMS = {items_json};
     let ITEMS = STATIC_ITEMS.map(x => ({{ ...x }}));
@@ -218,6 +224,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     const UPI_ID = "{upi_id}";
     const SHOP_NAME = "{shop_name}";
     const cart = {{}};
+    let fbDb = null;
+    let visitorGeo = {{
+      ip: "", city: "", region: "", country: "", postal: "",
+      lat: null, lng: null, source: "ip-geo"
+    }};
 
     function applyLocalPreviewFallback() {{
       try {{
@@ -261,6 +272,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         appId: "1:243182282511:web:1faa3113bc3e7f6d6f407a"
       }});
       const db = getFirestore(fbApp);
+      fbDb = db;
       onSnapshot(collection(db, "inventory"), (snap) => {{
         if (snap.empty) {{
           if (applyLocalPreviewFallback()) {{
@@ -442,6 +454,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
           : `Hello ${{SHOP_NAME}}, I want to place a Prepaid order:`,
         `Name: ${{name}}`,
         `Area: ${{area}}`,
+        ...(visitorGeo.lat != null && visitorGeo.lng != null ? [`GPS Map: https://maps.google.com/?q=${{visitorGeo.lat}},${{visitorGeo.lng}}`] : []),
+        ...(visitorGeo.city ? [`Geo City/IP: ${{visitorGeo.city}}, ${{visitorGeo.region || ""}} (${{visitorGeo.ip || "-"}})`] : []),
         `Payment Mode: ${{pay}}`,
         `UPI ID: ${{UPI_ID || "-"}}`,
         `Total Payable: ${{estTotal > 0 ? "Rs. " + estTotal : "Direct Payment / Enquiry"}}`,
@@ -452,6 +466,99 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       }}
       return lines.join("\\n");
     }}
+
+    async function syncVisitorGeo(action = "visit", sku = "") {{
+      const payload = {{
+        date: new Date().toISOString().slice(0, 10),
+        ip: String(visitorGeo.ip || "").slice(0, 64),
+        city: String(visitorGeo.city || "").slice(0, 100),
+        region: String(visitorGeo.region || "").slice(0, 100),
+        country: String(visitorGeo.country || "").slice(0, 100),
+        postal: String(visitorGeo.postal || "").slice(0, 20),
+        source: String(visitorGeo.source || "ip-geo").slice(0, 40),
+        action: String(action || "visit").slice(0, 80),
+        sku: String(sku || "").slice(0, 40),
+        userAgent: String(navigator.userAgent || "").slice(0, 180)
+      }};
+      if (typeof visitorGeo.lat === "number" && typeof visitorGeo.lng === "number") {{
+        payload.lat = visitorGeo.lat;
+        payload.lng = visitorGeo.lng;
+      }}
+      try {{
+        const prev = JSON.parse(localStorage.getItem("ss_enterprises_visitors_v1") || "[]");
+        prev.unshift({{ ...payload, createdAtIso: new Date().toISOString() }});
+        localStorage.setItem("ss_enterprises_visitors_v1", JSON.stringify(prev.slice(0, 50)));
+      }} catch (e) {{}}
+      if (fbDb) {{
+        try {{
+          await addDoc(collection(fbDb, "visitor_logs"), {{ ...payload, createdAt: serverTimestamp() }});
+        }} catch (e) {{}}
+      }}
+    }}
+
+    async function initGeoSync() {{
+      const badge = document.getElementById("geoBadge");
+      try {{
+        let data = null;
+        try {{
+          const r = await fetch("https://ipwho.is/");
+          const j = await r.json();
+          if (j && j.success !== false) data = j;
+        }} catch (e) {{}}
+        if (!data) {{
+          const r2 = await fetch("https://get.geojs.io/v1/ip/geo.json");
+          data = await r2.json();
+        }}
+        if (data) {{
+          visitorGeo.ip = data.ip || "";
+          visitorGeo.city = data.city || "";
+          visitorGeo.region = data.region || "";
+          visitorGeo.country = data.country || "";
+          visitorGeo.postal = data.postal || "";
+          visitorGeo.lat = typeof data.latitude === "number" ? data.latitude : (data.latitude ? Number(data.latitude) : null);
+          visitorGeo.lng = typeof data.longitude === "number" ? data.longitude : (data.longitude ? Number(data.longitude) : null);
+          const areaLabel = [visitorGeo.city, visitorGeo.region, visitorGeo.postal].filter(Boolean).join(", ");
+          if (badge) badge.textContent = areaLabel ? `Area: ${{areaLabel}}` : "Location synced";
+          const areaIn = document.getElementById("custArea");
+          if (areaIn && !areaIn.value.trim() && areaLabel) areaIn.value = areaLabel;
+          if (!sessionStorage.getItem("sse_geo_logged")) {{
+            sessionStorage.setItem("sse_geo_logged", "1");
+            syncVisitorGeo("visit", "");
+          }}
+        }}
+      }} catch (e) {{
+        if (badge) badge.textContent = "Service: Belsand, Sitamarhi";
+      }}
+    }}
+
+    document.getElementById("gpsDetectBtn").addEventListener("click", () => {{
+      const badge = document.getElementById("geoBadge");
+      if (!navigator.geolocation) {{
+        if (badge) badge.textContent = "GPS not supported on this browser";
+        return;
+      }}
+      if (badge) badge.textContent = "Getting exact GPS...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {{
+          visitorGeo.lat = Math.round(pos.coords.latitude * 100000) / 100000;
+          visitorGeo.lng = Math.round(pos.coords.longitude * 100000) / 100000;
+          visitorGeo.source = "browser-gps";
+          const gpsStr = `GPS: ${{visitorGeo.lat}}, ${{visitorGeo.lng}}`;
+          if (badge) badge.textContent = `${{visitorGeo.city ? visitorGeo.city + " • " : ""}}${{gpsStr}}`;
+          const areaIn = document.getElementById("custArea");
+          if (areaIn && !areaIn.value.includes("GPS")) {{
+            areaIn.value = (areaIn.value.trim() ? areaIn.value.trim() + " | " : "") + gpsStr;
+          }}
+          syncVisitorGeo("gps_shared", "");
+        }},
+        () => {{
+          if (badge) badge.textContent = visitorGeo.city ? `Area: ${{visitorGeo.city}} (GPS denied)` : "GPS permission denied";
+        }},
+        {{ enableHighAccuracy: true, timeout: 8000 }}
+      );
+    }});
+
+    initGeoSync();
 
     function openWhatsAppMsg(msg) {{
       if (!WA_NUMBER) {{
@@ -466,12 +573,15 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       if (!item) return;
       const priceStr = formatPrice(item);
       const mrp = Number(item["MRP"] || 0);
+      const locLine = visitorGeo.city ? `${{visitorGeo.city}}, ${{visitorGeo.region || ""}}` : "Website Visitor";
+      syncVisitorGeo("whatsapp_enquiry", sku);
       const msg = [
         `Hello ${{SHOP_NAME}}, I am enquiring from your website about this product:`,
         `Product: ${{item["Item Name"]}}`,
         `Brand: ${{item.Brand || "-"}} | Category: ${{item.Category || "-"}}`,
         `SKU: ${{sku}}`,
         `Website Price: ${{priceStr}}${{mrp > 0 ? " (MRP: Rs. " + mrp + ")" : ""}}`,
+        `Visitor Location: ${{locLine}}`,
         `UPI ID (Prepaid): ${{UPI_ID || "-"}}`,
         `Please share availability, installation details & payment confirmation.`
       ].join("\\n");
