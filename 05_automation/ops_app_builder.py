@@ -236,10 +236,12 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           <option value="Networking &amp; Internet Devices">Networking &amp; Internet Devices</option>
           <option value="Smart Home Automation">Smart Home Automation</option>
           <option value="Home Appliances &amp; Power Backup">Home Appliances &amp; Power Backup</option>
+          <option value="Furniture &amp; Steel Almirah">Furniture &amp; Steel Almirah</option>
+          <option value="Electronics &amp; Accessories">Electronics &amp; Accessories</option>
         </select>
-        <input id="newCost" type="number" min="0" placeholder="Cost Price" required />
-        <input id="newMrp" type="number" min="0" placeholder="MRP" required />
-        <input id="newDisc" type="number" min="0" max="100" value="12" placeholder="Disc %" required />
+        <input id="newCost" type="number" min="0" placeholder="Cost Price (Optional)" />
+        <input id="newMrp" type="number" min="0" placeholder="MRP (Blank = Ask Rate)" />
+        <input id="newDisc" type="number" min="0" max="100" value="0" placeholder="Disc % (Optional)" />
         <input id="newQty" type="number" min="0" value="5" placeholder="Stock Qty" required />
         <input id="newImgFile" type="file" accept="image/*" title="Optional Product Photo" />
         <button class="btn btn-green" type="submit">+ Add Product</button>
@@ -868,7 +870,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           ${{costCell}}
           <td>${{mrpCell}}</td>
           <td>${{discCell}}</td>
-          <td><strong>Rs. ${{i["Selling Price"] || 0}}</strong></td>
+          <td><strong>${{Number(i["Selling Price"] || 0) > 0 ? "Rs. " + i["Selling Price"] : "Blank (Ask Rate)"}}</strong></td>
           <td><span class="badge ${{isLow ? "low" : "ok"}}">${{isLow ? "Low Stock" : "OK"}}</span></td>
         </tr>`;
       }}).join("");

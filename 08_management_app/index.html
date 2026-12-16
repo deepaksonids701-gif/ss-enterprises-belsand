@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>SS Enterprises Belsand — Ops Management App</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --content: #0b1220; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --primary: #38bdf8; --green: #22c55e; --amber: #f59e0b; --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding: 14px 12px 64px; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .login-card { max-width: 430px; margin: 28px auto; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; }
+    .login-card h1 { margin: 0 0 6px; font-size: 1.25rem; text-align: center; }
+    .divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.78rem; margin: 14px 0; }
+    .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+    .pin-input { width: 100%; text-align: center; font-size: 1.3rem; letter-spacing: 6px; padding: 10px; margin: 8px 0; border-radius: 10px; border: 1px solid var(--border); background: var(--content); color: var(--text); }
+    header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); }
+    .kpi-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .panel h2 { margin: 0; font-size: 1rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 0.84rem; }
+    .tab-btn.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    input, select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--content); color: var(--text); font-size: 0.85rem; }
+    .btn { padding: 9px 13px; border-radius: 8px; border: 0; background: #0284c7; color: #fff; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .btn-green { background: #16a34a; }
+    .btn-outline { background: var(--content); border: 1px solid var(--border); color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 680px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--content); border: 1px solid var(--border); }
+    .low { color: #fbbf24; border-color: #f59e0b; }
+    .ok { color: #4ade80; border-color: #22c55e; }
+    .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; }
+    .num-in { width: 74px; padding: 4px 6px; }
+    .status-banner { padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; display: none; }
+    .status-banner.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #86efac; }
+    .status-banner.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid #ef4444; color: #fca5a5; }
+    .status-banner.info { display: block; background: rgba(56,189,248,0.16); border: 1px solid #38bdf8; color: #bae6fd; }
+    .invoice-sheet { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 20px; border: 1px solid #cbd5e1; margin-top: 14px; }
+    .invoice-sheet table { color: #0f172a; min-width: 100%; }
+    .invoice-sheet th, .invoice-sheet td { border-bottom: 1px solid #e2e8f0; color: #0f172a; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .kpis, .tabs, #ordersPanel, #inventoryPanel, #alertsPanel, #teamPanel, .no-print { display: none !important; }
+      #billbookPanel { display: block !important; background: #fff; border: 0; padding: 0; }
+      .invoice-sheet { border: 0; margin: 0; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div id="loginView" class="login-card">
+    <h1>SS Enterprises Belsand</h1>
+    <p class="sub" style="text-align:center;">Cloud Real-Time Sync (Firebase) or Offline Demo PIN</p>
+
+    <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
+      <button id="googleSignInBtn" class="btn" type="button" style="width:100%;">Sign in with Google (Cloud Sync)</button>
+      <form id="emailLoginForm" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;">
+        <input id="emailIn" type="email" placeholder="Staff / Manager / Owner Email" required />
+        <input id="passIn" type="password" placeholder="Password" required />
+        <button class="btn btn-green" type="submit">Sign in with Email (Cloud Sync)</button>
+      </form>
+    </div>
+
+    <div class="divider">OR OFFLINE / DEMO PIN</div>
+
+    <form id="pinLoginForm">
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="••••••" required />
+      <button class="btn btn-outline" type="submit" style="width:100%;">Unlock Local Demo Mode (6-Digit PIN)</button>
+    </form>
+    <p id="loginErr" style="color:var(--red);font-size:0.82rem;margin:10px 0 0;min-height:18px;text-align:center;"></p>
+  </div>
+
+  <div id="appView" class="wrap" style="display:none;">
+    <header>
+      <div>
+        <h1>SS Enterprises Belsand — <span id="roleBadge" style="color:var(--primary);"></span></h1>
+        <p class="sub" id="roleSubtitle">Sync Status • +919931084367 • GSTIN: 10CRYPK8054K1Z8</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="syncLocalEditsBtn" class="btn btn-green" type="button" style="display:none;">Push Local Photos &amp; Edits to Cloud</button>
+        <button id="seedCloudBtn" class="btn" type="button" style="display:none;">Sync 35 Items to Cloud</button>
+        <button id="logoutBtn" class="btn btn-outline" type="button">Lock / Sign Out</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpiGrid"></section>
+
+    <div class="tabs" id="tabBar">
+      <button class="tab-btn active" data-tab="orders">Orders &amp; Quick Sale</button>
+      <button class="tab-btn" id="billTabBtn" data-tab="billbook" style="display:none;">Bill Book / GST Invoice</button>
+      <button class="tab-btn" data-tab="inventory">Inventory &amp; Rates</button>
+      <button class="tab-btn" data-tab="alerts">Low-Stock Alerts</button>
+      <button class="tab-btn" id="visitorsTabBtn" data-tab="visitors" style="display:none;">Visitors &amp; Geo Logs</button>
+      <button class="tab-btn" id="teamTabBtn" data-tab="team" style="display:none;">Team &amp; PINs</button>
+    </div>
+
+    <section class="panel" id="ordersPanel">
+      <div class="panel-head">
+        <h2>Log Counter (Offline) / Online Sale</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="ordChannelFilter">
+            <option value="ALL">Filter: All Sales (Online + Offline)</option>
+            <option value="Online">Online Sales Only</option>
+            <option value="Offline">Offline Counter Sales Only</option>
+          </select>
+          <button class="btn btn-outline" id="exportOrdersBtn">Export Orders CSV</button>
+        </div>
+      </div>
+      <form id="orderForm" class="form-grid" style="margin-bottom:10px;">
+        <select id="ordSku" required></select>
+        <input id="ordQty" type="number" min="1" value="1" placeholder="Qty" required />
+        <input id="ordCust" type="text" placeholder="Customer Name" required />
+        <input id="ordArea" type="text" placeholder="Area (Belsand, Sitamarhi...)" required />
+        <select id="ordChannel">
+          <option value="Offline">Sale: Offline (Counter / Shop)</option>
+          <option value="Online">Sale: Online (WhatsApp / Site)</option>
+        </select>
+        <select id="ordPay">
+          <option value="Online / UPI">Pay: Online / UPI</option>
+          <option value="Cash">Pay: Cash</option>
+          <option value="Split (2-Part)">Pay: 2-Part Split (Cash + Online)</option>
+        </select>
+        <input id="ordRefIn" type="text" placeholder="UPI Ref / Note (Optional)" />
+        <select id="ordStatus">
+          <option value="New Order">New Order</option>
+          <option value="Paid / Confirmed">Paid / Confirmed</option>
+          <option value="Site Survey / Installation">Site Survey / Installation</option>
+          <option value="Installation Scheduled">Installation Scheduled</option>
+          <option value="Out for Delivery">Out for Delivery</option>
+          <option value="Delivered / Sold">Delivered / Sold</option>
+          <option value="Pending">Pending</option>
+          <option value="Rejected / Cancelled">Rejected / Cancelled</option>
+        </select>
+        <button class="btn btn-green" type="submit">+ Log Sale / Order</button>
+      </form>
+      <div id="ordSplitBox" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--content);gap:8px;flex-wrap:wrap;align-items:center;">
+        <strong style="font-size:0.82rem;color:var(--primary);">2-Part Cash Collection:</strong>
+        <label style="font-size:0.8rem;">Cash Rs. <input id="ordCashIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+        <label style="font-size:0.8rem;">Online / UPI Rs. <input id="ordOnlineIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+        <span id="ordSplitHint" style="font-size:0.78rem;color:var(--muted);"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Channel</th><th>Item</th><th>Qty</th><th>Customer &amp; Area</th><th>Collection Mode</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="inventoryPanel" style="display:none;">
+      <div class="panel-head">
+        <h2>Product Catalog &amp; Stock <span id="invRoleTag" class="badge" style="margin-left:6px;"></span></h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="invSearch" type="search" placeholder="Search SKU, item, brand..." />
+          <a class="btn btn-outline" href="../index.html" target="_blank" rel="noopener" style="text-decoration:none;">Open Storefront</a>
+          <button class="btn btn-outline" id="exportInvBtn">Export Inventory CSV</button>
+        </div>
+      </div>
+      <div id="invBanner" class="status-banner"></div>
+      <form id="addProductForm" class="form-grid" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--content);">
+        <input id="newSku" type="text" placeholder="SKU (e.g. SS-NEW-001)" required />
+        <input id="newName" type="text" placeholder="Product Name" required />
+        <input id="newBrand" type="text" placeholder="Brand (e.g. CP Plus)" required />
+        <select id="newCat">
+          <option value="Security &amp; Surveillance">Security &amp; Surveillance</option>
+          <option value="Networking &amp; Internet Devices">Networking &amp; Internet Devices</option>
+          <option value="Smart Home Automation">Smart Home Automation</option>
+          <option value="Home Appliances &amp; Power Backup">Home Appliances &amp; Power Backup</option>
+          <option value="Furniture &amp; Steel Almirah">Furniture &amp; Steel Almirah</option>
+          <option value="Electronics &amp; Accessories">Electronics &amp; Accessories</option>
+        </select>
+        <input id="newCost" type="number" min="0" placeholder="Cost Price (Optional)" />
+        <input id="newMrp" type="number" min="0" placeholder="MRP (Blank = Ask Rate)" />
+        <input id="newDisc" type="number" min="0" max="100" value="0" placeholder="Disc % (Optional)" />
+        <input id="newQty" type="number" min="0" value="5" placeholder="Stock Qty" required />
+        <input id="newImgFile" type="file" accept="image/*" title="Optional Product Photo" />
+        <button class="btn btn-green" type="submit">+ Add Product</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead id="invHead"></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="alertsPanel" style="display:none;">
+      <div class="panel-head">
+        <h2>Low-Stock Reorder Alerts (Buffer &lt;= 2 pcs)</h2>
+        <button class="btn btn-outline" id="resetDemoBtn">Reset Local Demo</button>
+      </div>
+      <div id="alertsList"></div>
+    </section>
+
+    <section class="panel" id="billbookPanel" style="display:none;">
+      <div class="no-print">
+        <div class="panel-head">
+          <h2>Bill Book &amp; GST Tax Invoice</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" id="exportBillsBtn" type="button">Export Bill Book CSV</button>
+          </div>
+        </div>
+        <div id="billBanner" class="status-banner"></div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input id="billNoIn" type="text" placeholder="Bill No (e.g. SSE-2026-001)" required />
+          <input id="billDateIn" type="date" required />
+          <select id="billChannel"><option value="Offline">Sale: Offline (Counter)</option><option value="Online">Sale: Online (WhatsApp / Site)</option></select>
+          <input id="billCustIn" type="text" placeholder="Customer Name" required />
+          <input id="billPhoneIn" type="tel" placeholder="Customer Mobile" />
+          <input id="billAreaIn" type="text" placeholder="Village / Address" />
+          <input id="billGstinIn" type="text" placeholder="Customer GSTIN (Optional)" />
+          <select id="billTaxMode"><option value="INCLUSIVE">GST Mode: Inclusive in Price</option><option value="EXCLUSIVE">GST Mode: Add GST Extra</option></select>
+          <select id="billPayMode"><option value="Online / UPI">Pay: Online / UPI</option><option value="Cash">Pay: Cash</option><option value="Split (2-Part)">Pay: 2-Part Split (Cash + Online)</option></select>
+          <select id="billPayStatus"><option value="Paid">Payment: Paid</option><option value="Pending">Payment: Pending</option></select>
+          <input id="billRefIn" type="text" placeholder="UPI Ref / UTR (Optional)" />
+        </div>
+        <div id="billSplitBox" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--content);gap:8px;flex-wrap:wrap;align-items:center;">
+          <strong style="font-size:0.82rem;color:var(--primary);">Bill 2-Part Split Payment:</strong>
+          <label style="font-size:0.8rem;">Cash Rs. <input id="billCashIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+          <label style="font-size:0.8rem;">Online / UPI Rs. <input id="billOnlineIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+          <span id="billSplitHint" style="font-size:0.78rem;color:var(--muted);"></span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <select id="billSkuSelect" style="flex:1;min-width:220px;"></select>
+          <input id="billQtyIn" type="number" min="1" value="1" style="width:76px;" />
+          <button id="billAddLineBtn" class="btn" type="button">+ Add Item to Bill</button>
+          <button id="billSaveBtn" class="btn btn-green" type="button">Save Bill</button>
+          <button id="billPdfBtn" class="btn" type="button">Download PDF</button>
+          <button id="billSharePdfBtn" class="btn btn-green" type="button">Share PDF (WhatsApp)</button>
+          <button id="billPrintBtn" class="btn btn-outline" type="button">Print View</button>
+          <button id="billWaBtn" class="btn btn-outline" type="button">WhatsApp Text</button>
+        </div>
+      </div>
+
+      <div class="invoice-sheet" id="invoicePreview">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:10px;">
+          <div>
+            <div style="font-size:1.2rem;font-weight:800;">SS Enterprises Belsand</div>
+            <div style="font-size:0.8rem;color:#334155;">07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar</div>
+            <div style="font-size:0.8rem;color:#334155;">Phone/WhatsApp: +919931084367 | GSTIN: <strong>10CRYPK8054K1Z8</strong> | UPI: 9931084367@ybl</div>
+          </div>
+          <div style="text-align:right;font-size:0.84rem;">
+            <div style="font-weight:800;font-size:1rem;">TAX INVOICE / BILL</div>
+            <div>Bill No: <strong id="pvBillNo">-</strong></div>
+            <div>Date: <strong id="pvBillDate">-</strong> | <span id="pvSaleChannel">Offline</span></div>
+            <div>Status: <strong id="pvPayStatus">-</strong> (<span id="pvPayMode">Online / UPI</span>)</div>
+          </div>
+        </div>
+        <div style="padding:8px 0;font-size:0.84rem;border-bottom:1px solid #cbd5e1;">
+          <strong>Billed To:</strong> <span id="pvCust">-</span> | <strong>Mobile:</strong> <span id="pvPhone">-</span> | <strong>Address:</strong> <span id="pvArea">-</span> <span id="pvCustGstin"></span>
+          <div id="pvPaySplitLine" style="margin-top:4px;font-size:0.8rem;color:#334155;"></div>
+        </div>
+        <table style="margin-top:8px;">
+          <thead><tr><th>#</th><th>Item &amp; HSN</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Tax</th><th>Total</th><th class="no-print"></th></tr></thead>
+          <tbody id="billLinesBody"></tbody>
+        </table>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px;font-size:0.88rem;">
+          <div style="min-width:240px;line-height:1.7;">
+            <div style="display:flex;justify-content:space-between;"><span>Taxable Value:</span><strong id="pvSub">Rs. 0</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>CGST + SGST:</span><strong id="pvTax">Rs. 0</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:1.05rem;border-top:2px solid #0f172a;padding-top:4px;"><span>Grand Total:</span><strong id="pvGrand">Rs. 0</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print" style="margin-top:16px;">
+        <h3 style="margin:0 0 8px;font-size:0.95rem;">Saved Bill Book History</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Bill No</th><th>Date</th><th>Channel</th><th>Customer</th><th>Collection</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="billsHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="visitorsPanel" style="display:none;">
+      <div class="panel-head">
+        <h2>Website Visitor Geo-Location &amp; IP Sync</h2>
+        <button class="btn btn-outline" id="exportVisitorsBtn" type="button">Export Visitors CSV</button>
+      </div>
+      <p class="sub" style="margin-bottom:10px;">Shows Storefront visitors' approximate City/PIN &amp; IP (or exact GPS Map link when shared by customer).</p>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>City / PIN</th><th>State &amp; Country</th><th>IP Address</th><th>Action / Product</th><th>Source &amp; GPS Map</th></tr></thead>
+          <tbody id="visitorsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="teamPanel" style="display:none;">
+      <div id="cloudTeamBox" style="margin-bottom:18px;display:none;">
+        <div class="panel-head"><h2>Create Staff / Manager Cloud Account (Owner Only)</h2></div>
+        <form id="createUserForm" class="form-grid">
+          <input id="staffName" type="text" placeholder="Full Name" required />
+          <input id="staffEmail" type="email" placeholder="Staff / Manager Email" required />
+          <input id="staffPass" type="password" minlength="6" placeholder="Password (min 6 chars)" required />
+          <select id="staffRole"><option value="staff">Staff</option><option value="manager">Manager</option><option value="owner">Owner</option></select>
+          <button class="btn btn-green" type="submit">+ Create Cloud User</button>
+        </form>
+        <p id="teamMsg" class="sub" style="margin-top:8px;"></p>
+        <div id="rolesList" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="panel-head"><h2>Local Offline 6-Digit Role PINs</h2></div>
+      <form id="pinsForm" class="form-grid">
+        <div><label class="sub" style="display:block;margin-bottom:4px;">Owner PIN</label><input id="pinOwner" type="text" pattern="[0-9]{6}" maxlength="6" required /></div>
+        <div><label class="sub" style="display:block;margin-bottom:4px;">Manager PIN</label><input id="pinManager" type="text" pattern="[0-9]{6}" maxlength="6" required /></div>
+        <div><label class="sub" style="display:block;margin-bottom:4px;">Staff PIN</label><input id="pinStaff" type="text" pattern="[0-9]{6}" maxlength="6" required /></div>
+        <div style="display:flex;align-items:end;"><button class="btn btn-outline" type="submit">Save Local PINs</button></div>
+      </form>
+      <p id="pinSaveMsg" class="sub" style="margin-top:8px;color:#4ade80;"></p>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider,
+      signInWithEmailAndPassword, createUserWithEmailAndPassword,
+      onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {
+      getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc,
+      onSnapshot, serverTimestamp, writeBatch
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDSKMVyXhVmJGpDuvwj8F67RmmEWqiZF2M",
+      authDomain: "ss-enterprises-belsand.firebaseapp.com",
+      projectId: "ss-enterprises-belsand",
+      storageBucket: "ss-enterprises-belsand.firebasestorage.app",
+      messagingSenderId: "243182282511",
+      appId: "1:243182282511:web:1faa3113bc3e7f6d6f407a"
+    };
+
+    const STORAGE_KEY = "ss_enterprises_ops_app_v2";
+    const BUFFER_MAX = 2;
+    const DEFAULT_ITEMS = [{"Master SKU": "SS-SEC-001", "Item Name": "CP Plus HD Dome Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Indoor HD Dome camera for shops and homes with night vision and crisp clarity.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1150", "MRP": "1650", "Discount %": "15", "Selling Price": "1402", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-002", "Item Name": "CP Plus HD Bullet Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Weather-resistant outdoor HD Bullet camera for entrance and perimeter security.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1250", "MRP": "1800", "Discount %": "15", "Selling Price": "1530", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-003", "Item Name": "CP Plus IP Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "High-definition network IP camera with remote mobile app monitoring.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "2350", "MRP": "3400", "Discount %": "15", "Selling Price": "2890", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-004", "Item Name": "CP Plus Wi-Fi Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Wireless Wi-Fi smart security camera with easy mobile view setup.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "1850", "MRP": "2799", "Discount %": "15", "Selling Price": "2379", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-005", "Item Name": "CP Plus 4-Channel DVR/NVR Kit", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Complete 4-channel recording unit for multi-camera CCTV setups.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "4400", "MRP": "6500", "Discount %": "15", "Selling Price": "5525", "HSN Code": "8521", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-006", "Item Name": "Surveillance Hard Disk (1TB)", "Brand": "Generic / OEM", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "24x7 continuous recording surveillance-grade 1TB hard drive for DVR/NVR.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "3600", "MRP": "4999", "Discount %": "12", "Selling Price": "4399", "HSN Code": "8471", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-007", "Item Name": "CCTV Power Supply & BNC/DC Cable Kit", "Brand": "Generic / OEM", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "SMPS power supply and BNC/DC connectors for clean CCTV wiring.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "6", "Buffer Qty": "2", "Cost Price": "650", "MRP": "999", "Discount %": "15", "Selling Price": "849", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-008", "Item Name": "Complete 2/4/8 Camera Installation Package", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "End-to-end 2/4/8 CP Plus camera combo with wiring and mobile live view setup.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "9200", "MRP": "12500", "Discount %": "12", "Selling Price": "11000", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg", "Gallery": "images/cctv_security.jpg"}, {"Master SKU": "SS-NET-001", "Item Name": "Dual-Band Wi-Fi Router", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "High-speed 2.4GHz + 5GHz dual-band router for home and office coverage.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1650", "MRP": "2499", "Discount %": "16", "Selling Price": "2099", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg", "Gallery": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-002", "Item Name": "Mesh Wi-Fi System", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Seamless whole-home/multi-floor Wi-Fi mesh kit to eliminate dead zones.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "5400", "MRP": "7999", "Discount %": "15", "Selling Price": "6799", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg", "Gallery": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-003", "Item Name": "4G/5G SIM Router", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Plug-and-play SIM-based Wi-Fi router ideal for shops and rural internet.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "2750", "MRP": "3999", "Discount %": "15", "Selling Price": "3399", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg", "Gallery": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-004", "Item Name": "Wi-Fi Range Extender", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Signal booster to extend existing Wi-Fi coverage to distant rooms.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1150", "MRP": "1799", "Discount %": "15", "Selling Price": "1529", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg", "Gallery": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-005", "Item Name": "Ethernet Switch", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Multi-port LAN switch for office networks and IP CCTV systems.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "950", "MRP": "1499", "Discount %": "15", "Selling Price": "1274", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg", "Gallery": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-006", "Item Name": "LAN Cable & Fiber Accessories Pack", "Brand": "Generic / OEM", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "RJ45 patch cords and fiber networking accessories.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "10", "Buffer Qty": "2", "Cost Price": "450", "MRP": "750", "Discount %": "20", "Selling Price": "600", "HSN Code": "8544", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg", "Gallery": "images/wifi_networking.jpg"}, {"Master SKU": "SS-SMT-001", "Item Name": "Smart Wi-Fi Plug", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "App-controlled smart plug with scheduling and energy monitoring.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "6", "Buffer Qty": "2", "Cost Price": "650", "MRP": "999", "Discount %": "15", "Selling Price": "849", "HSN Code": "8536", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg", "Gallery": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-002", "Item Name": "Smart Wi-Fi Switch", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Remote-controlled smart wall switch compatible with mobile apps.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1450", "MRP": "2199", "Discount %": "15", "Selling Price": "1869", "HSN Code": "8536", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg", "Gallery": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-003", "Item Name": "Smart LED Bulb", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Wi-Fi dimmable and color-tunable smart LED bulb.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "8", "Buffer Qty": "2", "Cost Price": "480", "MRP": "799", "Discount %": "15", "Selling Price": "679", "HSN Code": "8539", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg", "Gallery": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-004", "Item Name": "Video Doorbell", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Smart doorbell with live camera feed and smartphone alerts.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "3600", "MRP": "5499", "Discount %": "15", "Selling Price": "4674", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg", "Gallery": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-005", "Item Name": "Smart Biometric Door Lock", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Keyless fingerprint and PIN smart door lock for home and office security.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "6800", "MRP": "9999", "Discount %": "15", "Selling Price": "8499", "HSN Code": "8301", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg", "Gallery": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-006", "Item Name": "Voice-Controlled Home Kit", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Voice-assistant compatible smart home starter kit.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "3100", "MRP": "4599", "Discount %": "15", "Selling Price": "3909", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg", "Gallery": "images/smart_home.jpg"}, {"Master SKU": "SS-APP-001", "Item Name": "Pure Sine Wave Inverter", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Safe pure sine wave inverter for smooth backup of home appliances.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "4900", "MRP": "6990", "Discount %": "12", "Selling Price": "6151", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg", "Gallery": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-002", "Item Name": "Tubular Battery", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Long-backup tubular inverter battery with brand warranty.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "11800", "MRP": "15990", "Discount %": "12", "Selling Price": "14071", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg", "Gallery": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-003", "Item Name": "Inverter-Battery Combo", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Matched inverter and tubular battery combo with installation support.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "16500", "MRP": "22980", "Discount %": "14", "Selling Price": "19763", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/prod_luminous_combo_01.jpg", "Gallery": "images/prod_luminous_combo_01.jpg|images/prod_microtek_01.jpg|images/prod_microtek_02.jpg"}, {"Master SKU": "SS-APP-004", "Item Name": "Refrigerator (Single Door)", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Energy-efficient single door refrigerator for home kitchens.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12400", "MRP": "16490", "Discount %": "12", "Selling Price": "14511", "HSN Code": "8418", "GST %": "18", "Data Mode": "DEMO", "Image": "images/prod_fridge_sd_01.jpg", "Gallery": "images/prod_fridge_sd_01.jpg|images/prod_fridge_sd_02.jpg|images/prod_fridge_sd_03.jpg|images/home_appliances.jpg"}, {"Master SKU": "SS-APP-005", "Item Name": "Refrigerator (Double Door)", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Spacious double door frost-free refrigerator for families.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "21500", "MRP": "28990", "Discount %": "12", "Selling Price": "25511", "HSN Code": "8418", "GST %": "18", "Data Mode": "DEMO", "Image": "images/home_appliances.jpg", "Gallery": "images/home_appliances.jpg"}, {"Master SKU": "SS-APP-006", "Item Name": "Washing Machine", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Semi/fully automatic washing machine with brand warranty.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "10200", "MRP": "13990", "Discount %": "12", "Selling Price": "12311", "HSN Code": "8450", "GST %": "18", "Data Mode": "DEMO", "Image": "images/prod_washer_01.jpg", "Gallery": "images/prod_washer_01.jpg|images/prod_washer_02.jpg|images/prod_washer_03.jpg|images/prod_washer_04.jpg|images/prod_washer_05.jpg|images/prod_washer_06.jpg|images/home_appliances.jpg"}, {"Master SKU": "SS-APP-007", "Item Name": "Tower / Party Speaker", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "High-bass Bluetooth tower and party speaker for events and home audio.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "5200", "MRP": "7490", "Discount %": "15", "Selling Price": "6366", "HSN Code": "8518", "GST %": "18", "Data Mode": "DEMO", "Image": "images/prod_party_spk_01.jpg", "Gallery": "images/prod_party_spk_01.jpg|images/prod_party_spk_02.jpg|images/prod_party_spk_03.jpg|images/prod_party_spk_04.jpg|images/prod_party_spk_05.jpg"}, {"Master SKU": "SS-APP-008", "Item Name": "Okaya Pure Sine Wave Inverter", "Brand": "Okaya", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Okaya pure sine wave home/shop inverter for reliable power backup.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "5100", "MRP": "7290", "Discount %": "12", "Selling Price": "6415", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg", "Gallery": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-009", "Item Name": "Okaya Tubular Battery", "Brand": "Okaya", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Okaya heavy-duty tubular battery built for long power cuts.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12100", "MRP": "16500", "Discount %": "12", "Selling Price": "14520", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/prod_okaya_batt_01.jpg", "Gallery": "images/prod_okaya_batt_01.jpg|images/prod_okaya_batt_02.jpg|images/prod_okaya_batt_03.jpg|images/prod_okaya_batt_04.jpg|images/prod_okaya_batt_05.jpg|images/prod_okaya_batt_06.jpg|images/prod_okaya_batt_07.jpg|images/prod_okaya_batt_08.jpg|images/prod_okaya_batt_09.jpg|images/shop_in_05.jpg"}, {"Master SKU": "SS-APP-010", "Item Name": "Exide Tubular Battery", "Brand": "Exide", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Genuine Exide tubular inverter battery with manufacturer warranty.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12500", "MRP": "16990", "Discount %": "12", "Selling Price": "14951", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/prod_exide_batt_01.jpg", "Gallery": "images/prod_exide_batt_01.jpg|images/prod_exide_batt_02.jpg|images/prod_exide_batt_03.jpg|images/prod_exide_batt_04.jpg|images/prod_exide_batt_05.jpg|images/prod_exide_batt_06.jpg|images/prod_exide_batt_07.jpg|images/shop_in_07.jpg"}, {"Master SKU": "SS-APP-011", "Item Name": "Exide Inverter", "Brand": "Exide", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Exide reliable power backup inverter for residential and shop use.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "5300", "MRP": "7490", "Discount %": "12", "Selling Price": "6591", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg", "Gallery": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-012", "Item Name": "Luminous Tubular Battery", "Brand": "Luminous", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Luminous long-life tubular battery for steady backup performance.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12300", "MRP": "16750", "Discount %": "12", "Selling Price": "14740", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/prod_luminous_batt_01.jpg", "Gallery": "images/prod_luminous_batt_01.jpg|images/prod_luminous_batt_02.jpg|images/prod_luminous_batt_03.jpg|images/prod_luminous_batt_04.jpg|images/prod_luminous_batt_05.jpg|images/prod_luminous_batt_06.jpg|images/prod_luminous_batt_07.jpg|images/prod_luminous_batt_08.jpg|images/shop_in_05.jpg"}, {"Master SKU": "SS-APP-013", "Item Name": "Luminous Inverter", "Brand": "Luminous", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Luminous sine wave inverter compatible with home and office loads.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "5200", "MRP": "7390", "Discount %": "12", "Selling Price": "6503", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/prod_luminous_combo_01.jpg", "Gallery": "images/prod_luminous_combo_01.jpg"}, {"Master SKU": "SS-APP-014", "Item Name": "LED TV (HD / Smart LED TV)", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "HD and Smart LED TVs with crisp display and local delivery.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "11200", "MRP": "14990", "Discount %": "13", "Selling Price": "13041", "HSN Code": "8528", "GST %": "18", "Data Mode": "DEMO", "Image": "images/prod_xiaomi_tv32_01.jpg", "Gallery": "images/prod_xiaomi_tv32_01.jpg|images/shop_in_08.jpg"}, {"Master SKU": "SS-APP-015", "Item Name": "Dish TV DTH Connection & Setup Kit", "Brand": "Dish TV", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "New Dish TV DTH set-top box, dish antenna, and installation setup.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1350", "MRP": "1999", "Discount %": "15", "Selling Price": "1699", "HSN Code": "8528", "GST %": "18", "Data Mode": "DEMO", "Image": "images/prod_dishtv_shop_01.jpg", "Gallery": "images/prod_dishtv_shop_01.jpg|images/led_tv_dth.jpg"}, {"Master SKU": "SS-FUR-001", "Item Name": "Steel Almirah & Wardrobe (Multi-Locker)", "Brand": "Multi-Brand", "Category": "Furniture & Steel Almirah", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Heavy-gauge steel almirah in multiple colours with mirror and locker options.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "9403", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_almirah_steel_01.jpg", "Gallery": "images/prod_almirah_steel_01.jpg|images/shop_in_02.jpg"}, {"Master SKU": "SS-APP-016", "Item Name": "Desert & Room Air Cooler", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "High-airthrow desert and personal room air cooler for home and shop use.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8479", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_cooler_01.jpg", "Gallery": "images/prod_cooler_01.jpg|images/prod_cooler_02.jpg|images/prod_cooler_03.jpg|images/prod_cooler_04.jpg|images/prod_cooler_05.jpg|images/prod_cooler_06.jpg|images/shop_in_04.jpg"}, {"Master SKU": "SS-APP-017", "Item Name": "Ceiling & Stand Electric Fan", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "High-speed energy-saving ceiling and pedestal fans with brand warranty.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "8", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8414", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_ceiling_fan_01.jpg", "Gallery": "images/prod_ceiling_fan_01.jpg|images/prod_ceiling_fan_02.jpg|images/shop_in_04.jpg"}, {"Master SKU": "SS-APP-018", "Item Name": "Microtek & Amaze Home Inverter", "Brand": "Microtek / Amaze", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Microtek and Amaze pure sine wave inverters in stock at our Belsand store.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8504", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_microtek_01.jpg", "Gallery": "images/prod_microtek_01.jpg|images/prod_microtek_02.jpg|images/prod_microtek_03.jpg|images/prod_microtek_04.jpg|images/prod_microtek_05.jpg|images/shop_in_03.jpg"}, {"Master SKU": "SS-APP-019", "Item Name": "Samsung Crystal UHD & Xiaomi Google TV", "Brand": "Samsung / Xiaomi", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Original Samsung Crystal UHD and Xiaomi Google Smart LED TVs in stock.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8528", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_samsung_tv43_01.jpg", "Gallery": "images/prod_samsung_tv43_01.jpg|images/prod_samsung_tv43_02.jpg|images/prod_samsung_tv43_03.jpg|images/shop_in_08.jpg"}, {"Master SKU": "SS-SEC-009", "Item Name": "Imou Indoor Wi-Fi Smart Camera", "Brand": "Imou", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Imou smart Wi-Fi indoor CCTV camera with motion alert and two-way talk.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8525", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_sparsh_dome_01.jpg", "Gallery": "images/prod_sparsh_dome_01.jpg|images/shop_in_01.jpg"}, {"Master SKU": "SS-SEC-010", "Item Name": "Sparsh 5MP Cableless Dome CCTV Camera", "Brand": "Sparsh", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Compact Sparsh 5MP indoor dome camera with built-in junction box, 20m IR night vision & surge protection.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8525", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_sparsh_dome_01.jpg", "Gallery": "images/prod_sparsh_dome_01.jpg"}, {"Master SKU": "SS-SEC-011", "Item Name": "Lucas Leo Plus 12V 7.2Ah SMF Battery", "Brand": "Lucas", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "12V 7.2Ah maintenance-free VRLA battery for CCTV power backup, UPS & small electronics.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "6", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8507", "GST %": "28", "Data Mode": "LIVE", "Image": "images/prod_lucas_12v_01.jpg", "Gallery": "images/prod_lucas_12v_01.jpg"}, {"Master SKU": "SS-FUR-002", "Item Name": "Black & White Fabric Sofa Set (3+1 Seater)", "Brand": "SS Furniture", "Category": "Furniture & Steel Almirah", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Solid wooden frame modern 3-seater + 1-seater sofa set with soft cushions and easy-clean fabric.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "9401", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_sofa_bw_01.jpg", "Gallery": "images/prod_sofa_bw_01.jpg|images/prod_sofa_bw_02.jpg|images/prod_sofa_bw_03.jpg|images/prod_sofa_bw_04.jpg|images/prod_sofa_bw_05.jpg|images/prod_sofa_bw_06.jpg|images/prod_sofa_bw_07.jpg"}, {"Master SKU": "SS-FUR-003", "Item Name": "Emerald Velvet L-Shape Sectional Sofa", "Brand": "SS Furniture", "Category": "Furniture & Steel Almirah", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Spacious emerald green ribbed velvet L-shape sectional sofa for living room.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "9401", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_sofa_lshape_01.jpg", "Gallery": "images/prod_sofa_lshape_01.jpg|images/prod_sofa_lshape_02.jpg|images/prod_sofa_lshape_03.jpg"}, {"Master SKU": "SS-FUR-004", "Item Name": "Wooden Glass-Door Dressing Almirah Showcase", "Brand": "SS Furniture", "Category": "Furniture & Steel Almirah", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Stylish wooden & mirror glass showcase dressing almirah in multiple finishes with storage drawers.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "9403", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_almirah_wood_01.jpg", "Gallery": "images/prod_almirah_wood_01.jpg|images/prod_almirah_wood_02.jpg|images/prod_almirah_wood_03.jpg|images/prod_almirah_wood_04.jpg|images/prod_almirah_wood_05.jpg|images/prod_almirah_wood_06.jpg|images/prod_almirah_wood_07.jpg"}, {"Master SKU": "SS-APP-020", "Item Name": "Zebronics Zeb Jolt Plus Trolley DJ Speaker", "Brand": "Zebronics", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Portable trolley DJ party speaker with RGB lights, wireless mic support & high bass.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8518", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_zeb_jolt_01.jpg", "Gallery": "images/prod_zeb_jolt_01.jpg|images/prod_zeb_jolt_02.jpg"}, {"Master SKU": "SS-APP-021", "Item Name": "Zebronics Monster Pro & Thump DJ Trolley Series", "Brand": "Zebronics", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Heavy-duty Zeb Monster Pro 2x12/2x15 & Zeb Thump trolley DJ speakers for events.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8518", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_zeb_dj_01.jpg", "Gallery": "images/prod_zeb_dj_01.jpg|images/prod_zeb_dj_02.jpg|images/prod_zeb_dj_03.jpg"}, {"Master SKU": "SS-APP-022", "Item Name": "Exide Solar Tubular Battery (60M Warranty)", "Brand": "Exide", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Exide Solar Tubular heavy-duty battery designed for solar inverter and backup systems.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8507", "GST %": "28", "Data Mode": "LIVE", "Image": "images/prod_exide_solar_01.jpg", "Gallery": "images/prod_exide_solar_01.jpg"}, {"Master SKU": "SS-APP-023", "Item Name": "Okaya Solar Panel (550Wp) & MPPT PCU System", "Brand": "Okaya", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Okaya Mono PERC half-cut bifacial 550Wp solar panels and MPPT / On-Grid solar PCU.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8541", "GST %": "12", "Data Mode": "LIVE", "Image": "images/prod_okaya_solar_01.jpg", "Gallery": "images/prod_okaya_solar_01.jpg|images/prod_okaya_solar_02.jpg|images/prod_okaya_solar_03.jpg|images/prod_okaya_solar_04.jpg"}, {"Master SKU": "SS-APP-024", "Item Name": "Electric Water Geyser (Voltas AquaPro & Bajaj)", "Brand": "Voltas / Bajaj", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "BEE 5-Star rated storage electric water heater / geyser from Voltas and Bajaj.", "Installation Available": "Yes", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8516", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_geyser_01.jpg", "Gallery": "images/prod_geyser_01.jpg|images/prod_geyser_02.jpg"}, {"Master SKU": "SS-APP-025", "Item Name": "Induction Cooktop 2200W (Bajaj & Cadlec)", "Brand": "Bajaj / Cadlec", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Fast-heating flat-bottom compatible induction & infrared cooktops for modern kitchens.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8516", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_induction_01.jpg", "Gallery": "images/prod_induction_01.jpg|images/prod_induction_02.jpg|images/prod_induction_03.jpg|images/prod_induction_04.jpg"}, {"Master SKU": "SS-APP-026", "Item Name": "Rechargeable Torch, Emergency Light & 16W Megaphone", "Brand": "Usha / Rock Light", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Handheld rechargeable lithium battery megaphone speaker & portable emergency LED lights.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "6", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8513", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_rechargeable_01.jpg", "Gallery": "images/prod_rechargeable_01.jpg|images/prod_rechargeable_02.jpg"}, {"Master SKU": "SS-APP-027", "Item Name": "Rechargeable Mosquito Killer Racket Bat", "Brand": "Generic / OEM", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Rechargeable electric mosquito swatter bat with safety mesh and LED indicator.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "10", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8516", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_mosquito_bat_01.jpg", "Gallery": "images/prod_mosquito_bat_01.jpg"}, {"Master SKU": "SS-APP-028", "Item Name": "Surya 2-Burner Stainless Steel Gas Stove", "Brand": "Surya", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Durable stainless steel 2-burner LPG gas stove for kitchen use.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "7321", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_gas_stove_01.jpg", "Gallery": "images/prod_gas_stove_01.jpg"}, {"Master SKU": "SS-ELE-001", "Item Name": "Heavy-Duty 4-Socket Extension & Power Board", "Brand": "Multi-Brand", "Category": "Electronics & Accessories", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Multi-socket heavy-duty power strip with individual switches for TV, PC & appliances.", "Installation Available": "No", "COD Eligible": "No", "Stock Qty": "8", "Buffer Qty": "2", "Cost Price": "", "MRP": "", "Discount %": "", "Selling Price": "", "HSN Code": "8536", "GST %": "18", "Data Mode": "LIVE", "Image": "images/prod_ext_board_01.jpg", "Gallery": "images/prod_ext_board_01.jpg"}];
+    const DEFAULT_PINS = {"owner": "112233", "manager": "223344", "staff": "334455"};
+    const BOOTSTRAP_OWNER_EMAIL = "deepaksoni.ds701@gmail.com";
+
+    const fbApp = initializeApp(FIREBASE_CONFIG);
+    const auth = getAuth(fbApp);
+    const db = getFirestore(fbApp);
+
+    let mode = "local"; // "cloud" | "local"
+    let currentUser = null;
+    let activeRole = null;
+    let activeTab = "orders";
+    let unsubs = [];
+    let cloudRoles = [];
+    let cloudVisitors = [];
+    let cloudPrivateCosts = {};
+    let draftBillLines = [];
+    let state = loadLocalState();
+
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) {
+            return {
+              items: parsed.items,
+              orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+              bills: Array.isArray(parsed.bills) ? parsed.bills : [],
+              pins: parsed.pins || { ...DEFAULT_PINS }
+            };
+          }
+        }
+      } catch (e) {}
+      return {
+        items: DEFAULT_ITEMS.map(x => ({ ...x })),
+        orders: [],
+        bills: [],
+        pins: { ...DEFAULT_PINS }
+      };
+    }
+
+    function saveLocalState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    }
+
+    function stopListeners() {
+      unsubs.forEach(u => { try { u(); } catch (e) {} });
+      unsubs = [];
+    }
+
+    function setErr(msg) {
+      document.getElementById("loginErr").textContent = msg || "";
+    }
+
+    getRedirectResult(auth).catch(() => {});
+
+    // Cloud Authentication handlers
+    document.getElementById("googleSignInBtn").addEventListener("click", async () => {
+      setErr("");
+      const provider = new GoogleAuthProvider();
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        if (err.code === "auth/popup-blocked") {
+          await signInWithRedirect(auth, provider);
+        } else if (err.code === "auth/unauthorized-domain") {
+          setErr("Add '" + location.hostname + "' in Firebase Console -> Authentication -> Settings -> Authorized domains, or use Email Sign-In.");
+        } else {
+          setErr(err.message);
+        }
+      }
+    });
+
+    document.getElementById("emailLoginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setErr("");
+      try {
+        await signInWithEmailAndPassword(
+          auth,
+          document.getElementById("emailIn").value.trim(),
+          document.getElementById("passIn").value
+        );
+      } catch (err) {
+        setErr(err.message);
+      }
+    });
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        if (mode === "cloud") {
+          stopListeners();
+          activeRole = null;
+          currentUser = null;
+          document.getElementById("appView").style.display = "none";
+          document.getElementById("loginView").style.display = "block";
+        }
+        return;
+      }
+      currentUser = user;
+      try {
+        const roleRef = doc(db, "roles", user.uid);
+        let roleSnap = await getDoc(roleRef);
+        if (!roleSnap.exists() && user.email === BOOTSTRAP_OWNER_EMAIL && user.emailVerified) {
+          await setDoc(roleRef, {
+            role: "owner",
+            email: user.email,
+            name: (user.displayName || "Owner").slice(0, 100)
+          });
+          roleSnap = await getDoc(roleRef);
+        }
+        if (!roleSnap.exists()) {
+          setErr("No role assigned for " + (user.email || user.uid) + ". Ask the Owner to add your account.");
+          await signOut(auth);
+          return;
+        }
+        mode = "cloud";
+        activeRole = roleSnap.data().role;
+        startCloudSync();
+      } catch (err) {
+        setErr(err.message);
+      }
+    });
+
+    function getLocalCustomItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.items)) return [];
+        const defaultSkus = new Set(DEFAULT_ITEMS.map(d => d["Master SKU"]));
+        return parsed.items.filter(it =>
+          !defaultSkus.has(it["Master SKU"]) ||
+          String(it["Image"] || "").startsWith("data:image/")
+        );
+      } catch (e) {
+        return [];
+      }
+    }
+
+    async function seedCloudInventoryIfNeeded(force = false) {
+      if (activeRole !== "owner") return;
+      const localMap = Object.fromEntries(getLocalCustomItems().map(x => [x["Master SKU"], x]));
+      const combined = [...DEFAULT_ITEMS];
+      Object.values(localMap).forEach(loc => {
+        if (!combined.some(c => c["Master SKU"] === loc["Master SKU"])) combined.push(loc);
+      });
+      const batch = writeBatch(db);
+      for (const baseRow of combined) {
+        const sku = baseRow["Master SKU"];
+        const loc = localMap[sku];
+        const row = loc ? { ...baseRow, ...loc } : baseRow;
+        batch.set(doc(db, "inventory", sku), {
+          sku,
+          name: row["Item Name"],
+          brand: row["Brand"],
+          category: row["Category"],
+          mrp: Number(row["MRP"] || 0),
+          discountPct: Number(row["Discount %"] || 0),
+          sellingPrice: Number(row["Selling Price"] || 0),
+          stockQty: parseInt(row["Stock Qty"] || "0", 10),
+          bufferQty: parseInt(row["Buffer Qty"] || "2", 10),
+          hsnCode: String(row["HSN Code"] || "0000"),
+          gstPct: Number(row["GST %"] || 0),
+          dataMode: row["Data Mode"] === "LIVE" || row["Data Mode"] === "ACTUAL" ? row["Data Mode"] : "DEMO",
+          imageUrl: String(row["Image"] || ""),
+          updatedAt: serverTimestamp()
+        }, { merge: !force });
+        batch.set(doc(db, "inventory_private", sku), {
+          sku,
+          costPrice: Number(row["Cost Price"] || 0),
+          updatedAt: serverTimestamp()
+        }, { merge: !force });
+      }
+      await batch.commit();
+    }
+
+    function startCloudSync() {
+      stopListeners();
+      setErr("");
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("appView").style.display = "flex";
+      activeTab = "orders";
+
+      let seededOnce = false;
+      unsubs.push(onSnapshot(collection(db, "inventory"), async (snap) => {
+        if (snap.empty && activeRole === "owner" && !seededOnce) {
+          seededOnce = true;
+          await seedCloudInventoryIfNeeded(false);
+          return;
+        }
+        state.items = snap.docs.map(d => {
+          const v = d.data();
+          return {
+            "Master SKU": v.sku,
+            "Item Name": v.name,
+            "Brand": v.brand,
+            "Category": v.category,
+            "MRP": v.mrp,
+            "Discount %": v.discountPct,
+            "Selling Price": v.sellingPrice,
+            "Stock Qty": v.stockQty,
+            "Buffer Qty": v.bufferQty,
+            "HSN Code": v.hsnCode,
+            "GST %": v.gstPct,
+            "Data Mode": v.dataMode,
+            "Image": v.imageUrl || "",
+            "Cost Price": cloudPrivateCosts[v.sku] ?? 0
+          };
+        }).sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
+        render();
+      }));
+
+      unsubs.push(onSnapshot(collection(db, "orders"), (snap) => {
+        state.orders = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+        render();
+      }));
+
+      if (activeRole === "owner" || activeRole === "manager") {
+        unsubs.push(onSnapshot(collection(db, "invoices"), (snap) => {
+          state.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(b.billNo).localeCompare(String(a.billNo)));
+          renderBillBook();
+        }));
+        unsubs.push(onSnapshot(collection(db, "visitor_logs"), (snap) => {
+          cloudVisitors = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+          renderVisitors();
+        }));
+      }
+
+      if (activeRole === "owner") {
+        unsubs.push(onSnapshot(collection(db, "inventory_private"), (snap) => {
+          cloudPrivateCosts = {};
+          snap.docs.forEach(d => { cloudPrivateCosts[d.id] = Number(d.data().costPrice || 0); });
+          state.items.forEach(i => { i["Cost Price"] = cloudPrivateCosts[i["Master SKU"]] ?? 0; });
+          render();
+        }));
+        unsubs.push(onSnapshot(collection(db, "roles"), (snap) => {
+          cloudRoles = snap.docs.map(d => ({ uid: d.id, ...d.data() }));
+          renderTeamRoles();
+        }));
+      }
+      render();
+    }
+
+    // Offline / Local Demo PIN Login
+    document.getElementById("pinLoginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const entered = document.getElementById("pinInput").value.trim();
+      const matched = Object.entries(state.pins).find(([, pin]) => pin === entered);
+      if (!matched) {
+        setErr("Invalid 6-digit Demo PIN.");
+        return;
+      }
+      mode = "local";
+      activeRole = matched[0];
+      document.getElementById("pinInput").value = "";
+      setErr("");
+      document.getElementById("loginView").style.display = "none";
+      document.getElementById("appView").style.display = "flex";
+      activeTab = "orders";
+      render();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      stopListeners();
+      activeRole = null;
+      if (mode === "cloud" && auth.currentUser) {
+        await signOut(auth);
+      }
+      mode = "local";
+      document.getElementById("appView").style.display = "none";
+      document.getElementById("loginView").style.display = "block";
+    });
+
+    document.getElementById("seedCloudBtn").addEventListener("click", async () => {
+      await seedCloudInventoryIfNeeded(true);
+      alert("Synced 35 products to Cloud Firestore!");
+    });
+
+    document.getElementById("syncLocalEditsBtn").addEventListener("click", async () => {
+      if (mode !== "cloud" || activeRole !== "owner") return;
+      const custom = getLocalCustomItems();
+      if (!custom.length) {
+        alert("No offline photos or custom items found on this device.");
+        return;
+      }
+      const batch = writeBatch(db);
+      for (const row of custom) {
+        const sku = row["Master SKU"];
+        batch.set(doc(db, "inventory", sku), {
+          sku,
+          name: row["Item Name"],
+          brand: row["Brand"] || "",
+          category: row["Category"] || "Security & Surveillance",
+          mrp: Number(row["MRP"] || 0),
+          discountPct: Number(row["Discount %"] || 0),
+          sellingPrice: Number(row["Selling Price"] || 0),
+          stockQty: parseInt(row["Stock Qty"] || "0", 10),
+          bufferQty: parseInt(row["Buffer Qty"] || String(BUFFER_MAX), 10),
+          hsnCode: String(row["HSN Code"] || "0000"),
+          gstPct: Number(row["GST %"] || 18),
+          dataMode: row["Data Mode"] === "LIVE" || row["Data Mode"] === "ACTUAL" ? row["Data Mode"] : "LIVE",
+          imageUrl: String(row["Image"] || ""),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        if (row["Cost Price"] !== undefined) {
+          batch.set(doc(db, "inventory_private", sku), {
+            sku,
+            costPrice: Number(row["Cost Price"] || 0),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+      }
+      await batch.commit();
+      showInvStatus(`Successful! Pushed ${custom.length} local item/photo update(s) to Live Website & Cloud!`, "ok");
+      render();
+    });
+
+    function populateOrderDropdown() {
+      document.getElementById("ordSku").innerHTML = state.items.map(i =>
+        `<option value="${i["Master SKU"]}">${i["Item Name"]} (Rs. ${i["Selling Price"] || 0})</option>`
+      ).join("");
+    }
+
+    function getOrderCollectionSplit(o) {
+      const amt = Number(o.amount || 0);
+      if (typeof o.cashAmount === "number" || typeof o.onlineAmount === "number") {
+        return { cash: Number(o.cashAmount || 0), online: Number(o.onlineAmount || 0) };
+      }
+      const p = String(o.pay || "");
+      if (p === "Cash") return { cash: amt, online: 0 };
+      return { cash: 0, online: amt };
+    }
+
+    function renderKpis() {
+      const lowCount = state.items.filter(i => Number(i["Stock Qty"] || 0) <= BUFFER_MAX).length;
+      const soldOrders = state.orders.filter(o => o.status === "Delivered / Sold" || o.status === "Paid" || o.status === "Paid / Confirmed").length;
+      const rejectedOrders = state.orders.filter(o => o.status === "Rejected / Cancelled").length;
+      const pendingOrders = state.orders.filter(o => !["Delivered / Sold", "Paid", "Rejected / Cancelled"].includes(o.status)).length;
+      const validOrders = state.orders.filter(o => o.status !== "Rejected / Cancelled");
+      const totalSales = validOrders.reduce((s, o) => s + Number(o.amount || 0), 0);
+      const onlineSalesCount = validOrders.filter(o => (o.saleChannel || "Online") === "Online").length;
+      const offlineSalesCount = validOrders.filter(o => o.saleChannel === "Offline").length;
+      const cashCollected = validOrders.reduce((s, o) => s + getOrderCollectionSplit(o).cash, 0);
+      const onlineCollected = validOrders.reduce((s, o) => s + getOrderCollectionSplit(o).online, 0);
+      const totalCost = validOrders.reduce((s, o) => {
+        const item = state.items.find(x => x["Master SKU"] === o.sku);
+        const unitCost = item ? Number(item["Cost Price"] || 0) : Number(o.cost || 0);
+        return s + unitCost * Number(o.qty || 1);
+      }, 0);
+
+      const cards = [
+        { label: mode === "cloud" ? "CLOUD SYNC" : "LOCAL DEMO", val: activeRole.toUpperCase() },
+        { label: "Online / Offline", val: `${onlineSalesCount} On / ${offlineSalesCount} Off` },
+        { label: "Cash Collected", val: `Rs. ${cashCollected}` },
+        { label: "Online / UPI Coll.", val: `Rs. ${onlineCollected}` },
+        { label: "Sold / Pending / Rej", val: `${soldOrders} / ${pendingOrders} / ${rejectedOrders}` },
+        { label: "Low-Stock", val: lowCount }
+      ];
+      if (activeRole === "owner") {
+        cards.push({ label: "Total Sales", val: `Rs. ${totalSales}` });
+        cards.push({ label: "Est. Profit", val: `Rs. ${totalSales - totalCost}` });
+      } else if (activeRole === "manager") {
+        cards.push({ label: "Sales Total", val: `Rs. ${totalSales}` });
+      }
+      document.getElementById("kpiGrid").innerHTML = cards.map(c =>
+        `<div class="kpi"><div class="kpi-label">${c.label}</div><div class="kpi-val">${c.val}</div></div>`
+      ).join("");
+    }
+
+    function renderOrders() {
+      const body = document.getElementById("ordersBody");
+      const chFilter = (document.getElementById("ordChannelFilter")?.value || "ALL");
+      const list = state.orders
+        .map((o, idx) => ({ o, idx }))
+        .filter(({ o }) => chFilter === "ALL" || (o.saleChannel || "Online") === chFilter);
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">No matching sales / orders logged yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = list.map(({ o, idx }) => {
+        const ch = o.saleChannel || "Online";
+        const split = getOrderCollectionSplit(o);
+        const splitSub = o.pay === "Split (2-Part)"
+          ? `<br><small style="color:#38bdf8;">Cash: Rs. ${split.cash} + Online: Rs. ${split.online}</small>`
+          : (o.payRef ? `<br><small style="color:var(--muted);">Ref: ${o.payRef}</small>` : "");
+        return `
+        <tr>
+          <td>${o.date}</td>
+          <td><span class="badge ${ch === "Online" ? "ok" : "low"}">${ch}</span></td>
+          <td><strong>${o.item}</strong><br><small style="color:var(--muted);">${o.sku}</small></td>
+          <td>${o.qty}</td>
+          <td>${o.cust}<br><small style="color:var(--muted);">${o.area}</small></td>
+          <td>${o.pay}${splitSub}</td>
+          <td>Rs. ${o.amount}</td>
+          <td>
+            <select onchange="updateOrderStatus(${idx}, this.value)">
+              ${["New Order","Paid / Confirmed","Site Survey / Installation","Installation Scheduled","Out for Delivery","Delivered / Sold","Pending","Rejected / Cancelled","Paid"].map(st =>
+                `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`
+              ).join("")}
+            </select>
+            ${(activeRole === "owner" || activeRole === "manager") ? `<button type="button" class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;margin-left:4px;" onclick="billFromOrder(${idx})">Bill</button>` : ""}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById("invSearch").value || "").trim().toLowerCase();
+      const canEditStock = activeRole === "owner" || activeRole === "manager";
+      const isOwner = activeRole === "owner";
+
+      document.getElementById("invHead").innerHTML = `<tr>
+        <th>Photo</th><th>SKU</th><th>Product</th><th>Brand</th><th>Stock</th>
+        ${isOwner ? "<th>Cost</th>" : ""}
+        <th>MRP</th><th>Disc %</th><th>Selling</th><th>Status</th>
+      </tr>`;
+
+      const filtered = state.items.filter(i =>
+        !q || (i["Master SKU"] + " " + i["Item Name"] + " " + i.Brand + " " + i.Category).toLowerCase().includes(q)
+      );
+
+      document.getElementById("invBody").innerHTML = filtered.map(i => {
+        const qty = Number(i["Stock Qty"] || 0);
+        const isLow = qty <= BUFFER_MAX;
+        const sku = i["Master SKU"];
+        const rawImg = i["Image"] || "";
+        const imgSrc = rawImg.startsWith("data:") || rawImg.startsWith("http") || rawImg.startsWith("../")
+          ? rawImg
+          : (rawImg ? "../" + rawImg : "");
+        const photoCell = `<td>
+          ${imgSrc ? `<img src="${imgSrc}" alt="${sku}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px;border:1px solid var(--border);" />` : ""}
+          ${isOwner ? `<label class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;display:inline-block;cursor:pointer;">Change<input type="file" accept="image/*" style="display:none;" onchange="uploadProductPhoto('${sku}', this)" /></label>` : ""}
+        </td>`;
+        const stockCell = canEditStock
+          ? `<button class="qty-btn" onclick="adjStock('${sku}', -1)">-</button> <strong style="margin:0 4px;">${qty}</strong> <button class="qty-btn" onclick="adjStock('${sku}', 1)">+</button>`
+          : `<strong>${qty}</strong>`;
+        const costCell = isOwner
+          ? `<td><input class="num-in" type="number" value="${i["Cost Price"] || 0}" onchange="editCost('${sku}',this.value)" /></td>`
+          : "";
+        const mrpCell = isOwner
+          ? `<input class="num-in" type="number" value="${i["MRP"] || 0}" onchange="editPrice('${sku}','MRP',this.value)" />`
+          : `Rs. ${i["MRP"] || 0}`;
+        const discCell = isOwner
+          ? `<input class="num-in" type="number" value="${i["Discount %"] || 0}" onchange="editPrice('${sku}','Discount %',this.value)" />`
+          : `${i["Discount %"] || 0}%`;
+
+        return `<tr>
+          ${photoCell}
+          <td>${sku}</td>
+          <td><strong>${i["Item Name"]}</strong><br><small style="color:var(--muted);">${i.Category}</small></td>
+          <td>${i.Brand}</td>
+          <td>${stockCell}</td>
+          ${costCell}
+          <td>${mrpCell}</td>
+          <td>${discCell}</td>
+          <td><strong>${Number(i["Selling Price"] || 0) > 0 ? "Rs. " + i["Selling Price"] : "Blank (Ask Rate)"}</strong></td>
+          <td><span class="badge ${isLow ? "low" : "ok"}">${isLow ? "Low Stock" : "OK"}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderAlerts() {
+      const low = state.items.filter(i => Number(i["Stock Qty"] || 0) <= BUFFER_MAX);
+      const el = document.getElementById("alertsList");
+      el.innerHTML = low.length
+        ? low.map(i => `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.88rem;"><div><strong>${i["Item Name"]}</strong> (${i["Master SKU"]})</div><span class="badge low">${i["Stock Qty"]} left</span></div>`).join("")
+        : `<p style="color:var(--muted);font-size:0.9rem;">All items are above the reorder buffer (&gt; ${BUFFER_MAX} pcs).</p>`;
+    }
+
+    function renderTeamRoles() {
+      const el = document.getElementById("rolesList");
+      if (!cloudRoles.length) { el.innerHTML = ""; return; }
+      el.innerHTML = cloudRoles.map(r =>
+        `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.82rem;"><span><strong>${r.name}</strong> (${r.email})</span><span class="badge">${r.role.toUpperCase()}</span></div>`
+      ).join("");
+    }
+
+    function showInvStatus(msg, kind = "ok") {
+      const el = document.getElementById("invBanner");
+      if (!el) return;
+      el.className = "status-banner " + kind;
+      el.textContent = msg;
+    }
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read image"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image"));
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(360 / img.width, 240 / img.height, 1);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            let out = canvas.toDataURL("image/jpeg", 0.72);
+            if (out.length > 90000) out = canvas.toDataURL("image/jpeg", 0.50);
+            if (out.length > 90000) out = canvas.toDataURL("image/jpeg", 0.35);
+            resolve(out);
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.uploadProductPhoto = async function(sku, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      showInvStatus(`Uploading photo for ${sku}...`, "info");
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        if (dataUrl.length > 98000) {
+          throw new Error("Compressed photo still too large for Firestore (>98KB). Try a smaller image.");
+        }
+        if (mode === "cloud") {
+          await updateDoc(doc(db, "inventory", sku), { imageUrl: dataUrl, updatedAt: serverTimestamp() });
+        } else {
+          const item = state.items.find(x => x["Master SKU"] === sku);
+          if (item) { item["Image"] = dataUrl; saveLocalState(); }
+        }
+        showInvStatus(`Successful! Photo updated for ${sku} (${mode === "cloud" ? "Synced to Cloud & Storefront" : "Saved Locally"}).`, "ok");
+      } catch (err) {
+        showInvStatus(`Photo upload failed for ${sku}: ${err.message}`, "err");
+      } finally {
+        input.value = "";
+      }
+    };
+
+    document.getElementById("addProductForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (activeRole !== "owner") return;
+      const sku = document.getElementById("newSku").value.trim().replace(/[/\s]+/g, "-");
+      const name = document.getElementById("newName").value.trim();
+      const brand = document.getElementById("newBrand").value.trim();
+      const category = document.getElementById("newCat").value;
+      const cost = Math.max(0, Number(document.getElementById("newCost").value || 0));
+      const mrp = Math.max(0, Number(document.getElementById("newMrp").value || 0));
+      const disc = Math.min(100, Math.max(0, Number(document.getElementById("newDisc").value || 0)));
+      const qty = Math.max(0, parseInt(document.getElementById("newQty").value || "0", 10));
+      const selling = mrp > 0 ? Math.round(mrp * (1 - disc / 100)) : 0;
+      const fileInput = document.getElementById("newImgFile");
+      showInvStatus(`Saving product ${sku} (${name})...`, "info");
+      try {
+        let imgUrl = "";
+        if (fileInput.files && fileInput.files[0]) {
+          imgUrl = await compressImageToDataUrl(fileInput.files[0]);
+          if (imgUrl.length > 98000) {
+            throw new Error("Photo too large after compression. Try another photo.");
+          }
+        }
+        if (mode === "cloud") {
+          await setDoc(doc(db, "inventory", sku), {
+            sku, name, brand, category, mrp, discountPct: disc, sellingPrice: selling,
+            stockQty: qty, bufferQty: BUFFER_MAX, hsnCode: "0000", gstPct: 18, dataMode: "LIVE",
+            imageUrl: imgUrl, updatedAt: serverTimestamp()
+          });
+          await setDoc(doc(db, "inventory_private", sku), { sku, costPrice: cost, updatedAt: serverTimestamp() });
+        } else {
+          state.items.unshift({
+            "Master SKU": sku, "Item Name": name, "Brand": brand, "Category": category,
+            "Cost Price": String(cost), "MRP": String(mrp), "Discount %": String(disc),
+            "Selling Price": String(selling), "Stock Qty": String(qty), "Buffer Qty": String(BUFFER_MAX),
+            "HSN Code": "0000", "GST %": "18", "Data Mode": "LIVE", "Image": imgUrl
+          });
+          saveLocalState();
+        }
+        e.target.reset();
+        document.getElementById("invSearch").value = sku;
+        renderInventory();
+        showInvStatus(`Successful! Product ${sku} (${name}) added & synced (${mode === "cloud" ? "Cloud + Storefront" : "Local Demo"}).`, "ok");
+      } catch (err) {
+        showInvStatus(`Add product failed: ${err.message}`, "err");
+      }
+    });
+
+    window.adjStock = async function(sku, delta) {
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      const next = Math.max(0, Number(item["Stock Qty"] || 0) + delta);
+      if (mode === "cloud") {
+        await updateDoc(doc(db, "inventory", sku), { stockQty: next, updatedAt: serverTimestamp() });
+      } else {
+        item["Stock Qty"] = String(next);
+        saveLocalState();
+      }
+    };
+
+    window.editCost = async function(sku, val) {
+      const cost = Math.max(0, Number(val || 0));
+      if (mode === "cloud") {
+        await setDoc(doc(db, "inventory_private", sku), { sku, costPrice: cost, updatedAt: serverTimestamp() }, { merge: true });
+      } else {
+        const item = state.items.find(x => x["Master SKU"] === sku);
+        if (item) { item["Cost Price"] = String(cost); saveLocalState(); }
+      }
+    };
+
+    window.editPrice = async function(sku, field, val) {
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      item[field] = String(Math.max(0, Number(val || 0)));
+      const mrp = Number(item["MRP"] || 0);
+      const disc = Number(item["Discount %"] || 0);
+      const selling = mrp > 0 ? Math.round(mrp * (1 - disc / 100)) : Number(item["Selling Price"] || 0);
+      if (mode === "cloud") {
+        await updateDoc(doc(db, "inventory", sku), { mrp, discountPct: disc, sellingPrice: selling, updatedAt: serverTimestamp() });
+      } else {
+        item["Selling Price"] = String(selling);
+        saveLocalState();
+      }
+    };
+
+    window.updateOrderStatus = async function(idx, newStatus) {
+      const ord = state.orders[idx];
+      if (!ord) return;
+      if (mode === "cloud" && ord.id) {
+        await updateDoc(doc(db, "orders", ord.id), { status: newStatus, updatedAt: serverTimestamp() });
+      } else {
+        ord.status = newStatus;
+        saveLocalState();
+      }
+    };
+
+    function getCurrentOrderTotal() {
+      const sku = document.getElementById("ordSku").value;
+      const qty = Math.max(1, parseInt(document.getElementById("ordQty").value || "1", 10));
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      return (item ? Number(item["Selling Price"] || 0) : 0) * qty;
+    }
+
+    function syncOrderSplitUi() {
+      const pay = document.getElementById("ordPay").value;
+      const box = document.getElementById("ordSplitBox");
+      const isSplit = pay === "Split (2-Part)";
+      box.style.display = isSplit ? "flex" : "none";
+      if (!isSplit) return;
+      const total = getCurrentOrderTotal();
+      const cashEl = document.getElementById("ordCashIn");
+      const onlEl = document.getElementById("ordOnlineIn");
+      if (Number(cashEl.value || 0) === 0 && Number(onlEl.value || 0) === 0 && total > 0) {
+        const halfCash = Math.floor(total / 2);
+        cashEl.value = halfCash;
+        onlEl.value = total - halfCash;
+      }
+      const sum = Number(cashEl.value || 0) + Number(onlEl.value || 0);
+      document.getElementById("ordSplitHint").textContent = `Total Order: Rs. ${total} | Entered: Rs. ${sum}`;
+    }
+
+    document.getElementById("ordPay").addEventListener("change", syncOrderSplitUi);
+    document.getElementById("ordSku").addEventListener("change", syncOrderSplitUi);
+    document.getElementById("ordQty").addEventListener("input", syncOrderSplitUi);
+    document.getElementById("ordCashIn").addEventListener("input", () => {
+      const total = getCurrentOrderTotal();
+      const c = Math.max(0, Number(document.getElementById("ordCashIn").value || 0));
+      if (total >= c) document.getElementById("ordOnlineIn").value = total - c;
+      syncOrderSplitUi();
+    });
+    document.getElementById("ordOnlineIn").addEventListener("input", syncOrderSplitUi);
+    document.getElementById("ordChannelFilter").addEventListener("change", renderOrders);
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const sku = document.getElementById("ordSku").value;
+      const qty = Math.max(1, parseInt(document.getElementById("ordQty").value || "1", 10));
+      const cust = document.getElementById("ordCust").value.trim();
+      const area = document.getElementById("ordArea").value.trim();
+      const saleChannel = document.getElementById("ordChannel").value;
+      const pay = document.getElementById("ordPay").value;
+      const payRef = document.getElementById("ordRefIn").value.trim();
+      const status = document.getElementById("ordStatus").value;
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+
+      const sell = Number(item["Selling Price"] || 0);
+      const amount = sell * qty;
+      let cashAmount = 0, onlineAmount = 0;
+      if (pay === "Cash") {
+        cashAmount = amount;
+      } else if (pay === "Split (2-Part)") {
+        cashAmount = Math.max(0, Number(document.getElementById("ordCashIn").value || 0));
+        onlineAmount = Math.max(0, Number(document.getElementById("ordOnlineIn").value || 0));
+      } else {
+        onlineAmount = amount;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+
+      if (mode === "cloud") {
+        await addDoc(collection(db, "orders"), {
+          date: dateStr, sku, item: item["Item Name"], qty, cust, area,
+          saleChannel, pay, cashAmount, onlineAmount, payRef,
+          amount, status,
+          createdBy: currentUser.uid,
+          updatedAt: serverTimestamp()
+        });
+        if (activeRole === "owner" || activeRole === "manager") {
+          const nextQty = Math.max(0, Number(item["Stock Qty"] || 0) - qty);
+          await updateDoc(doc(db, "inventory", sku), { stockQty: nextQty, updatedAt: serverTimestamp() });
+        }
+      } else {
+        const cost = Number(item["Cost Price"] || 0);
+        item["Stock Qty"] = String(Math.max(0, Number(item["Stock Qty"] || 0) - qty));
+        state.orders.unshift({ date: dateStr, sku, item: item["Item Name"], qty, cust, area, saleChannel, pay, cashAmount, onlineAmount, payRef, amount, cost: cost * qty, status });
+        saveLocalState();
+      }
+      e.target.reset();
+      document.getElementById("ordQty").value = "1";
+      document.getElementById("ordCashIn").value = "0";
+      document.getElementById("ordOnlineIn").value = "0";
+      syncOrderSplitUi();
+    });
+
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (mode !== "cloud" || activeRole !== "owner") return;
+      const name = document.getElementById("staffName").value.trim();
+      const email = document.getElementById("staffEmail").value.trim();
+      const pass = document.getElementById("staffPass").value;
+      const role = document.getElementById("staffRole").value;
+      const msgEl = document.getElementById("teamMsg");
+      try {
+        const secApp = initializeApp(FIREBASE_CONFIG, "staffProvisioner_" + Date.now());
+        const secAuth = getAuth(secApp);
+        const cred = await createUserWithEmailAndPassword(secAuth, email, pass);
+        await signOut(secAuth);
+        await setDoc(doc(db, "roles", cred.user.uid), { role, email, name });
+        msgEl.style.color = "#4ade80";
+        msgEl.textContent = `Created ${role.toUpperCase()} account for ${email}.`;
+        e.target.reset();
+      } catch (err) {
+        msgEl.style.color = "#ef4444";
+        msgEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById("pinsForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const o = document.getElementById("pinOwner").value.trim();
+      const m = document.getElementById("pinManager").value.trim();
+      const s = document.getElementById("pinStaff").value.trim();
+      if (new Set([o, m, s]).size < 3) {
+        document.getElementById("pinSaveMsg").textContent = "All three 6-digit PINs must be different.";
+        return;
+      }
+      state.pins = { owner: o, manager: m, staff: s };
+      document.getElementById("pinSaveMsg").textContent = "Local 6-digit PINs updated on this device!";
+      saveLocalState();
+    });
+
+    function downloadCsv(filename, headers, rows) {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [headers.join(","), ...rows.map(r => headers.map(h => esc(r[h])).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => { activeTab = btn.dataset.tab; renderTabs(); });
+    });
+
+    function renderTabs() {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+      document.getElementById("ordersPanel").style.display = activeTab === "orders" ? "" : "none";
+      document.getElementById("billbookPanel").style.display = (activeTab === "billbook" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
+      document.getElementById("inventoryPanel").style.display = activeTab === "inventory" ? "" : "none";
+      document.getElementById("alertsPanel").style.display = activeTab === "alerts" ? "" : "none";
+      document.getElementById("visitorsPanel").style.display = (activeTab === "visitors" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
+      document.getElementById("teamPanel").style.display = (activeTab === "team" && activeRole === "owner") ? "" : "none";
+    }
+
+    // Bill Book & GST Invoice Logic
+    function nextBillNumber() {
+      const year = new Date().getFullYear();
+      const count = (state.bills || []).length + 1;
+      return `SSE-${year}-${String(count).padStart(3, "0")}`;
+    }
+
+    function computeBillTotals() {
+      const taxMode = document.getElementById("billTaxMode").value;
+      let subtotal = 0, taxTotal = 0, grandTotal = 0;
+      const computed = draftBillLines.map(line => {
+        const rate = Number(line.rate || 0);
+        const qty = Number(line.qty || 1);
+        const gst = Number(line.gstPct || 0);
+        const lineGross = rate * qty;
+        let taxable, tax, total;
+        if (taxMode === "INCLUSIVE") {
+          taxable = gst > 0 ? lineGross / (1 + gst / 100) : lineGross;
+          tax = lineGross - taxable;
+          total = lineGross;
+        } else {
+          taxable = lineGross;
+          tax = lineGross * (gst / 100);
+          total = taxable + tax;
+        }
+        subtotal += taxable;
+        taxTotal += tax;
+        grandTotal += total;
+        return { ...line, taxable: Math.round(taxable * 100) / 100, tax: Math.round(tax * 100) / 100, total: Math.round(total * 100) / 100 };
+      });
+      return {
+        computed,
+        subtotal: Math.round(subtotal * 100) / 100,
+        taxTotal: Math.round(taxTotal * 100) / 100,
+        grandTotal: Math.round(grandTotal)
+      };
+    }
+
+    function renderBillBook() {
+      if (activeRole !== "owner" && activeRole !== "manager") return;
+      const sel = document.getElementById("billSkuSelect");
+      if (sel) {
+        sel.innerHTML = state.items.map(i =>
+          `<option value="${i["Master SKU"]}">${i["Item Name"]} — Rs. ${i["Selling Price"] || 0} (GST ${i["GST %"] || 18}%)</option>`
+        ).join("");
+      }
+      if (!document.getElementById("billNoIn").value) document.getElementById("billNoIn").value = nextBillNumber();
+      if (!document.getElementById("billDateIn").value) document.getElementById("billDateIn").value = new Date().toISOString().slice(0, 10);
+
+      const saleChannel = document.getElementById("billChannel").value;
+      const payMode = document.getElementById("billPayMode").value;
+      document.getElementById("pvBillNo").textContent = document.getElementById("billNoIn").value || "-";
+      document.getElementById("pvBillDate").textContent = document.getElementById("billDateIn").value || "-";
+      document.getElementById("pvSaleChannel").textContent = saleChannel + " Sale";
+      document.getElementById("pvPayStatus").textContent = document.getElementById("billPayStatus").value;
+      document.getElementById("pvPayMode").textContent = payMode;
+      document.getElementById("pvCust").textContent = document.getElementById("billCustIn").value || "-";
+      document.getElementById("pvPhone").textContent = document.getElementById("billPhoneIn").value || "-";
+      document.getElementById("pvArea").textContent = document.getElementById("billAreaIn").value || "-";
+      const cgstin = document.getElementById("billGstinIn").value.trim();
+      document.getElementById("pvCustGstin").textContent = cgstin ? `| Customer GSTIN: ${cgstin}` : "";
+
+      const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const splitBox = document.getElementById("billSplitBox");
+      const isSplit = payMode === "Split (2-Part)";
+      splitBox.style.display = isSplit ? "flex" : "none";
+      let cashAmt = 0, onlineAmt = 0;
+      if (payMode === "Cash") {
+        cashAmt = grandTotal;
+      } else if (isSplit) {
+        cashAmt = Math.max(0, Number(document.getElementById("billCashIn").value || 0));
+        onlineAmt = Math.max(0, Number(document.getElementById("billOnlineIn").value || 0));
+        document.getElementById("billSplitHint").textContent = `Bill Total: Rs. ${grandTotal} | Entered: Rs. ${cashAmt + onlineAmt}`;
+      } else {
+        onlineAmt = grandTotal;
+      }
+      const refVal = document.getElementById("billRefIn").value.trim();
+      document.getElementById("pvPaySplitLine").textContent =
+        `Collection: Cash Rs. ${cashAmt} | Online / UPI Rs. ${onlineAmt}` + (refVal ? ` | Ref/UTR: ${refVal}` : "");
+
+      document.getElementById("billLinesBody").innerHTML = computed.length
+        ? computed.map((l, idx) => `<tr>
+            <td>${idx + 1}</td>
+            <td><strong>${l.name}</strong><br><small>SKU: ${l.sku} | HSN: ${l.hsnCode}</small></td>
+            <td>${l.qty}</td>
+            <td>Rs. ${l.rate}</td>
+            <td>${l.gstPct}%</td>
+            <td>Rs. ${l.tax.toFixed(2)}</td>
+            <td><strong>Rs. ${l.total.toFixed(2)}</strong></td>
+            <td class="no-print"><button type="button" class="qty-btn" onclick="removeBillLine(${idx})">x</button></td>
+          </tr>`).join("")
+        : `<tr><td colspan="8" style="color:#64748b;">Add items above or click 'Bill' on any order.</td></tr>`;
+
+      document.getElementById("pvSub").textContent = `Rs. ${subtotal.toFixed(2)}`;
+      document.getElementById("pvTax").textContent = `Rs. ${taxTotal.toFixed(2)}`;
+      document.getElementById("pvGrand").textContent = `Rs. ${grandTotal}`;
+
+      const hBody = document.getElementById("billsHistoryBody");
+      hBody.innerHTML = (state.bills || []).length
+        ? state.bills.map((b, idx) => {
+            const bCash = Number(b.cashAmount || 0);
+            const bOnl = Number(b.onlineAmount || 0);
+            const collLabel = b.payMode === "Split (2-Part)"
+              ? `Split (Cash Rs.${bCash} + Onl Rs.${bOnl})`
+              : (b.payMode || "Online / UPI");
+            return `<tr>
+              <td><strong>${b.billNo}</strong></td>
+              <td>${b.date}</td>
+              <td>${b.saleChannel || "Offline"}</td>
+              <td>${b.custName}<br><small style="color:var(--muted);">${b.custArea || ""}</small></td>
+              <td>${collLabel}</td>
+              <td><strong>Rs. ${b.grandTotal}</strong></td>
+              <td>${b.payStatus}</td>
+              <td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:0.75rem;" onclick="loadBillToPreview(${idx})">View / PDF</button></td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="8" style="color:var(--muted);">No bills saved yet.</td></tr>`;
+    }
+
+    window.removeBillLine = function(idx) {
+      draftBillLines.splice(idx, 1);
+      renderBillBook();
+    };
+
+    window.loadBillToPreview = function(idx) {
+      const b = (state.bills || [])[idx];
+      if (!b) return;
+      document.getElementById("billNoIn").value = b.billNo || "";
+      document.getElementById("billDateIn").value = b.date || "";
+      document.getElementById("billChannel").value = b.saleChannel || "Offline";
+      document.getElementById("billCustIn").value = b.custName || "";
+      document.getElementById("billPhoneIn").value = b.custPhone || "";
+      document.getElementById("billAreaIn").value = b.custArea || "";
+      document.getElementById("billGstinIn").value = b.custGstin || "";
+      document.getElementById("billPayMode").value = b.payMode || "Online / UPI";
+      document.getElementById("billCashIn").value = b.cashAmount ?? 0;
+      document.getElementById("billOnlineIn").value = b.onlineAmount ?? 0;
+      document.getElementById("billPayStatus").value = b.payStatus || "Paid";
+      document.getElementById("billRefIn").value = b.payRef || "";
+      document.getElementById("billTaxMode").value = b.taxMode || "INCLUSIVE";
+      draftBillLines = (b.items || []).map(x => ({ ...x }));
+      renderBillBook();
+    };
+
+    window.billFromOrder = function(idx) {
+      const o = state.orders[idx];
+      if (!o) return;
+      const item = state.items.find(x => x["Master SKU"] === o.sku) || {};
+      const split = getOrderCollectionSplit(o);
+      document.getElementById("billNoIn").value = nextBillNumber();
+      document.getElementById("billDateIn").value = o.date || new Date().toISOString().slice(0, 10);
+      document.getElementById("billChannel").value = o.saleChannel || "Online";
+      document.getElementById("billCustIn").value = o.cust || "";
+      document.getElementById("billAreaIn").value = o.area || "";
+      document.getElementById("billPayMode").value = (o.pay === "Cash" || o.pay === "Split (2-Part)") ? o.pay : "Online / UPI";
+      document.getElementById("billCashIn").value = split.cash;
+      document.getElementById("billOnlineIn").value = split.online;
+      document.getElementById("billRefIn").value = o.payRef || "";
+      document.getElementById("billPayStatus").value = (o.status || "").includes("Paid") ? "Paid" : "Pending";
+      draftBillLines = [{
+        sku: o.sku,
+        name: o.item,
+        hsnCode: String(item["HSN Code"] || "0000"),
+        qty: Number(o.qty || 1),
+        rate: Number(o.qty ? (o.amount / o.qty) : (item["Selling Price"] || 0)),
+        gstPct: Number(item["GST %"] || 18)
+      }];
+      activeTab = "billbook";
+      renderTabs();
+      renderBillBook();
+    };
+
+    document.getElementById("billAddLineBtn").addEventListener("click", () => {
+      const sku = document.getElementById("billSkuSelect").value;
+      const qty = Math.max(1, parseInt(document.getElementById("billQtyIn").value || "1", 10));
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      draftBillLines.push({
+        sku,
+        name: item["Item Name"],
+        hsnCode: String(item["HSN Code"] || "0000"),
+        qty,
+        rate: Number(item["Selling Price"] || 0),
+        gstPct: Number(item["GST %"] || 18)
+      });
+      renderBillBook();
+    });
+
+    ["billNoIn","billDateIn","billChannel","billCustIn","billPhoneIn","billAreaIn","billGstinIn","billTaxMode","billPayMode","billPayStatus","billRefIn","billOnlineIn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", renderBillBook);
+      if (el) el.addEventListener("change", renderBillBook);
+    });
+
+    document.getElementById("billCashIn").addEventListener("input", () => {
+      const { grandTotal } = computeBillTotals();
+      const c = Math.max(0, Number(document.getElementById("billCashIn").value || 0));
+      if (grandTotal >= c) document.getElementById("billOnlineIn").value = grandTotal - c;
+      renderBillBook();
+    });
+
+    function getBillSplitAmounts(grandTotal) {
+      const payMode = document.getElementById("billPayMode").value;
+      if (payMode === "Cash") return { cashAmount: grandTotal, onlineAmount: 0 };
+      if (payMode === "Split (2-Part)") {
+        return {
+          cashAmount: Math.max(0, Number(document.getElementById("billCashIn").value || 0)),
+          onlineAmount: Math.max(0, Number(document.getElementById("billOnlineIn").value || 0))
+        };
+      }
+      return { cashAmount: 0, onlineAmount: grandTotal };
+    }
+
+    document.getElementById("billSaveBtn").addEventListener("click", async () => {
+      const banner = document.getElementById("billBanner");
+      const billNo = document.getElementById("billNoIn").value.trim().replace(/[/\s]+/g, "-");
+      const custName = document.getElementById("billCustIn").value.trim();
+      if (!billNo || !custName || !draftBillLines.length) {
+        banner.className = "status-banner err";
+        banner.textContent = "Enter Bill No, Customer Name, and at least 1 item.";
+        return;
+      }
+      const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const saleChannel = document.getElementById("billChannel").value;
+      const payMode = document.getElementById("billPayMode").value;
+      const { cashAmount, onlineAmount } = getBillSplitAmounts(grandTotal);
+      const payload = {
+        billNo,
+        date: document.getElementById("billDateIn").value || new Date().toISOString().slice(0, 10),
+        saleChannel,
+        custName,
+        custPhone: document.getElementById("billPhoneIn").value.trim(),
+        custArea: document.getElementById("billAreaIn").value.trim(),
+        custGstin: document.getElementById("billGstinIn").value.trim(),
+        payMode,
+        cashAmount,
+        onlineAmount,
+        payRef: document.getElementById("billRefIn").value.trim(),
+        payStatus: document.getElementById("billPayStatus").value,
+        taxMode: document.getElementById("billTaxMode").value,
+        items: computed,
+        subtotal,
+        taxTotal,
+        grandTotal,
+        createdBy: mode === "cloud" ? currentUser.uid : activeRole,
+      };
+      try {
+        if (mode === "cloud") {
+          await setDoc(doc(db, "invoices", billNo), { ...payload, updatedAt: serverTimestamp() });
+        } else {
+          state.bills = state.bills || [];
+          const existing = state.bills.findIndex(b => b.billNo === billNo);
+          if (existing >= 0) state.bills[existing] = payload;
+          else state.bills.unshift(payload);
+          saveLocalState();
+        }
+        banner.className = "status-banner ok";
+        banner.textContent = `Successful! Bill ${billNo} (Rs. ${grandTotal}) saved to Bill Book.`;
+      } catch (err) {
+        banner.className = "status-banner err";
+        banner.textContent = "Save bill failed: " + err.message;
+      }
+    });
+
+    function buildInvoicePdfDoc() {
+      if (!window.jspdf || !window.jspdf.jsPDF) return null;
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      const billNo = document.getElementById("billNoIn").value.trim() || "SSE-BILL";
+      const dateStr = document.getElementById("billDateIn").value || "";
+      const saleChannel = document.getElementById("billChannel").value;
+      const custName = document.getElementById("billCustIn").value.trim() || "Customer";
+      const custPhone = document.getElementById("billPhoneIn").value.trim() || "-";
+      const custArea = document.getElementById("billAreaIn").value.trim() || "-";
+      const custGstin = document.getElementById("billGstinIn").value.trim();
+      const payMode = document.getElementById("billPayMode").value;
+      const payStatus = document.getElementById("billPayStatus").value;
+      const payRef = document.getElementById("billRefIn").value.trim();
+      const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const { cashAmount, onlineAmount } = getBillSplitAmounts(grandTotal);
+
+      let y = 16;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(16);
+      pdf.text("SS Enterprises Belsand", 14, y);
+      pdf.setFontSize(12);
+      pdf.text("TAX INVOICE / BILL", 196, y, { align: "right" });
+
+      y += 6;
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(9);
+      pdf.text("07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar", 14, y);
+      pdf.text(`Bill No: ${billNo}`, 196, y, { align: "right" });
+      y += 5;
+      pdf.text(`Phone: +919931084367 | GSTIN: 10CRYPK8054K1Z8 | UPI: 9931084367@ybl`, 14, y);
+      pdf.text(`Date: ${dateStr} | ${saleChannel} Sale`, 196, y, { align: "right" });
+      y += 5;
+      pdf.text(`Status: ${payStatus} (${payMode})`, 196, y, { align: "right" });
+
+      y += 4;
+      pdf.setLineWidth(0.5);
+      pdf.line(14, y, 196, y);
+      y += 7;
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`Billed To: ${custName}`, 14, y);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`Mobile: ${custPhone} | Area: ${custArea}${custGstin ? " | GSTIN: " + custGstin : ""}`, 14, y + 5);
+      pdf.text(`Collection: Cash Rs. ${cashAmount} | Online/UPI Rs. ${onlineAmount}${payRef ? " | Ref: " + payRef : ""}`, 14, y + 10);
+      y += 16;
+
+      pdf.setFillColor(241, 245, 249);
+      pdf.rect(14, y - 4, 182, 7, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.text("#", 16, y);
+      pdf.text("Item & HSN", 24, y);
+      pdf.text("Qty", 118, y, { align: "right" });
+      pdf.text("Rate", 138, y, { align: "right" });
+      pdf.text("GST%", 154, y, { align: "right" });
+      pdf.text("Tax", 174, y, { align: "right" });
+      pdf.text("Total", 194, y, { align: "right" });
+      y += 7;
+      pdf.setFont("helvetica", "normal");
+
+      computed.forEach((l, idx) => {
+        if (y > 265) { pdf.addPage(); y = 20; }
+        const label = `${l.name} (HSN: ${l.hsnCode})`.slice(0, 48);
+        pdf.text(String(idx + 1), 16, y);
+        pdf.text(label, 24, y);
+        pdf.text(String(l.qty), 118, y, { align: "right" });
+        pdf.text(`Rs.${l.rate}`, 138, y, { align: "right" });
+        pdf.text(`${l.gstPct}%`, 154, y, { align: "right" });
+        pdf.text(`${l.tax.toFixed(2)}`, 174, y, { align: "right" });
+        pdf.setFont("helvetica", "bold");
+        pdf.text(`Rs.${l.total.toFixed(2)}`, 194, y, { align: "right" });
+        pdf.setFont("helvetica", "normal");
+        y += 6.5;
+      });
+
+      y += 4;
+      pdf.line(120, y, 196, y);
+      y += 6;
+      pdf.text("Taxable Value:", 130, y);
+      pdf.text(`Rs. ${subtotal.toFixed(2)}`, 194, y, { align: "right" });
+      y += 5.5;
+      pdf.text("CGST + SGST:", 130, y);
+      pdf.text(`Rs. ${taxTotal.toFixed(2)}`, 194, y, { align: "right" });
+      y += 6.5;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(11);
+      pdf.text("Grand Total:", 130, y);
+      pdf.text(`Rs. ${grandTotal}`, 194, y, { align: "right" });
+
+      y += 14;
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8.5);
+      pdf.text("Authorised Signatory — SS Enterprises Belsand | Thank you for your business!", 14, y);
+      return { pdf, filename: `${billNo}.pdf`, billNo, custName, grandTotal };
+    }
+
+    document.getElementById("billPdfBtn").addEventListener("click", () => {
+      const banner = document.getElementById("billBanner");
+      if (!draftBillLines.length) {
+        banner.className = "status-banner err";
+        banner.textContent = "Add at least 1 item to download PDF.";
+        return;
+      }
+      const built = buildInvoicePdfDoc();
+      if (!built) {
+        banner.className = "status-banner info";
+        banner.textContent = "Offline PDF fallback: Opening Print dialog (choose Save as PDF).";
+        window.print();
+        return;
+      }
+      built.pdf.save(built.filename);
+      banner.className = "status-banner ok";
+      banner.textContent = `Downloaded PDF: ${built.filename}`;
+    });
+
+    document.getElementById("billSharePdfBtn").addEventListener("click", async () => {
+      const banner = document.getElementById("billBanner");
+      if (!draftBillLines.length) {
+        banner.className = "status-banner err";
+        banner.textContent = "Add at least 1 item before sharing PDF.";
+        return;
+      }
+      const built = buildInvoicePdfDoc();
+      if (!built) {
+        window.print();
+        return;
+      }
+      const blob = built.pdf.output("blob");
+      const file = new File([blob], built.filename, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${built.billNo} — SS Enterprises Belsand`,
+            text: `Tax Invoice ${built.billNo} for ${built.custName} (Rs. ${built.grandTotal}) — SS Enterprises Belsand`
+          });
+          banner.className = "status-banner ok";
+          banner.textContent = `Shared ${built.filename} successfully!`;
+          return;
+        } catch (e) {}
+      }
+      built.pdf.save(built.filename);
+      const ph = document.getElementById("billPhoneIn").value.replace(/\D/g, "");
+      const target = ph.length === 10 ? "91" + ph : ph;
+      const msg = `*${ "SS Enterprises Belsand" } - Tax Invoice PDF Ready*\nBill No: ${built.billNo}\nCustomer: ${built.custName}\n*Grand Total: Rs. ${built.grandTotal}*\n(Please see attached PDF ${built.filename})`;
+      banner.className = "status-banner ok";
+      banner.textContent = `Downloaded ${built.filename}! Attach it in the opened WhatsApp chat.`;
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    });
+
+    document.getElementById("billPrintBtn").addEventListener("click", () => window.print());
+    document.getElementById("billWaBtn").addEventListener("click", () => {
+      const billNo = document.getElementById("billNoIn").value || "-";
+      const cust = document.getElementById("billCustIn").value || "Customer";
+      const { computed, grandTotal } = computeBillTotals();
+      const itemsText = computed.map(l => `- ${l.name} x ${l.qty} = Rs. ${l.total.toFixed(0)}`).join("\n");
+      const msg = `*${ "SS Enterprises Belsand" } - Tax Invoice*\nBill No: ${billNo}\nCustomer: ${cust}\n${itemsText}\n*Grand Total: Rs. ${grandTotal}*\nGSTIN: 10CRYPK8054K1Z8 | UPI: 9931084367@ybl`;
+      const ph = document.getElementById("billPhoneIn").value.replace(/\D/g, "");
+      const target = ph.length === 10 ? "91" + ph : ph;
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    });
+    document.getElementById("exportBillsBtn").addEventListener("click", () => {
+      const headers = ["billNo", "date", "saleChannel", "custName", "custPhone", "custArea", "payMode", "cashAmount", "onlineAmount", "payRef", "subtotal", "taxTotal", "grandTotal", "payStatus"];
+      downloadCsv("ss_bill_book_export.csv", headers, state.bills || []);
+    });
+
+    document.getElementById("invSearch").addEventListener("input", renderInventory);
+    document.getElementById("exportInvBtn").addEventListener("click", () => {
+      const headers = Object.keys(state.items[0] || {});
+      downloadCsv("catalog_details_updated.csv", headers, state.items);
+    });
+    document.getElementById("exportOrdersBtn").addEventListener("click", () => {
+      const headers = ["date", "saleChannel", "sku", "item", "qty", "cust", "area", "pay", "cashAmount", "onlineAmount", "payRef", "amount", "status"];
+      downloadCsv("daily_sales_export.csv", headers, state.orders);
+    });
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      if (confirm("Reset local demo orders and stock edits?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadLocalState();
+        saveLocalState();
+      }
+    });
+
+    function getVisitorRows() {
+      if (mode === "cloud" && cloudVisitors.length) return cloudVisitors;
+      try {
+        return JSON.parse(localStorage.getItem("ss_enterprises_visitors_v1") || "[]");
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function renderVisitors() {
+      if (activeRole !== "owner" && activeRole !== "manager") return;
+      const body = document.getElementById("visitorsBody");
+      if (!body) return;
+      const rows = getVisitorRows();
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No storefront visits logged yet. Open the Storefront once to test Geo-IP sync.</td></tr>`;
+        return;
+      }
+      body.innerHTML = rows.map(v => {
+        const hasCoords = typeof v.lat === "number" && typeof v.lng === "number";
+        const mapHtml = hasCoords
+          ? ` <a href="https://maps.google.com/?q=${v.lat},${v.lng}" target="_blank" rel="noopener" style="color:var(--primary);text-decoration:none;font-weight:600;">Open Map</a>`
+          : "";
+        return `<tr>
+          <td>${v.date || "-"}</td>
+          <td><strong>${v.city || "-"}</strong>${v.postal ? " (" + v.postal + ")" : ""}</td>
+          <td>${v.region || "-"}, ${v.country || "-"}</td>
+          <td><code style="font-size:0.76rem;">${v.ip || "-"}</code></td>
+          <td>${v.action || "visit"}${v.sku ? " (" + v.sku + ")" : ""}</td>
+          <td><span class="badge">${v.source || "ip-geo"}</span>${mapHtml}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    document.getElementById("exportVisitorsBtn").addEventListener("click", () => {
+      const headers = ["date", "city", "postal", "region", "country", "ip", "action", "sku", "source", "lat", "lng"];
+      downloadCsv("website_visitors_geo.csv", headers, getVisitorRows());
+    });
+
+    function render() {
+      if (!activeRole) return;
+      document.getElementById("roleBadge").textContent = activeRole.toUpperCase() + " VIEW";
+      document.getElementById("invRoleTag").textContent = activeRole.toUpperCase();
+      document.getElementById("roleSubtitle").textContent =
+        (mode === "cloud" ? `Cloud Live (${currentUser.email})` : "Local Offline Demo (This Device Only)") + " • +919931084367 • GSTIN: 10CRYPK8054K1Z8";
+      document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
+      document.getElementById("billTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
+      document.getElementById("visitorsTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
+      document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
+      document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
+      document.getElementById("syncLocalEditsBtn").style.display = (mode === "cloud" && activeRole === "owner" && getLocalCustomItems().length > 0) ? "" : "none";
+      document.getElementById("addProductForm").style.display = activeRole === "owner" ? "grid" : "none";
+      document.getElementById("exportInvBtn").style.display = activeRole === "staff" ? "none" : "";
+      document.getElementById("exportOrdersBtn").style.display = activeRole === "staff" ? "none" : "";
+      document.getElementById("resetDemoBtn").style.display = (mode === "local" && activeRole === "owner") ? "" : "none";
+      const invBanner = document.getElementById("invBanner");
+      if (mode === "local" && activeRole === "owner" && !invBanner.textContent) {
+        showInvStatus("Offline Demo PIN Mode: Photos uploaded here only appear on THIS browser. To show on the public website for everyone, Sign Out & use Google Cloud Sync!", "info");
+      }
+      if (activeRole === "owner") {
+        document.getElementById("pinOwner").value = state.pins.owner;
+        document.getElementById("pinManager").value = state.pins.manager;
+        document.getElementById("pinStaff").value = state.pins.staff;
+      }
+      renderTabs();
+      populateOrderDropdown();
+      renderKpis();
+      renderOrders();
+      renderBillBook();
+      renderInventory();
+      renderAlerts();
+      renderVisitors();
+    }
+  </script>
+</body>
+</html>

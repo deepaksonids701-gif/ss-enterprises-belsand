@@ -80,41 +80,54 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
   <title>{shop_name} — Online Store & Catalog</title>
   <style>
     :root {{
-      --bg: #f8fafc; --card: #ffffff; --border: #e2e8f0;
+      --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
       --text: #0f172a; --muted: #475569; --primary: #0284c7; --primary-dark: #0369a1;
       --green: #16a34a; --soft: #e0f2fe;
     }}
     * {{ box-sizing: border-box; }}
     body {{ margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }}
-    .hero {{ background: linear-gradient(135deg, #0f172a, #1e3a5f); color: #fff; padding: 20px 16px; }}
-    .wrap {{ max-width: 1100px; margin: 0 auto; }}
-    .hero h1 {{ margin: 0 0 6px; font-size: 1.5rem; }}
-    .hero p {{ margin: 0 0 10px; color: #cbd5e1; font-size: 0.9rem; }}
+    .hero {{ background: linear-gradient(135deg, #090d16 0%, #0f172a 48%, #0369a1 100%); color: #fff; padding: 22px 16px; border-bottom: 3px solid #38bdf8; }}
+    .wrap {{ max-width: 1140px; margin: 0 auto; }}
+    .hero h1 {{ margin: 0 0 6px; font-size: 1.55rem; letter-spacing: -0.02em; }}
+    .hero p {{ margin: 0 0 12px; color: #cbd5e1; font-size: 0.9rem; }}
     .pills {{ display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.78rem; }}
-    .pill {{ background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 999px; }}
+    .pill {{ background: rgba(255,255,255,0.12); backdrop-filter: blur(6px); padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.15); }}
     .main {{ padding: 16px; }}
-    .controls {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }}
+    .cat-chips {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }}
+    .chip {{ padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.8rem; font-weight: 600; cursor: pointer; transition: all 0.18s; }}
+    .chip:hover {{ border-color: var(--primary); color: var(--primary-dark); }}
+    .chip.active {{ background: #0f172a; color: #fff; border-color: #0f172a; }}
+    .controls {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }}
     input, select {{ padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--card); font-size: 0.9rem; }}
     input[type="search"] {{ flex: 1; min-width: 220px; }}
-    .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }}
-    .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }}
-    .thumb-wrap {{ width: 100%; aspect-ratio: 16 / 10; background: #f1f5f9; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; }}
-    .thumb-wrap img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
-    .meta-row {{ display: flex; justify-content: space-between; font-size: 0.76rem; color: var(--muted); }}
+    .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 14px; }}
+    .card {{ background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 2px 10px rgba(15,23,42,0.04); transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s; }}
+    .card:hover {{ transform: translateY(-2px); box-shadow: 0 10px 22px rgba(15,23,42,0.08); border-color: #94a3b8; }}
+    .card.sku-focus {{ border: 2px solid #25D366; box-shadow: 0 0 0 4px rgba(37,211,102,0.22); }}
+    .thumb-wrap {{ position: relative; width: 100%; aspect-ratio: 16 / 10; background: #f8fafc; border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid #e2e8f0; }}
+    .thumb-wrap img {{ width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }}
+    .card:hover .thumb-wrap img {{ transform: scale(1.03); }}
+    .gal-badge {{ position: absolute; bottom: 7px; right: 7px; background: rgba(15,23,42,0.82); color: #fff; font-size: 0.72rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; }}
+    .meta-row {{ display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--muted); gap: 6px; }}
     .brand-tag {{ background: var(--soft); color: var(--primary-dark); padding: 2px 8px; border-radius: 999px; font-weight: 600; }}
-    .card h2 {{ margin: 0; font-size: 1rem; }}
-    .card p {{ margin: 0; font-size: 0.85rem; color: var(--muted); flex: 1; }}
+    .card h2 {{ margin: 0; font-size: 1rem; line-height: 1.3; }}
+    .card p {{ margin: 0; font-size: 0.84rem; color: var(--muted); flex: 1; line-height: 1.45; }}
     .card-foot {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border); }}
     .price {{ font-weight: 700; color: var(--green); font-size: 0.96rem; }}
     .mrp {{ text-decoration: line-through; color: var(--muted); font-size: 0.78rem; margin-left: 5px; }}
     .disc-badge {{ background: #dcfce7; color: #166534; padding: 1px 6px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; margin-left: 5px; }}
+    .ask-badge {{ background: #fef3c7; color: #92400e; padding: 3px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; }}
     .btn {{ background: var(--primary); color: #fff; border: 0; border-radius: 8px; padding: 8px 12px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }}
     .btn:hover {{ background: var(--primary-dark); }}
     .btn-outline {{ background: var(--card); color: var(--text); border: 1px solid var(--border); }}
-    .cart-bar {{ position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 20; }}
-    .modal-bg {{ position: fixed; inset: 0; background: rgba(15,23,42,0.65); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 40; }}
+    .cart-bar {{ position: fixed; bottom: 0; left: 0; right: 0; background: #0f172a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; z-index: 20; box-shadow: 0 -4px 18px rgba(15,23,42,0.18); }}
+    .modal-bg {{ position: fixed; inset: 0; background: rgba(15,23,42,0.7); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 40; }}
     .modal-bg.open {{ display: flex; }}
-    .modal {{ background: var(--card); border-radius: 14px; max-width: 540px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 18px; space-y: 10px; }}
+    .modal {{ background: var(--card); border-radius: 16px; max-width: 580px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px; }}
+    .gal-main {{ width: 100%; max-height: 330px; object-fit: contain; background: #f8fafc; border-radius: 10px; border: 1px solid var(--border); display: block; }}
+    .gal-thumbs {{ display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 4px; }}
+    .gal-thumbs img {{ width: 62px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid transparent; cursor: pointer; flex: 0 0 auto; }}
+    .gal-thumbs img.active {{ border-color: var(--primary); }}
     .cart-item {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 0.88rem; }}
     .qty-ctrl {{ display: flex; align-items: center; gap: 6px; }}
     .qty-ctrl button {{ width: 26px; height: 26px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; cursor: pointer; }}
@@ -141,8 +154,13 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
   </header>
 
   <main class="wrap main">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px;margin-bottom:14px;">
+      <img src="images/banner_ss_enterprises.jpg" alt="SS Enterprises Belsand Official Store Banner" style="width:100%;border-radius:12px;border:1px solid var(--border);object-fit:cover;max-height:175px;" />
+      <img src="images/banner_dinesh_shop.jpg" alt="SS Enterprises DishTV &amp; Dinesh Pe Phone Counter" style="width:100%;border-radius:12px;border:1px solid var(--border);object-fit:cover;max-height:175px;" />
+    </div>
+    <div id="catChips" class="cat-chips"></div>
     <div class="controls">
-      <input id="searchBox" type="search" placeholder="Search CP Plus, Okaya, Exide, Luminous, Dish TV, LED TV, Wi-Fi..." />
+      <input id="searchBox" type="search" placeholder="Search Sofa, Almirah, Cooler, TV, Inverter, Battery, CCTV..." />
       <select id="catFilter"><option value="">All Categories</option></select>
       <select id="brandFilter"><option value="">All Brands</option></select>
     </div>
@@ -211,6 +229,28 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <button class="btn btn-outline" id="copyOrderBtn">Copy Summary</button>
       </div>
       <p id="orderHint" style="font-size:0.78rem;color:var(--muted);margin:8px 0 0;"></p>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="galleryModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:10px;">
+        <div>
+          <div id="galMeta" style="font-size:0.76rem;color:var(--muted);"></div>
+          <h2 id="galTitle" style="margin:2px 0 0;font-size:1.12rem;"></h2>
+        </div>
+        <button class="btn btn-outline" id="closeGalBtn" type="button">Close</button>
+      </div>
+      <img id="galMainImg" class="gal-main" src="" alt="Product preview" />
+      <div id="galThumbs" class="gal-thumbs"></div>
+      <p id="galDesc" style="font-size:0.86rem;color:var(--muted);margin:8px 0;"></p>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
+        <div id="galPrice"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" id="galWaBtn" type="button" style="background:#25D366;">Order / Ask on WhatsApp</button>
+          <button class="btn" id="galAddBtn" type="button">+ Add to Cart</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -326,11 +366,43 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     }}
     refreshFilters();
 
+    function getGalleryList(item) {{
+      const list = [];
+      if (item.Image && String(item.Image).trim()) list.push(String(item.Image).trim());
+      if (item.Gallery && String(item.Gallery).trim()) {{
+        String(item.Gallery).split("|").forEach(u => {{
+          const s = u.trim();
+          if (s && !list.includes(s)) list.push(s);
+        }});
+      }}
+      return list;
+    }}
+
+    function renderCatChips() {{
+      const wrap = document.getElementById("catChips");
+      if (!wrap) return;
+      const activeCat = catFilter.value;
+      const counts = {{}};
+      ITEMS.forEach(i => {{ counts[i.Category] = (counts[i.Category] || 0) + 1; }});
+      const cats = ["", ...Object.keys(counts)];
+      wrap.innerHTML = cats.map(c => `
+        <button type="button" class="chip ${{activeCat === c ? "active" : ""}}" onclick="selectCatChip('${{c.replace(/'/g, "\\'")}}')">
+          ${{c ? c : "All Products"}} (${{c ? counts[c] : ITEMS.length}})
+        </button>
+      `).join("");
+    }}
+
+    window.selectCatChip = function(cat) {{
+      catFilter.value = cat;
+      renderCatChips();
+      renderGrid();
+    }};
+
     function formatPriceHtml(item) {{
       const p = Number(item["Selling Price"] || 0);
       const mrp = Number(item["MRP"] || 0);
       const disc = Number(item["Discount %"] || 0);
-      if (p <= 0) return `<span class="price">Prepaid Rate (Ask)</span>`;
+      if (p <= 0) return `<span class="ask-badge">Ask Rate on WhatsApp</span>`;
       const mrpHtml = mrp > p ? `<span class="mrp">Rs. ${{mrp}}</span>` : "";
       const discHtml = disc > 0 ? `<span class="disc-badge">${{disc}}% OFF</span>` : "";
       return `<div><span class="price">Rs. ${{p}}</span>${{mrpHtml}}${{discHtml}}</div>`;
@@ -338,40 +410,73 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
 
     function formatPrice(item) {{
       const p = Number(item["Selling Price"] || 0);
-      return p > 0 ? `Rs. ${{p}}` : "Best Rate (Quote on WhatsApp)";
+      return p > 0 ? `Rs. ${{p}}` : "Price Blank (Ask Rate on WhatsApp)";
     }}
 
+    const urlSku = new URLSearchParams(location.search).get("sku") || "";
+
     function renderGrid() {{
+      renderCatChips();
       const q = searchBox.value.trim().toLowerCase();
       const cat = catFilter.value;
       const brand = brandFilter.value;
       const filtered = ITEMS.filter(i =>
         (!cat || i.Category === cat) &&
         (!brand || i.Brand === brand) &&
-        (!q || (i["Item Name"] + " " + i.Brand + " " + i["Master SKU"] + " " + i["Customer Description"]).toLowerCase().includes(q))
+        (!q || (i["Item Name"] + " " + i.Brand + " " + i.Category + " " + i["Master SKU"] + " " + i["Customer Description"]).toLowerCase().includes(q))
       );
       document.getElementById("countText").textContent = `Showing ${{filtered.length}} of ${{ITEMS.length}} products`;
       grid.innerHTML = filtered.map(i => {{
-        const qty = cart[i["Master SKU"]] || 0;
-        const imgHtml = i.Image
-          ? `<div class="thumb-wrap"><img src="${{i.Image}}" alt="${{i["Item Name"]}}" loading="lazy" /></div>`
+        const sku = i["Master SKU"];
+        const qty = cart[sku] || 0;
+        const gal = getGalleryList(i);
+        const imgHtml = gal.length
+          ? `<div class="thumb-wrap" onclick="openGallery('${{sku}}')"><img src="${{gal[0]}}" alt="${{i["Item Name"]}}" loading="lazy" />${{gal.length > 1 ? `<span class="gal-badge">+${{gal.length}} Photos</span>` : ""}}</div>`
           : "";
         const waIconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.22-3.76.99 1-3.66-.24-.38a9.87 9.87 0 0 1-1.51-5.25c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.88 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
-        return `<article class="card">
+        return `<article class="card ${{urlSku === sku ? "sku-focus" : ""}}" id="card-${{sku}}">
           ${{imgHtml}}
-          <div class="meta-row"><span>${{i["Master SKU"]}}</span><span class="brand-tag">${{i.Brand}}</span></div>
+          <div class="meta-row"><span>${{sku}}</span><span class="brand-tag">${{i.Brand}}</span></div>
           <h2>${{i["Item Name"]}}</h2>
           <p>${{i["Customer Description"]}}</p>
           <div class="card-foot">
             ${{formatPriceHtml(i)}}
             <div style="display:flex;gap:6px;align-items:center;">
-              <button class="btn" title="Chat &amp; Order this item on WhatsApp" style="padding:7px 9px;font-size:0.78rem;background:#25D366;color:#fff;display:inline-flex;align-items:center;gap:4px;" onclick="quickWaOrder('${{i["Master SKU"]}}')">${{waIconSvg}}<span>Ask</span></button>
-              <button class="btn" onclick="addToCart('${{i["Master SKU"]}}')">${{qty ? `Added (${{qty}})` : "+ Add"}}</button>
+              <button class="btn" title="Chat &amp; Order this item on WhatsApp" style="padding:7px 9px;font-size:0.78rem;background:#25D366;color:#fff;display:inline-flex;align-items:center;gap:4px;" onclick="quickWaOrder('${{sku}}')">${{waIconSvg}}<span>Ask</span></button>
+              <button class="btn" onclick="addToCart('${{sku}}')">${{qty ? `Added (${{qty}})` : "+ Add"}}</button>
             </div>
           </div>
         </article>`;
       }}).join("");
     }}
+
+    window.openGallery = function(sku) {{
+      const item = ITEMS.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      const gal = getGalleryList(item);
+      document.getElementById("galMeta").textContent = `${{sku}} • ${{item.Brand || "-"}} • ${{item.Category || "-"}}`;
+      document.getElementById("galTitle").textContent = item["Item Name"];
+      document.getElementById("galDesc").textContent = item["Customer Description"] || "";
+      document.getElementById("galPrice").innerHTML = formatPriceHtml(item);
+      const mainImg = document.getElementById("galMainImg");
+      mainImg.src = gal[0] || "";
+      const thumbsEl = document.getElementById("galThumbs");
+      thumbsEl.innerHTML = gal.map((src, idx) =>
+        `<img src="${{src}}" class="${{idx === 0 ? "active" : ""}}" onclick="setGalPhoto('${{src}}', this)" alt="Photo ${{idx + 1}}" />`
+      ).join("");
+      document.getElementById("galWaBtn").onclick = () => quickWaOrder(sku);
+      document.getElementById("galAddBtn").onclick = () => {{ addToCart(sku); document.getElementById("galleryModal").classList.remove("open"); }};
+      document.getElementById("galleryModal").classList.add("open");
+    }};
+
+    window.setGalPhoto = function(src, el) {{
+      document.getElementById("galMainImg").src = src;
+      document.querySelectorAll("#galThumbs img").forEach(im => im.classList.toggle("active", im === el));
+    }};
+
+    document.getElementById("closeGalBtn").addEventListener("click", () => {{
+      document.getElementById("galleryModal").classList.remove("open");
+    }});
 
     window.addToCart = function(sku) {{
       cart[sku] = (cart[sku] || 0) + 1;
@@ -574,6 +679,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       const priceStr = formatPrice(item);
       const mrp = Number(item["MRP"] || 0);
       const locLine = visitorGeo.city ? `${{visitorGeo.city}}, ${{visitorGeo.region || ""}}` : "Website Visitor";
+      const pageUrl = `${{location.origin}}${{location.pathname}}?sku=${{encodeURIComponent(sku)}}`;
+      const imgRel = item.Image && !String(item.Image).startsWith("data:") ? new URL(item.Image, location.href).href : "";
       syncVisitorGeo("whatsapp_enquiry", sku);
       const msg = [
         `Hello ${{SHOP_NAME}}, I am enquiring from your website about this product:`,
@@ -581,6 +688,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         `Brand: ${{item.Brand || "-"}} | Category: ${{item.Category || "-"}}`,
         `SKU: ${{sku}}`,
         `Website Price: ${{priceStr}}${{mrp > 0 ? " (MRP: Rs. " + mrp + ")" : ""}}`,
+        `Highlight Product Link: ${{pageUrl}}`,
+        ...(imgRel ? [`Product Photo: ${{imgRel}}`] : []),
         `Visitor Location: ${{locLine}}`,
         `UPI ID (Prepaid): ${{UPI_ID || "-"}}`,
         `Please share availability, installation details & payment confirmation.`
@@ -639,6 +748,15 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     brandFilter.addEventListener("change", renderGrid);
     renderGrid();
     updateCartBar();
+    if (urlSku) {{
+      const cardEl = document.getElementById("card-" + urlSku);
+      if (cardEl) {{
+        setTimeout(() => {{
+          cardEl.scrollIntoView({{ behavior: "smooth", block: "center" }});
+          openGallery(urlSku);
+        }}, 250);
+      }}
+    }}
   </script>
 </body>
 </html>
