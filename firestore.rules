@@ -1,0 +1,413 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: roles
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - role: string (required, enum: 'owner' | 'manager' | 'staff')
+    //   - email: string (required, valid email, 3..150 chars)
+    //   - name: string (required, 1..100 chars)
+    //
+    // Collection: inventory
+    // Document ID: {sku} (Product Master SKU, matches data.sku)
+    // Fields (public catalog; NO costPrice):
+    //   - sku: string (required, 1..40 chars, must equal document ID {sku})
+    //   - name: string (required, 1..150 chars)
+    //   - brand: string (required, 1..80 chars)
+    //   - category: string (required, 1..100 chars)
+    //   - mrp: number (required, 0..10000000)
+    //   - discountPct: number (required, 0..100)
+    //   - sellingPrice: number (required, 0..10000000)
+    //   - stockQty: int (required, 0..1000000)
+    //   - bufferQty: int (required, 0..10000)
+    //   - hsnCode: string (required, 1..20 chars)
+    //   - gstPct: number (required, 0..100)
+    //   - dataMode: string (required, enum: 'DEMO' | 'LIVE' | 'ACTUAL')
+    //   - imageUrl: string (optional, 0..100000 bytes; path/HTTPS URL or compressed thumbnail)
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: inventory_private
+    // Document ID: {sku} (Product Master SKU)
+    // Fields (owner-only sensitive cost data):
+    //   - costPrice: number (required, 0..10000000)
+    //   - sku: string (optional, 1..40 chars, if present must equal {sku})
+    //   - updatedAt: timestamp (optional)
+    //
+    // Collection: orders
+    // Document ID: {orderId}
+    // Fields (counter & WhatsApp orders; NO cost field):
+    //   - date: string (required, YYYY-MM-DD format)
+    //   - sku: string (required, 1..40 chars)
+    //   - item: string (required, 1..150 chars)
+    //   - qty: int (required, 1..10000)
+    //   - cust: string (required, 1..120 chars)
+    //   - area: string (required, 1..120 chars)
+    //   - pay: string (required, enum: 'COD' | 'UPI' | 'Cash' | 'Online / UPI' | 'Split (2-Part)')
+    //   - amount: number (required, 0..100000000)
+    //   - status: string (required, enum: 'New Order' | 'Paid' | 'Paid / Confirmed' | 'Site Survey / Installation' | 'Installation Scheduled' | 'Out for Delivery' | 'Delivered / Sold' | 'Pending' | 'Rejected / Cancelled')
+    //   - saleChannel: string (optional, enum: 'Online' | 'Offline')
+    //   - cashAmount: number (optional, 0..100000000)
+    //   - onlineAmount: number (optional, 0..100000000)
+    //   - payRef: string (optional, 0..80 chars)
+    //   - createdBy: string (required, immutable, matches creator auth uid or verified email on create)
+    //   - updatedAt: timestamp (required)
+    //
+    // Collection: settings
+    // Document ID: {docId} (e.g., 'business_profile')
+    // Fields:
+    //   - Shop configuration fields (business_name, contact, tax_and_payments, etc.)
+    //   - Secrets/PINs (pins, ops_role_pins, passwords, secrets) are forbidden.
+    //
+    // Collection: invoices
+    // Document ID: {invoiceId} (1..60 chars, e.g., billNo or auto-generated ID)
+    // Fields (Bill Book / GST Invoices; owner and manager only):
+    //   - billNo: string (required, immutable, 1..40 chars)
+    //   - date: string (required, YYYY-MM-DD format)
+    //   - custName: string (required, 1..120 chars)
+    //   - custPhone: string (required, 0..20 chars)
+    //   - custArea: string (required, 0..150 chars)
+    //   - custGstin: string (optional, 0..20 chars)
+    //   - payMode: string (optional, 0..40 chars)
+    //   - payRef: string (optional, 0..80 chars)
+    //   - payStatus: string (required, enum: 'Paid' | 'Pending' | 'Cancelled')
+    //   - taxMode: string (optional, enum: 'INCLUSIVE' | 'EXCLUSIVE')
+    //   - saleChannel: string (optional, enum: 'Online' | 'Offline')
+    //   - cashAmount: number (optional, 0..100000000)
+    //   - onlineAmount: number (optional, 0..100000000)
+    //   - items: list (required, 1..50 line-item maps)
+    //   - subtotal: number (required, 0..100000000)
+    //   - taxTotal: number (required, 0..100000000)
+    //   - grandTotal: number (required, 0..100000000)
+    //   - createdBy: string (required, immutable, 1..150 chars, matches creator auth uid or email on create)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isBootstrapOwnerEmail() {
+      return isAuthenticated() &&
+             request.auth.token.email == 'deepaksoni.ds701@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function roleDocPath(uid) {
+      return /databases/$(database)/documents/roles/$(uid);
+    }
+
+    function hasRoleDoc() {
+      return isAuthenticated() && exists(roleDocPath(request.auth.uid));
+    }
+
+    function getUserRole() {
+      return get(roleDocPath(request.auth.uid)).data.role;
+    }
+
+    function isOwnerRole() {
+      return hasRoleDoc() && getUserRole() == 'owner';
+    }
+
+    function isManagerRole() {
+      return hasRoleDoc() && getUserRole() == 'manager';
+    }
+
+    function isStaffRole() {
+      return hasRoleDoc() && getUserRole() == 'staff';
+    }
+
+    function isTeamMember() {
+      return hasRoleDoc() && getUserRole() in ['owner', 'manager', 'staff'];
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+             email.size() >= 3 &&
+             email.size() <= 150 &&
+             email.matches('^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidIsoDateOnly(dateStr) {
+      return dateStr is string &&
+             dateStr.size() == 10 &&
+             dateStr.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidOrderCreator(data) {
+      return data.createdBy == request.auth.uid ||
+             ('email' in request.auth.token &&
+              request.auth.token.email != null &&
+              data.createdBy == request.auth.token.email);
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidRoleDoc(data) {
+      return hasRequiredFields(['role', 'email', 'name']) &&
+             hasOnlyAllowedFields(['role', 'email', 'name']) &&
+             data.role in ['owner', 'manager', 'staff'] &&
+             isValidEmail(data.email) &&
+             isValidString(data.name, 1, 100);
+    }
+
+    function isValidInventory(data, skuId) {
+      return hasRequiredFields([
+               'sku', 'name', 'brand', 'category',
+               'mrp', 'discountPct', 'sellingPrice',
+               'stockQty', 'bufferQty', 'hsnCode', 'gstPct', 'dataMode'
+             ]) &&
+             hasOnlyAllowedFields([
+               'sku', 'name', 'brand', 'category',
+               'mrp', 'discountPct', 'sellingPrice',
+               'stockQty', 'bufferQty', 'hsnCode', 'gstPct', 'dataMode',
+               'imageUrl', 'updatedAt'
+             ]) &&
+             isValidString(data.sku, 1, 40) &&
+             data.sku == skuId &&
+             isValidString(data.name, 1, 150) &&
+             isValidString(data.brand, 1, 80) &&
+             isValidString(data.category, 1, 100) &&
+             data.mrp is number && data.mrp >= 0 && data.mrp <= 10000000 &&
+             data.discountPct is number && data.discountPct >= 0 && data.discountPct <= 100 &&
+             data.sellingPrice is number && data.sellingPrice >= 0 && data.sellingPrice <= 10000000 &&
+             data.stockQty is int && data.stockQty >= 0 && data.stockQty <= 1000000 &&
+             data.bufferQty is int && data.bufferQty >= 0 && data.bufferQty <= 10000 &&
+             isValidString(data.hsnCode, 1, 20) &&
+             data.gstPct is number && data.gstPct >= 0 && data.gstPct <= 100 &&
+             data.dataMode in ['DEMO', 'LIVE', 'ACTUAL'] &&
+             (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 100000)) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidInventoryPrivate(data, skuId) {
+      return hasRequiredFields(['costPrice']) &&
+             hasOnlyAllowedFields(['costPrice', 'sku', 'updatedAt']) &&
+             data.costPrice is number && data.costPrice >= 0 && data.costPrice <= 10000000 &&
+             (!('sku' in data) || (isValidString(data.sku, 1, 40) && data.sku == skuId)) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidOrder(data) {
+      return hasRequiredFields([
+               'date', 'sku', 'item', 'qty', 'cust', 'area',
+               'pay', 'amount', 'status', 'createdBy', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'date', 'sku', 'item', 'qty', 'cust', 'area',
+               'pay', 'amount', 'status', 'createdBy', 'updatedAt',
+               'saleChannel', 'cashAmount', 'onlineAmount', 'payRef'
+             ]) &&
+             isValidIsoDateOnly(data.date) &&
+             isValidString(data.sku, 1, 40) &&
+             isValidString(data.item, 1, 150) &&
+             data.qty is int && data.qty > 0 && data.qty <= 10000 &&
+             isValidString(data.cust, 1, 120) &&
+             isValidString(data.area, 1, 120) &&
+             data.pay in ['COD', 'UPI', 'Cash', 'Online / UPI', 'Split (2-Part)'] &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             data.status in [
+               'New Order',
+               'Paid',
+               'Paid / Confirmed',
+               'Site Survey / Installation',
+               'Installation Scheduled',
+               'Out for Delivery',
+               'Delivered / Sold',
+               'Pending',
+               'Rejected / Cancelled'
+             ] &&
+             (!('saleChannel' in data) || data.saleChannel in ['Online', 'Offline']) &&
+             (!('cashAmount' in data) || (data.cashAmount is number && data.cashAmount >= 0 && data.cashAmount <= 100000000)) &&
+             (!('onlineAmount' in data) || (data.onlineAmount is number && data.onlineAmount >= 0 && data.onlineAmount <= 100000000)) &&
+             (!('payRef' in data) || isValidString(data.payRef, 0, 80)) &&
+             isValidString(data.createdBy, 1, 150) &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidSettings(data, docId) {
+      return isValidString(docId, 1, 50) &&
+             docId.matches('^[a-z][a-z0-9_]{0,49}$') &&
+             data.keys().size() >= 1 &&
+             data.keys().size() <= 30 &&
+             !data.keys().hasAny(['pins', 'ops_role_pins', 'password', 'passwords', 'secret', 'secrets']) &&
+             (!('business_name' in data) || isValidString(data.business_name, 1, 150)) &&
+             (!('businessName' in data) || isValidString(data.businessName, 1, 150)) &&
+             (!('gstin' in data) || isValidString(data.gstin, 0, 30)) &&
+             (!('phone' in data) || isValidString(data.phone, 0, 30)) &&
+             (!('whatsapp' in data) || isValidString(data.whatsapp, 0, 30)) &&
+             (!('address' in data) || isValidString(data.address, 0, 300)) &&
+             (!('brands' in data) || (data.brands is list && data.brands.size() <= 50)) &&
+             (!('whatsapp_crm_labels' in data) || (data.whatsapp_crm_labels is list && data.whatsapp_crm_labels.size() <= 30)) &&
+             (!('location' in data) || (data.location is map && data.location.keys().size() <= 20)) &&
+             (!('online_listings' in data) || (data.online_listings is map && data.online_listings.keys().size() <= 20)) &&
+             (!('contact' in data) || (data.contact is map && data.contact.keys().size() <= 20)) &&
+             (!('tax_and_payments' in data) || (data.tax_and_payments is map && data.tax_and_payments.keys().size() <= 20)) &&
+             (!('inventory_rules' in data) || (data.inventory_rules is map && data.inventory_rules.keys().size() <= 20)) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidInvoice(data, invoiceId) {
+      return isValidString(invoiceId, 1, 60) &&
+             hasRequiredFields([
+               'billNo', 'date', 'custName', 'custPhone', 'custArea',
+               'payStatus', 'items', 'subtotal', 'taxTotal', 'grandTotal',
+               'createdBy', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'billNo', 'date', 'custName', 'custPhone', 'custArea',
+               'custGstin', 'payMode', 'payRef', 'payStatus', 'taxMode',
+               'saleChannel', 'cashAmount', 'onlineAmount',
+               'items', 'subtotal', 'taxTotal', 'grandTotal',
+               'createdBy', 'updatedAt'
+             ]) &&
+             isValidString(data.billNo, 1, 40) &&
+             isValidIsoDateOnly(data.date) &&
+             isValidString(data.custName, 1, 120) &&
+             isValidString(data.custPhone, 0, 20) &&
+             isValidString(data.custArea, 0, 150) &&
+             (!('custGstin' in data) || isValidString(data.custGstin, 0, 20)) &&
+             (!('payMode' in data) || isValidString(data.payMode, 0, 40)) &&
+             (!('payRef' in data) || isValidString(data.payRef, 0, 80)) &&
+             data.payStatus in ['Paid', 'Pending', 'Cancelled'] &&
+             (!('taxMode' in data) || data.taxMode in ['INCLUSIVE', 'EXCLUSIVE']) &&
+             (!('saleChannel' in data) || data.saleChannel in ['Online', 'Offline']) &&
+             (!('cashAmount' in data) || (data.cashAmount is number && data.cashAmount >= 0 && data.cashAmount <= 100000000)) &&
+             (!('onlineAmount' in data) || (data.onlineAmount is number && data.onlineAmount >= 0 && data.onlineAmount <= 100000000)) &&
+             data.items is list &&
+             data.items.size() >= 1 &&
+             data.items.size() <= 50 &&
+             data.items[0] is map &&
+             data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000 &&
+             data.taxTotal is number && data.taxTotal >= 0 && data.taxTotal <= 100000000 &&
+             data.grandTotal is number && data.grandTotal >= 0 && data.grandTotal <= 100000000 &&
+             isValidString(data.createdBy, 1, 150) &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User roles mapping
+    match /roles/{uid} {
+      allow get: if isOwner(uid) || isOwnerRole();
+      allow list: if isOwnerRole();
+      allow create: if isAuthenticated() &&
+                       isValidRoleDoc(request.resource.data) &&
+                       (
+                         isOwnerRole() ||
+                         (
+                           isOwner(uid) &&
+                           isBootstrapOwnerEmail() &&
+                           request.resource.data.role == 'owner' &&
+                           request.resource.data.email == request.auth.token.email
+                         )
+                       );
+      allow update: if isOwnerRole() && isValidRoleDoc(request.resource.data);
+      allow delete: if isOwnerRole();
+    }
+
+    // 2. Public product catalog (NO costPrice)
+    match /inventory/{sku} {
+      allow read: if true;
+      allow create: if isOwnerRole() && isValidInventory(request.resource.data, sku);
+      allow update: if isValidInventory(request.resource.data, sku) &&
+                       (
+                         isOwnerRole() ||
+                         (
+                           isManagerRole() &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stockQty', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isOwnerRole();
+    }
+
+    // 3. Sensitive product cost/margin data (Owner ONLY)
+    match /inventory_private/{sku} {
+      allow read: if isOwnerRole();
+      allow create, update: if isOwnerRole() && isValidInventoryPrivate(request.resource.data, sku);
+      allow delete: if isOwnerRole();
+    }
+
+    // 4. Counter & WhatsApp orders
+    match /orders/{orderId} {
+      allow read: if isTeamMember();
+      allow create: if isTeamMember() &&
+                       isValidOrder(request.resource.data) &&
+                       isValidOrderCreator(request.resource.data);
+      allow update: if isValidOrder(request.resource.data) &&
+                       areImmutableFieldsUnchanged(['createdBy']) &&
+                       (
+                         isOwnerRole() ||
+                         (
+                           isManagerRole() &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                             'status', 'updatedAt', 'pay', 'cust', 'area',
+                             'saleChannel', 'cashAmount', 'onlineAmount', 'payRef'
+                           ])
+                         ) ||
+                         (
+                           isStaffRole() &&
+                           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+                         )
+                       );
+      allow delete: if isOwnerRole();
+    }
+
+    // 5. Shop configuration (e.g., settings/business_profile)
+    match /settings/{docId} {
+      allow read: if isTeamMember();
+      allow create, update: if isOwnerRole() && isValidSettings(request.resource.data, docId);
+      allow delete: if isOwnerRole();
+    }
+
+    // 6. Bill Book / GST Invoices (Owner & Manager only)
+    match /invoices/{invoiceId} {
+      allow read: if isOwnerRole() || isManagerRole();
+      allow create: if (isOwnerRole() || isManagerRole()) &&
+                       isValidInvoice(request.resource.data, invoiceId) &&
+                       isValidOrderCreator(request.resource.data);
+      allow update: if (isOwnerRole() || isManagerRole()) &&
+                       isValidInvoice(request.resource.data, invoiceId) &&
+                       areImmutableFieldsUnchanged(['createdBy', 'billNo']);
+      allow delete: if isOwnerRole();
+    }
+
+    // 7. Explicit catch-all deny for all other paths and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

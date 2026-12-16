@@ -140,6 +140,38 @@
     const SHOP_NAME = "SS Enterprises Belsand";
     const cart = {};
 
+    function applyLocalPreviewFallback() {
+      try {
+        const raw = localStorage.getItem("ss_enterprises_ops_app_v2");
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) return false;
+        const staticBySku = Object.fromEntries(STATIC_ITEMS.map(x => [x["Master SKU"], x]));
+        ITEMS = parsed.items.map(v => {
+          const base = staticBySku[v["Master SKU"]] || {};
+          return {
+            ...base,
+            ...v,
+            "Image": (v["Image"] && String(v["Image"]).trim()) ? v["Image"] : (base["Image"] || "")
+          };
+        });
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    if (applyLocalPreviewFallback()) {
+      // Reflected same-browser Ops App edits immediately until Cloud Firestore overrides
+    }
+
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === "ss_enterprises_ops_app_v2" && applyLocalPreviewFallback()) {
+        refreshFilters();
+        renderGrid();
+      }
+    });
+
     try {
       const fbApp = initializeApp({
         apiKey: "AIzaSyDSKMVyXhVmJGpDuvwj8F67RmmEWqiZF2M",
@@ -151,12 +183,18 @@
       });
       const db = getFirestore(fbApp);
       onSnapshot(collection(db, "inventory"), (snap) => {
-        if (snap.empty) return;
-        const staticBySku = Object.fromEntries(STATIC_ITEMS.map(x => [x["Master SKU"], x]));
-        ITEMS = snap.docs.map(d => {
+        if (snap.empty) {
+          if (applyLocalPreviewFallback()) {
+            refreshFilters();
+            renderGrid();
+          }
+          return;
+        }
+        const bySku = Object.fromEntries(STATIC_ITEMS.map(x => [x["Master SKU"], { ...x }]));
+        snap.docs.forEach(d => {
           const v = d.data();
-          const base = staticBySku[v.sku] || {};
-          return {
+          const base = bySku[v.sku] || {};
+          bySku[v.sku] = {
             ...base,
             "Master SKU": v.sku,
             "Item Name": v.name || base["Item Name"] || v.sku,
@@ -169,7 +207,8 @@
             "Stock Qty": v.stockQty ?? base["Stock Qty"] ?? 0,
             "Image": (v.imageUrl && v.imageUrl.trim()) ? v.imageUrl : (base["Image"] || "")
           };
-        }).sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
+        });
+        ITEMS = Object.values(bySku).sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
         refreshFilters();
         renderGrid();
       }, () => {});

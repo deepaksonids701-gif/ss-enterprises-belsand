@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0284c7" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>SS Enterprises Belsand — Ops Management App</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     :root {
       --bg: #0f172a; --card: #1e293b; --content: #0b1220; --border: #334155;
@@ -91,6 +92,7 @@
         <p class="sub" id="roleSubtitle">Sync Status • +919931084367 • GSTIN: 10CRYPK8054K1Z8</p>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button id="syncLocalEditsBtn" class="btn btn-green" type="button" style="display:none;">Push Local Photos &amp; Edits to Cloud</button>
         <button id="seedCloudBtn" class="btn" type="button" style="display:none;">Sync 35 Items to Cloud</button>
         <button id="logoutBtn" class="btn btn-outline" type="button">Lock / Sign Out</button>
       </div>
@@ -108,15 +110,31 @@
 
     <section class="panel" id="ordersPanel">
       <div class="panel-head">
-        <h2>Log Counter / WhatsApp Order</h2>
-        <button class="btn btn-outline" id="exportOrdersBtn">Export Orders CSV</button>
+        <h2>Log Counter (Offline) / Online Sale</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <select id="ordChannelFilter">
+            <option value="ALL">Filter: All Sales (Online + Offline)</option>
+            <option value="Online">Online Sales Only</option>
+            <option value="Offline">Offline Counter Sales Only</option>
+          </select>
+          <button class="btn btn-outline" id="exportOrdersBtn">Export Orders CSV</button>
+        </div>
       </div>
-      <form id="orderForm" class="form-grid" style="margin-bottom:14px;">
+      <form id="orderForm" class="form-grid" style="margin-bottom:10px;">
         <select id="ordSku" required></select>
         <input id="ordQty" type="number" min="1" value="1" placeholder="Qty" required />
         <input id="ordCust" type="text" placeholder="Customer Name" required />
         <input id="ordArea" type="text" placeholder="Area (Belsand, Sitamarhi...)" required />
-        <select id="ordPay"><option value="UPI">UPI (Prepaid)</option></select>
+        <select id="ordChannel">
+          <option value="Offline">Sale: Offline (Counter / Shop)</option>
+          <option value="Online">Sale: Online (WhatsApp / Site)</option>
+        </select>
+        <select id="ordPay">
+          <option value="Online / UPI">Pay: Online / UPI</option>
+          <option value="Cash">Pay: Cash</option>
+          <option value="Split (2-Part)">Pay: 2-Part Split (Cash + Online)</option>
+        </select>
+        <input id="ordRefIn" type="text" placeholder="UPI Ref / Note (Optional)" />
         <select id="ordStatus">
           <option value="New Order">New Order</option>
           <option value="Paid / Confirmed">Paid / Confirmed</option>
@@ -127,11 +145,17 @@
           <option value="Pending">Pending</option>
           <option value="Rejected / Cancelled">Rejected / Cancelled</option>
         </select>
-        <button class="btn btn-green" type="submit">+ Log Order</button>
+        <button class="btn btn-green" type="submit">+ Log Sale / Order</button>
       </form>
+      <div id="ordSplitBox" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--content);gap:8px;flex-wrap:wrap;align-items:center;">
+        <strong style="font-size:0.82rem;color:var(--primary);">2-Part Cash Collection:</strong>
+        <label style="font-size:0.8rem;">Cash Rs. <input id="ordCashIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+        <label style="font-size:0.8rem;">Online / UPI Rs. <input id="ordOnlineIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+        <span id="ordSplitHint" style="font-size:0.78rem;color:var(--muted);"></span>
+      </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Customer &amp; Area</th><th>Payment</th><th>Amount</th><th>Status</th></tr></thead>
+          <thead><tr><th>Date</th><th>Channel</th><th>Item</th><th>Qty</th><th>Customer &amp; Area</th><th>Collection Mode</th><th>Amount</th><th>Status</th></tr></thead>
           <tbody id="ordersBody"></tbody>
         </table>
       </div>
@@ -192,21 +216,31 @@
         <div class="form-grid" style="margin-bottom:10px;">
           <input id="billNoIn" type="text" placeholder="Bill No (e.g. SSE-2026-001)" required />
           <input id="billDateIn" type="date" required />
+          <select id="billChannel"><option value="Offline">Sale: Offline (Counter)</option><option value="Online">Sale: Online (WhatsApp / Site)</option></select>
           <input id="billCustIn" type="text" placeholder="Customer Name" required />
           <input id="billPhoneIn" type="tel" placeholder="Customer Mobile" />
           <input id="billAreaIn" type="text" placeholder="Village / Address" />
           <input id="billGstinIn" type="text" placeholder="Customer GSTIN (Optional)" />
           <select id="billTaxMode"><option value="INCLUSIVE">GST Mode: Inclusive in Price</option><option value="EXCLUSIVE">GST Mode: Add GST Extra</option></select>
-          <select id="billPayStatus"><option value="Paid">Payment: Paid (Prepaid UPI)</option><option value="Pending">Payment: Pending</option></select>
+          <select id="billPayMode"><option value="Online / UPI">Pay: Online / UPI</option><option value="Cash">Pay: Cash</option><option value="Split (2-Part)">Pay: 2-Part Split (Cash + Online)</option></select>
+          <select id="billPayStatus"><option value="Paid">Payment: Paid</option><option value="Pending">Payment: Pending</option></select>
           <input id="billRefIn" type="text" placeholder="UPI Ref / UTR (Optional)" />
+        </div>
+        <div id="billSplitBox" style="display:none;margin-bottom:10px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--content);gap:8px;flex-wrap:wrap;align-items:center;">
+          <strong style="font-size:0.82rem;color:var(--primary);">Bill 2-Part Split Payment:</strong>
+          <label style="font-size:0.8rem;">Cash Rs. <input id="billCashIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+          <label style="font-size:0.8rem;">Online / UPI Rs. <input id="billOnlineIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+          <span id="billSplitHint" style="font-size:0.78rem;color:var(--muted);"></span>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <select id="billSkuSelect" style="flex:1;min-width:220px;"></select>
           <input id="billQtyIn" type="number" min="1" value="1" style="width:76px;" />
           <button id="billAddLineBtn" class="btn" type="button">+ Add Item to Bill</button>
           <button id="billSaveBtn" class="btn btn-green" type="button">Save Bill</button>
-          <button id="billPrintBtn" class="btn btn-outline" type="button">Print / Save PDF</button>
-          <button id="billWaBtn" class="btn btn-outline" type="button">Share on WhatsApp</button>
+          <button id="billPdfBtn" class="btn" type="button">Download PDF</button>
+          <button id="billSharePdfBtn" class="btn btn-green" type="button">Share PDF (WhatsApp)</button>
+          <button id="billPrintBtn" class="btn btn-outline" type="button">Print View</button>
+          <button id="billWaBtn" class="btn btn-outline" type="button">WhatsApp Text</button>
         </div>
       </div>
 
@@ -220,12 +254,13 @@
           <div style="text-align:right;font-size:0.84rem;">
             <div style="font-weight:800;font-size:1rem;">TAX INVOICE / BILL</div>
             <div>Bill No: <strong id="pvBillNo">-</strong></div>
-            <div>Date: <strong id="pvBillDate">-</strong></div>
-            <div>Status: <strong id="pvPayStatus">-</strong></div>
+            <div>Date: <strong id="pvBillDate">-</strong> | <span id="pvSaleChannel">Offline</span></div>
+            <div>Status: <strong id="pvPayStatus">-</strong> (<span id="pvPayMode">Online / UPI</span>)</div>
           </div>
         </div>
         <div style="padding:8px 0;font-size:0.84rem;border-bottom:1px solid #cbd5e1;">
           <strong>Billed To:</strong> <span id="pvCust">-</span> | <strong>Mobile:</strong> <span id="pvPhone">-</span> | <strong>Address:</strong> <span id="pvArea">-</span> <span id="pvCustGstin"></span>
+          <div id="pvPaySplitLine" style="margin-top:4px;font-size:0.8rem;color:#334155;"></div>
         </div>
         <table style="margin-top:8px;">
           <thead><tr><th>#</th><th>Item &amp; HSN</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Tax</th><th>Total</th><th class="no-print"></th></tr></thead>
@@ -244,7 +279,7 @@
         <h3 style="margin:0 0 8px;font-size:0.95rem;">Saved Bill Book History</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Bill No</th><th>Date</th><th>Customer</th><th>Items</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Bill No</th><th>Date</th><th>Channel</th><th>Customer</th><th>Collection</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
             <tbody id="billsHistoryBody"></tbody>
           </table>
         </div>
@@ -279,7 +314,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import {
-      getAuth, signInWithPopup, GoogleAuthProvider,
+      getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider,
       signInWithEmailAndPassword, createUserWithEmailAndPassword,
       onAuthStateChanged, signOut
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
@@ -330,6 +365,7 @@
             return {
               items: parsed.items,
               orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+              bills: Array.isArray(parsed.bills) ? parsed.bills : [],
               pins: parsed.pins || { ...DEFAULT_PINS }
             };
           }
@@ -357,13 +393,18 @@
       document.getElementById("loginErr").textContent = msg || "";
     }
 
+    getRedirectResult(auth).catch(() => {});
+
     // Cloud Authentication handlers
     document.getElementById("googleSignInBtn").addEventListener("click", async () => {
       setErr("");
+      const provider = new GoogleAuthProvider();
       try {
-        await signInWithPopup(auth, new GoogleAuthProvider());
+        await signInWithPopup(auth, provider);
       } catch (err) {
-        if (err.code === "auth/unauthorized-domain") {
+        if (err.code === "auth/popup-blocked") {
+          await signInWithRedirect(auth, provider);
+        } else if (err.code === "auth/unauthorized-domain") {
           setErr("Add '" + location.hostname + "' in Firebase Console -> Authentication -> Settings -> Authorized domains, or use Email Sign-In.");
         } else {
           setErr(err.message);
@@ -421,11 +462,34 @@
       }
     });
 
+    function getLocalCustomItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.items)) return [];
+        const defaultSkus = new Set(DEFAULT_ITEMS.map(d => d["Master SKU"]));
+        return parsed.items.filter(it =>
+          !defaultSkus.has(it["Master SKU"]) ||
+          String(it["Image"] || "").startsWith("data:image/")
+        );
+      } catch (e) {
+        return [];
+      }
+    }
+
     async function seedCloudInventoryIfNeeded(force = false) {
       if (activeRole !== "owner") return;
+      const localMap = Object.fromEntries(getLocalCustomItems().map(x => [x["Master SKU"], x]));
+      const combined = [...DEFAULT_ITEMS];
+      Object.values(localMap).forEach(loc => {
+        if (!combined.some(c => c["Master SKU"] === loc["Master SKU"])) combined.push(loc);
+      });
       const batch = writeBatch(db);
-      for (const row of DEFAULT_ITEMS) {
-        const sku = row["Master SKU"];
+      for (const baseRow of combined) {
+        const sku = baseRow["Master SKU"];
+        const loc = localMap[sku];
+        const row = loc ? { ...baseRow, ...loc } : baseRow;
         batch.set(doc(db, "inventory", sku), {
           sku,
           name: row["Item Name"],
@@ -551,10 +615,59 @@
       alert("Synced 35 products to Cloud Firestore!");
     });
 
+    document.getElementById("syncLocalEditsBtn").addEventListener("click", async () => {
+      if (mode !== "cloud" || activeRole !== "owner") return;
+      const custom = getLocalCustomItems();
+      if (!custom.length) {
+        alert("No offline photos or custom items found on this device.");
+        return;
+      }
+      const batch = writeBatch(db);
+      for (const row of custom) {
+        const sku = row["Master SKU"];
+        batch.set(doc(db, "inventory", sku), {
+          sku,
+          name: row["Item Name"],
+          brand: row["Brand"] || "",
+          category: row["Category"] || "Security & Surveillance",
+          mrp: Number(row["MRP"] || 0),
+          discountPct: Number(row["Discount %"] || 0),
+          sellingPrice: Number(row["Selling Price"] || 0),
+          stockQty: parseInt(row["Stock Qty"] || "0", 10),
+          bufferQty: parseInt(row["Buffer Qty"] || String(BUFFER_MAX), 10),
+          hsnCode: String(row["HSN Code"] || "0000"),
+          gstPct: Number(row["GST %"] || 18),
+          dataMode: row["Data Mode"] === "LIVE" || row["Data Mode"] === "ACTUAL" ? row["Data Mode"] : "LIVE",
+          imageUrl: String(row["Image"] || ""),
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        if (row["Cost Price"] !== undefined) {
+          batch.set(doc(db, "inventory_private", sku), {
+            sku,
+            costPrice: Number(row["Cost Price"] || 0),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+        }
+      }
+      await batch.commit();
+      showInvStatus(`Successful! Pushed ${custom.length} local item/photo update(s) to Live Website & Cloud!`, "ok");
+      render();
+    });
+
     function populateOrderDropdown() {
       document.getElementById("ordSku").innerHTML = state.items.map(i =>
         `<option value="${i["Master SKU"]}">${i["Item Name"]} (Rs. ${i["Selling Price"] || 0})</option>`
       ).join("");
+    }
+
+    function getOrderCollectionSplit(o) {
+      const amt = Number(o.amount || 0);
+      if (typeof o.cashAmount === "number" || typeof o.onlineAmount === "number") {
+        return { cash: Number(o.cashAmount || 0), online: Number(o.onlineAmount || 0) };
+      }
+      const p = String(o.pay || "");
+      if (p === "Cash") return { cash: amt, online: 0 };
+      return { cash: 0, online: amt };
     }
 
     function renderKpis() {
@@ -564,6 +677,10 @@
       const pendingOrders = state.orders.filter(o => !["Delivered / Sold", "Paid", "Rejected / Cancelled"].includes(o.status)).length;
       const validOrders = state.orders.filter(o => o.status !== "Rejected / Cancelled");
       const totalSales = validOrders.reduce((s, o) => s + Number(o.amount || 0), 0);
+      const onlineSalesCount = validOrders.filter(o => (o.saleChannel || "Online") === "Online").length;
+      const offlineSalesCount = validOrders.filter(o => o.saleChannel === "Offline").length;
+      const cashCollected = validOrders.reduce((s, o) => s + getOrderCollectionSplit(o).cash, 0);
+      const onlineCollected = validOrders.reduce((s, o) => s + getOrderCollectionSplit(o).online, 0);
       const totalCost = validOrders.reduce((s, o) => {
         const item = state.items.find(x => x["Master SKU"] === o.sku);
         const unitCost = item ? Number(item["Cost Price"] || 0) : Number(o.cost || 0);
@@ -572,14 +689,14 @@
 
       const cards = [
         { label: mode === "cloud" ? "CLOUD SYNC" : "LOCAL DEMO", val: activeRole.toUpperCase() },
-        { label: "Total Orders", val: state.orders.length },
-        { label: "Sold / Confirmed", val: soldOrders },
-        { label: "Pending", val: pendingOrders },
-        { label: "Rejected", val: rejectedOrders },
+        { label: "Online / Offline", val: `${onlineSalesCount} On / ${offlineSalesCount} Off` },
+        { label: "Cash Collected", val: `Rs. ${cashCollected}` },
+        { label: "Online / UPI Coll.", val: `Rs. ${onlineCollected}` },
+        { label: "Sold / Pending / Rej", val: `${soldOrders} / ${pendingOrders} / ${rejectedOrders}` },
         { label: "Low-Stock", val: lowCount }
       ];
       if (activeRole === "owner") {
-        cards.push({ label: "Revenue", val: `Rs. ${totalSales}` });
+        cards.push({ label: "Total Sales", val: `Rs. ${totalSales}` });
         cards.push({ label: "Est. Profit", val: `Rs. ${totalSales - totalCost}` });
       } else if (activeRole === "manager") {
         cards.push({ label: "Sales Total", val: `Rs. ${totalSales}` });
@@ -591,17 +708,28 @@
 
     function renderOrders() {
       const body = document.getElementById("ordersBody");
-      if (!state.orders.length) {
-        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">No orders logged yet.</td></tr>`;
+      const chFilter = (document.getElementById("ordChannelFilter")?.value || "ALL");
+      const list = state.orders
+        .map((o, idx) => ({ o, idx }))
+        .filter(({ o }) => chFilter === "ALL" || (o.saleChannel || "Online") === chFilter);
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">No matching sales / orders logged yet.</td></tr>`;
         return;
       }
-      body.innerHTML = state.orders.map((o, idx) => `
+      body.innerHTML = list.map(({ o, idx }) => {
+        const ch = o.saleChannel || "Online";
+        const split = getOrderCollectionSplit(o);
+        const splitSub = o.pay === "Split (2-Part)"
+          ? `<br><small style="color:#38bdf8;">Cash: Rs. ${split.cash} + Online: Rs. ${split.online}</small>`
+          : (o.payRef ? `<br><small style="color:var(--muted);">Ref: ${o.payRef}</small>` : "");
+        return `
         <tr>
           <td>${o.date}</td>
+          <td><span class="badge ${ch === "Online" ? "ok" : "low"}">${ch}</span></td>
           <td><strong>${o.item}</strong><br><small style="color:var(--muted);">${o.sku}</small></td>
           <td>${o.qty}</td>
           <td>${o.cust}<br><small style="color:var(--muted);">${o.area}</small></td>
-          <td>${o.pay}</td>
+          <td>${o.pay}${splitSub}</td>
           <td>Rs. ${o.amount}</td>
           <td>
             <select onchange="updateOrderStatus(${idx}, this.value)">
@@ -611,8 +739,8 @@
             </select>
             ${(activeRole === "owner" || activeRole === "manager") ? `<button type="button" class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;margin-left:4px;" onclick="billFromOrder(${idx})">Bill</button>` : ""}
           </td>
-        </tr>
-      `).join("");
+        </tr>`;
+      }).join("");
     }
 
     function renderInventory() {
@@ -835,24 +963,74 @@
       }
     };
 
+    function getCurrentOrderTotal() {
+      const sku = document.getElementById("ordSku").value;
+      const qty = Math.max(1, parseInt(document.getElementById("ordQty").value || "1", 10));
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      return (item ? Number(item["Selling Price"] || 0) : 0) * qty;
+    }
+
+    function syncOrderSplitUi() {
+      const pay = document.getElementById("ordPay").value;
+      const box = document.getElementById("ordSplitBox");
+      const isSplit = pay === "Split (2-Part)";
+      box.style.display = isSplit ? "flex" : "none";
+      if (!isSplit) return;
+      const total = getCurrentOrderTotal();
+      const cashEl = document.getElementById("ordCashIn");
+      const onlEl = document.getElementById("ordOnlineIn");
+      if (Number(cashEl.value || 0) === 0 && Number(onlEl.value || 0) === 0 && total > 0) {
+        const halfCash = Math.floor(total / 2);
+        cashEl.value = halfCash;
+        onlEl.value = total - halfCash;
+      }
+      const sum = Number(cashEl.value || 0) + Number(onlEl.value || 0);
+      document.getElementById("ordSplitHint").textContent = `Total Order: Rs. ${total} | Entered: Rs. ${sum}`;
+    }
+
+    document.getElementById("ordPay").addEventListener("change", syncOrderSplitUi);
+    document.getElementById("ordSku").addEventListener("change", syncOrderSplitUi);
+    document.getElementById("ordQty").addEventListener("input", syncOrderSplitUi);
+    document.getElementById("ordCashIn").addEventListener("input", () => {
+      const total = getCurrentOrderTotal();
+      const c = Math.max(0, Number(document.getElementById("ordCashIn").value || 0));
+      if (total >= c) document.getElementById("ordOnlineIn").value = total - c;
+      syncOrderSplitUi();
+    });
+    document.getElementById("ordOnlineIn").addEventListener("input", syncOrderSplitUi);
+    document.getElementById("ordChannelFilter").addEventListener("change", renderOrders);
+
     document.getElementById("orderForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const sku = document.getElementById("ordSku").value;
       const qty = Math.max(1, parseInt(document.getElementById("ordQty").value || "1", 10));
       const cust = document.getElementById("ordCust").value.trim();
       const area = document.getElementById("ordArea").value.trim();
+      const saleChannel = document.getElementById("ordChannel").value;
       const pay = document.getElementById("ordPay").value;
+      const payRef = document.getElementById("ordRefIn").value.trim();
       const status = document.getElementById("ordStatus").value;
       const item = state.items.find(x => x["Master SKU"] === sku);
       if (!item) return;
 
       const sell = Number(item["Selling Price"] || 0);
+      const amount = sell * qty;
+      let cashAmount = 0, onlineAmount = 0;
+      if (pay === "Cash") {
+        cashAmount = amount;
+      } else if (pay === "Split (2-Part)") {
+        cashAmount = Math.max(0, Number(document.getElementById("ordCashIn").value || 0));
+        onlineAmount = Math.max(0, Number(document.getElementById("ordOnlineIn").value || 0));
+      } else {
+        onlineAmount = amount;
+      }
       const dateStr = new Date().toISOString().slice(0, 10);
 
       if (mode === "cloud") {
         await addDoc(collection(db, "orders"), {
-          date: dateStr, sku, item: item["Item Name"], qty, cust, area, pay,
-          amount: sell * qty, status,
+          date: dateStr, sku, item: item["Item Name"], qty, cust, area,
+          saleChannel, pay, cashAmount, onlineAmount, payRef,
+          amount, status,
           createdBy: currentUser.uid,
           updatedAt: serverTimestamp()
         });
@@ -863,11 +1041,14 @@
       } else {
         const cost = Number(item["Cost Price"] || 0);
         item["Stock Qty"] = String(Math.max(0, Number(item["Stock Qty"] || 0) - qty));
-        state.orders.unshift({ date: dateStr, sku, item: item["Item Name"], qty, cust, area, pay, amount: sell * qty, cost: cost * qty, status });
+        state.orders.unshift({ date: dateStr, sku, item: item["Item Name"], qty, cust, area, saleChannel, pay, cashAmount, onlineAmount, payRef, amount, cost: cost * qty, status });
         saveLocalState();
       }
       e.target.reset();
       document.getElementById("ordQty").value = "1";
+      document.getElementById("ordCashIn").value = "0";
+      document.getElementById("ordOnlineIn").value = "0";
+      syncOrderSplitUi();
     });
 
     document.getElementById("createUserForm").addEventListener("submit", async (e) => {
@@ -979,9 +1160,13 @@
       if (!document.getElementById("billNoIn").value) document.getElementById("billNoIn").value = nextBillNumber();
       if (!document.getElementById("billDateIn").value) document.getElementById("billDateIn").value = new Date().toISOString().slice(0, 10);
 
+      const saleChannel = document.getElementById("billChannel").value;
+      const payMode = document.getElementById("billPayMode").value;
       document.getElementById("pvBillNo").textContent = document.getElementById("billNoIn").value || "-";
       document.getElementById("pvBillDate").textContent = document.getElementById("billDateIn").value || "-";
+      document.getElementById("pvSaleChannel").textContent = saleChannel + " Sale";
       document.getElementById("pvPayStatus").textContent = document.getElementById("billPayStatus").value;
+      document.getElementById("pvPayMode").textContent = payMode;
       document.getElementById("pvCust").textContent = document.getElementById("billCustIn").value || "-";
       document.getElementById("pvPhone").textContent = document.getElementById("billPhoneIn").value || "-";
       document.getElementById("pvArea").textContent = document.getElementById("billAreaIn").value || "-";
@@ -989,6 +1174,23 @@
       document.getElementById("pvCustGstin").textContent = cgstin ? `| Customer GSTIN: ${cgstin}` : "";
 
       const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const splitBox = document.getElementById("billSplitBox");
+      const isSplit = payMode === "Split (2-Part)";
+      splitBox.style.display = isSplit ? "flex" : "none";
+      let cashAmt = 0, onlineAmt = 0;
+      if (payMode === "Cash") {
+        cashAmt = grandTotal;
+      } else if (isSplit) {
+        cashAmt = Math.max(0, Number(document.getElementById("billCashIn").value || 0));
+        onlineAmt = Math.max(0, Number(document.getElementById("billOnlineIn").value || 0));
+        document.getElementById("billSplitHint").textContent = `Bill Total: Rs. ${grandTotal} | Entered: Rs. ${cashAmt + onlineAmt}`;
+      } else {
+        onlineAmt = grandTotal;
+      }
+      const refVal = document.getElementById("billRefIn").value.trim();
+      document.getElementById("pvPaySplitLine").textContent =
+        `Collection: Cash Rs. ${cashAmt} | Online / UPI Rs. ${onlineAmt}` + (refVal ? ` | Ref/UTR: ${refVal}` : "");
+
       document.getElementById("billLinesBody").innerHTML = computed.length
         ? computed.map((l, idx) => `<tr>
             <td>${idx + 1}</td>
@@ -1008,16 +1210,24 @@
 
       const hBody = document.getElementById("billsHistoryBody");
       hBody.innerHTML = (state.bills || []).length
-        ? state.bills.map((b, idx) => `<tr>
-            <td><strong>${b.billNo}</strong></td>
-            <td>${b.date}</td>
-            <td>${b.custName}<br><small style="color:var(--muted);">${b.custArea || ""}</small></td>
-            <td>${(b.items || []).length}</td>
-            <td><strong>Rs. ${b.grandTotal}</strong></td>
-            <td>${b.payStatus}</td>
-            <td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:0.75rem;" onclick="loadBillToPreview(${idx})">View / Print</button></td>
-          </tr>`).join("")
-        : `<tr><td colspan="7" style="color:var(--muted);">No bills saved yet.</td></tr>`;
+        ? state.bills.map((b, idx) => {
+            const bCash = Number(b.cashAmount || 0);
+            const bOnl = Number(b.onlineAmount || 0);
+            const collLabel = b.payMode === "Split (2-Part)"
+              ? `Split (Cash Rs.${bCash} + Onl Rs.${bOnl})`
+              : (b.payMode || "Online / UPI");
+            return `<tr>
+              <td><strong>${b.billNo}</strong></td>
+              <td>${b.date}</td>
+              <td>${b.saleChannel || "Offline"}</td>
+              <td>${b.custName}<br><small style="color:var(--muted);">${b.custArea || ""}</small></td>
+              <td>${collLabel}</td>
+              <td><strong>Rs. ${b.grandTotal}</strong></td>
+              <td>${b.payStatus}</td>
+              <td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:0.75rem;" onclick="loadBillToPreview(${idx})">View / PDF</button></td>
+            </tr>`;
+          }).join("")
+        : `<tr><td colspan="8" style="color:var(--muted);">No bills saved yet.</td></tr>`;
     }
 
     window.removeBillLine = function(idx) {
@@ -1030,10 +1240,14 @@
       if (!b) return;
       document.getElementById("billNoIn").value = b.billNo || "";
       document.getElementById("billDateIn").value = b.date || "";
+      document.getElementById("billChannel").value = b.saleChannel || "Offline";
       document.getElementById("billCustIn").value = b.custName || "";
       document.getElementById("billPhoneIn").value = b.custPhone || "";
       document.getElementById("billAreaIn").value = b.custArea || "";
       document.getElementById("billGstinIn").value = b.custGstin || "";
+      document.getElementById("billPayMode").value = b.payMode || "Online / UPI";
+      document.getElementById("billCashIn").value = b.cashAmount ?? 0;
+      document.getElementById("billOnlineIn").value = b.onlineAmount ?? 0;
       document.getElementById("billPayStatus").value = b.payStatus || "Paid";
       document.getElementById("billRefIn").value = b.payRef || "";
       document.getElementById("billTaxMode").value = b.taxMode || "INCLUSIVE";
@@ -1045,10 +1259,16 @@
       const o = state.orders[idx];
       if (!o) return;
       const item = state.items.find(x => x["Master SKU"] === o.sku) || {};
+      const split = getOrderCollectionSplit(o);
       document.getElementById("billNoIn").value = nextBillNumber();
       document.getElementById("billDateIn").value = o.date || new Date().toISOString().slice(0, 10);
+      document.getElementById("billChannel").value = o.saleChannel || "Online";
       document.getElementById("billCustIn").value = o.cust || "";
       document.getElementById("billAreaIn").value = o.area || "";
+      document.getElementById("billPayMode").value = (o.pay === "Cash" || o.pay === "Split (2-Part)") ? o.pay : "Online / UPI";
+      document.getElementById("billCashIn").value = split.cash;
+      document.getElementById("billOnlineIn").value = split.online;
+      document.getElementById("billRefIn").value = o.payRef || "";
       document.getElementById("billPayStatus").value = (o.status || "").includes("Paid") ? "Paid" : "Pending";
       draftBillLines = [{
         sku: o.sku,
@@ -1079,9 +1299,30 @@
       renderBillBook();
     });
 
-    ["billNoIn","billDateIn","billCustIn","billPhoneIn","billAreaIn","billGstinIn","billTaxMode","billPayStatus","billRefIn"].forEach(id => {
-      document.getElementById(id).addEventListener("input", renderBillBook);
+    ["billNoIn","billDateIn","billChannel","billCustIn","billPhoneIn","billAreaIn","billGstinIn","billTaxMode","billPayMode","billPayStatus","billRefIn","billOnlineIn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", renderBillBook);
+      if (el) el.addEventListener("change", renderBillBook);
     });
+
+    document.getElementById("billCashIn").addEventListener("input", () => {
+      const { grandTotal } = computeBillTotals();
+      const c = Math.max(0, Number(document.getElementById("billCashIn").value || 0));
+      if (grandTotal >= c) document.getElementById("billOnlineIn").value = grandTotal - c;
+      renderBillBook();
+    });
+
+    function getBillSplitAmounts(grandTotal) {
+      const payMode = document.getElementById("billPayMode").value;
+      if (payMode === "Cash") return { cashAmount: grandTotal, onlineAmount: 0 };
+      if (payMode === "Split (2-Part)") {
+        return {
+          cashAmount: Math.max(0, Number(document.getElementById("billCashIn").value || 0)),
+          onlineAmount: Math.max(0, Number(document.getElementById("billOnlineIn").value || 0))
+        };
+      }
+      return { cashAmount: 0, onlineAmount: grandTotal };
+    }
 
     document.getElementById("billSaveBtn").addEventListener("click", async () => {
       const banner = document.getElementById("billBanner");
@@ -1093,14 +1334,20 @@
         return;
       }
       const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const saleChannel = document.getElementById("billChannel").value;
+      const payMode = document.getElementById("billPayMode").value;
+      const { cashAmount, onlineAmount } = getBillSplitAmounts(grandTotal);
       const payload = {
         billNo,
         date: document.getElementById("billDateIn").value || new Date().toISOString().slice(0, 10),
+        saleChannel,
         custName,
         custPhone: document.getElementById("billPhoneIn").value.trim(),
         custArea: document.getElementById("billAreaIn").value.trim(),
         custGstin: document.getElementById("billGstinIn").value.trim(),
-        payMode: "Prepaid UPI",
+        payMode,
+        cashAmount,
+        onlineAmount,
         payRef: document.getElementById("billRefIn").value.trim(),
         payStatus: document.getElementById("billPayStatus").value,
         taxMode: document.getElementById("billTaxMode").value,
@@ -1128,6 +1375,155 @@
       }
     });
 
+    function buildInvoicePdfDoc() {
+      if (!window.jspdf || !window.jspdf.jsPDF) return null;
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF({ unit: "mm", format: "a4" });
+      const billNo = document.getElementById("billNoIn").value.trim() || "SSE-BILL";
+      const dateStr = document.getElementById("billDateIn").value || "";
+      const saleChannel = document.getElementById("billChannel").value;
+      const custName = document.getElementById("billCustIn").value.trim() || "Customer";
+      const custPhone = document.getElementById("billPhoneIn").value.trim() || "-";
+      const custArea = document.getElementById("billAreaIn").value.trim() || "-";
+      const custGstin = document.getElementById("billGstinIn").value.trim();
+      const payMode = document.getElementById("billPayMode").value;
+      const payStatus = document.getElementById("billPayStatus").value;
+      const payRef = document.getElementById("billRefIn").value.trim();
+      const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const { cashAmount, onlineAmount } = getBillSplitAmounts(grandTotal);
+
+      let y = 16;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(16);
+      pdf.text("SS Enterprises Belsand", 14, y);
+      pdf.setFontSize(12);
+      pdf.text("TAX INVOICE / BILL", 196, y, { align: "right" });
+
+      y += 6;
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(9);
+      pdf.text("07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar", 14, y);
+      pdf.text(`Bill No: ${billNo}`, 196, y, { align: "right" });
+      y += 5;
+      pdf.text(`Phone: +919931084367 | GSTIN: 10CRYPK8054K1Z8 | UPI: 9931084367@ybl`, 14, y);
+      pdf.text(`Date: ${dateStr} | ${saleChannel} Sale`, 196, y, { align: "right" });
+      y += 5;
+      pdf.text(`Status: ${payStatus} (${payMode})`, 196, y, { align: "right" });
+
+      y += 4;
+      pdf.setLineWidth(0.5);
+      pdf.line(14, y, 196, y);
+      y += 7;
+      pdf.setFont("helvetica", "bold");
+      pdf.text(`Billed To: ${custName}`, 14, y);
+      pdf.setFont("helvetica", "normal");
+      pdf.text(`Mobile: ${custPhone} | Area: ${custArea}${custGstin ? " | GSTIN: " + custGstin : ""}`, 14, y + 5);
+      pdf.text(`Collection: Cash Rs. ${cashAmount} | Online/UPI Rs. ${onlineAmount}${payRef ? " | Ref: " + payRef : ""}`, 14, y + 10);
+      y += 16;
+
+      pdf.setFillColor(241, 245, 249);
+      pdf.rect(14, y - 4, 182, 7, "F");
+      pdf.setFont("helvetica", "bold");
+      pdf.text("#", 16, y);
+      pdf.text("Item & HSN", 24, y);
+      pdf.text("Qty", 118, y, { align: "right" });
+      pdf.text("Rate", 138, y, { align: "right" });
+      pdf.text("GST%", 154, y, { align: "right" });
+      pdf.text("Tax", 174, y, { align: "right" });
+      pdf.text("Total", 194, y, { align: "right" });
+      y += 7;
+      pdf.setFont("helvetica", "normal");
+
+      computed.forEach((l, idx) => {
+        if (y > 265) { pdf.addPage(); y = 20; }
+        const label = `${l.name} (HSN: ${l.hsnCode})`.slice(0, 48);
+        pdf.text(String(idx + 1), 16, y);
+        pdf.text(label, 24, y);
+        pdf.text(String(l.qty), 118, y, { align: "right" });
+        pdf.text(`Rs.${l.rate}`, 138, y, { align: "right" });
+        pdf.text(`${l.gstPct}%`, 154, y, { align: "right" });
+        pdf.text(`${l.tax.toFixed(2)}`, 174, y, { align: "right" });
+        pdf.setFont("helvetica", "bold");
+        pdf.text(`Rs.${l.total.toFixed(2)}`, 194, y, { align: "right" });
+        pdf.setFont("helvetica", "normal");
+        y += 6.5;
+      });
+
+      y += 4;
+      pdf.line(120, y, 196, y);
+      y += 6;
+      pdf.text("Taxable Value:", 130, y);
+      pdf.text(`Rs. ${subtotal.toFixed(2)}`, 194, y, { align: "right" });
+      y += 5.5;
+      pdf.text("CGST + SGST:", 130, y);
+      pdf.text(`Rs. ${taxTotal.toFixed(2)}`, 194, y, { align: "right" });
+      y += 6.5;
+      pdf.setFont("helvetica", "bold");
+      pdf.setFontSize(11);
+      pdf.text("Grand Total:", 130, y);
+      pdf.text(`Rs. ${grandTotal}`, 194, y, { align: "right" });
+
+      y += 14;
+      pdf.setFont("helvetica", "normal");
+      pdf.setFontSize(8.5);
+      pdf.text("Authorised Signatory — SS Enterprises Belsand | Thank you for your business!", 14, y);
+      return { pdf, filename: `${billNo}.pdf`, billNo, custName, grandTotal };
+    }
+
+    document.getElementById("billPdfBtn").addEventListener("click", () => {
+      const banner = document.getElementById("billBanner");
+      if (!draftBillLines.length) {
+        banner.className = "status-banner err";
+        banner.textContent = "Add at least 1 item to download PDF.";
+        return;
+      }
+      const built = buildInvoicePdfDoc();
+      if (!built) {
+        banner.className = "status-banner info";
+        banner.textContent = "Offline PDF fallback: Opening Print dialog (choose Save as PDF).";
+        window.print();
+        return;
+      }
+      built.pdf.save(built.filename);
+      banner.className = "status-banner ok";
+      banner.textContent = `Downloaded PDF: ${built.filename}`;
+    });
+
+    document.getElementById("billSharePdfBtn").addEventListener("click", async () => {
+      const banner = document.getElementById("billBanner");
+      if (!draftBillLines.length) {
+        banner.className = "status-banner err";
+        banner.textContent = "Add at least 1 item before sharing PDF.";
+        return;
+      }
+      const built = buildInvoicePdfDoc();
+      if (!built) {
+        window.print();
+        return;
+      }
+      const blob = built.pdf.output("blob");
+      const file = new File([blob], built.filename, { type: "application/pdf" });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: `${built.billNo} — SS Enterprises Belsand`,
+            text: `Tax Invoice ${built.billNo} for ${built.custName} (Rs. ${built.grandTotal}) — SS Enterprises Belsand`
+          });
+          banner.className = "status-banner ok";
+          banner.textContent = `Shared ${built.filename} successfully!`;
+          return;
+        } catch (e) {}
+      }
+      built.pdf.save(built.filename);
+      const ph = document.getElementById("billPhoneIn").value.replace(/\D/g, "");
+      const target = ph.length === 10 ? "91" + ph : ph;
+      const msg = `*${ "SS Enterprises Belsand" } - Tax Invoice PDF Ready*\nBill No: ${built.billNo}\nCustomer: ${built.custName}\n*Grand Total: Rs. ${built.grandTotal}*\n(Please see attached PDF ${built.filename})`;
+      banner.className = "status-banner ok";
+      banner.textContent = `Downloaded ${built.filename}! Attach it in the opened WhatsApp chat.`;
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    });
+
     document.getElementById("billPrintBtn").addEventListener("click", () => window.print());
     document.getElementById("billWaBtn").addEventListener("click", () => {
       const billNo = document.getElementById("billNoIn").value || "-";
@@ -1140,7 +1536,7 @@
       window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     });
     document.getElementById("exportBillsBtn").addEventListener("click", () => {
-      const headers = ["billNo", "date", "custName", "custPhone", "custArea", "subtotal", "taxTotal", "grandTotal", "payStatus"];
+      const headers = ["billNo", "date", "saleChannel", "custName", "custPhone", "custArea", "payMode", "cashAmount", "onlineAmount", "payRef", "subtotal", "taxTotal", "grandTotal", "payStatus"];
       downloadCsv("ss_bill_book_export.csv", headers, state.bills || []);
     });
 
@@ -1150,7 +1546,7 @@
       downloadCsv("catalog_details_updated.csv", headers, state.items);
     });
     document.getElementById("exportOrdersBtn").addEventListener("click", () => {
-      const headers = ["date", "sku", "item", "qty", "cust", "area", "pay", "amount", "status"];
+      const headers = ["date", "saleChannel", "sku", "item", "qty", "cust", "area", "pay", "cashAmount", "onlineAmount", "payRef", "amount", "status"];
       downloadCsv("daily_sales_export.csv", headers, state.orders);
     });
     document.getElementById("resetDemoBtn").addEventListener("click", () => {
@@ -1166,15 +1562,20 @@
       document.getElementById("roleBadge").textContent = activeRole.toUpperCase() + " VIEW";
       document.getElementById("invRoleTag").textContent = activeRole.toUpperCase();
       document.getElementById("roleSubtitle").textContent =
-        (mode === "cloud" ? `Cloud Live (${currentUser.email})` : "Local Offline Demo") + " • +919931084367 • GSTIN: 10CRYPK8054K1Z8";
+        (mode === "cloud" ? `Cloud Live (${currentUser.email})` : "Local Offline Demo (This Device Only)") + " • +919931084367 • GSTIN: 10CRYPK8054K1Z8";
       document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
       document.getElementById("billTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
       document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
       document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
+      document.getElementById("syncLocalEditsBtn").style.display = (mode === "cloud" && activeRole === "owner" && getLocalCustomItems().length > 0) ? "" : "none";
       document.getElementById("addProductForm").style.display = activeRole === "owner" ? "grid" : "none";
       document.getElementById("exportInvBtn").style.display = activeRole === "staff" ? "none" : "";
       document.getElementById("exportOrdersBtn").style.display = activeRole === "staff" ? "none" : "";
       document.getElementById("resetDemoBtn").style.display = (mode === "local" && activeRole === "owner") ? "" : "none";
+      const invBanner = document.getElementById("invBanner");
+      if (mode === "local" && activeRole === "owner" && !invBanner.textContent) {
+        showInvStatus("Offline Demo PIN Mode: Photos uploaded here only appear on THIS browser. To show on the public website for everyone, Sign Out & use Google Cloud Sync!", "info");
+      }
       if (activeRole === "owner") {
         document.getElementById("pinOwner").value = state.pins.owner;
         document.getElementById("pinManager").value = state.pins.manager;
