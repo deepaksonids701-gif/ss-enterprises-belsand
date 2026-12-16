@@ -46,6 +46,10 @@
     .ok { color: #4ade80; border-color: #22c55e; }
     .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; }
     .num-in { width: 74px; padding: 4px 6px; }
+    .status-banner { padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; display: none; }
+    .status-banner.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #86efac; }
+    .status-banner.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid #ef4444; color: #fca5a5; }
+    .status-banner.info { display: block; background: rgba(56,189,248,0.16); border: 1px solid #38bdf8; color: #bae6fd; }
   </style>
 </head>
 <body>
@@ -125,12 +129,14 @@
 
     <section class="panel" id="inventoryPanel" style="display:none;">
       <div class="panel-head">
-        <h2>Inventory &amp; Rate Manager</h2>
+        <h2>Product Catalog &amp; Stock <span id="invRoleTag" class="badge" style="margin-left:6px;"></span></h2>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <input id="invSearch" type="search" placeholder="Search SKU, item, brand..." />
+          <a class="btn btn-outline" href="../index.html" target="_blank" rel="noopener" style="text-decoration:none;">Open Storefront</a>
           <button class="btn btn-outline" id="exportInvBtn">Export Inventory CSV</button>
         </div>
       </div>
+      <div id="invBanner" class="status-banner"></div>
       <form id="addProductForm" class="form-grid" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--content);">
         <input id="newSku" type="text" placeholder="SKU (e.g. SS-NEW-001)" required />
         <input id="newName" type="text" placeholder="Product Name" required />
@@ -584,6 +590,13 @@
       ).join("");
     }
 
+    function showInvStatus(msg, kind = "ok") {
+      const el = document.getElementById("invBanner");
+      if (!el) return;
+      el.className = "status-banner " + kind;
+      el.textContent = msg;
+    }
+
     function compressImageToDataUrl(file) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -593,11 +606,14 @@
           img.onerror = () => reject(new Error("Invalid image"));
           img.onload = () => {
             const canvas = document.createElement("canvas");
-            const scale = Math.min(420 / img.width, 280 / img.height, 1);
+            const scale = Math.min(360 / img.width, 240 / img.height, 1);
             canvas.width = Math.max(1, Math.round(img.width * scale));
             canvas.height = Math.max(1, Math.round(img.height * scale));
             canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL("image/jpeg", 0.72));
+            let out = canvas.toDataURL("image/jpeg", 0.72);
+            if (out.length > 90000) out = canvas.toDataURL("image/jpeg", 0.50);
+            if (out.length > 90000) out = canvas.toDataURL("image/jpeg", 0.35);
+            resolve(out);
           };
           img.src = reader.result;
         };
@@ -608,19 +624,30 @@
     window.uploadProductPhoto = async function(sku, input) {
       const file = input.files && input.files[0];
       if (!file) return;
-      const dataUrl = await compressImageToDataUrl(file);
-      if (mode === "cloud") {
-        await updateDoc(doc(db, "inventory", sku), { imageUrl: dataUrl, updatedAt: serverTimestamp() });
-      } else {
-        const item = state.items.find(x => x["Master SKU"] === sku);
-        if (item) { item["Image"] = dataUrl; saveLocalState(); }
+      showInvStatus(`Uploading photo for ${sku}...`, "info");
+      try {
+        const dataUrl = await compressImageToDataUrl(file);
+        if (dataUrl.length > 98000) {
+          throw new Error("Compressed photo still too large for Firestore (>98KB). Try a smaller image.");
+        }
+        if (mode === "cloud") {
+          await updateDoc(doc(db, "inventory", sku), { imageUrl: dataUrl, updatedAt: serverTimestamp() });
+        } else {
+          const item = state.items.find(x => x["Master SKU"] === sku);
+          if (item) { item["Image"] = dataUrl; saveLocalState(); }
+        }
+        showInvStatus(`Successful! Photo updated for ${sku} (${mode === "cloud" ? "Synced to Cloud & Storefront" : "Saved Locally"}).`, "ok");
+      } catch (err) {
+        showInvStatus(`Photo upload failed for ${sku}: ${err.message}`, "err");
+      } finally {
+        input.value = "";
       }
     };
 
     document.getElementById("addProductForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       if (activeRole !== "owner") return;
-      const sku = document.getElementById("newSku").value.trim();
+      const sku = document.getElementById("newSku").value.trim().replace(/[/\s]+/g, "-");
       const name = document.getElementById("newName").value.trim();
       const brand = document.getElementById("newBrand").value.trim();
       const category = document.getElementById("newCat").value;
@@ -630,27 +657,38 @@
       const qty = Math.max(0, parseInt(document.getElementById("newQty").value || "0", 10));
       const selling = mrp > 0 ? Math.round(mrp * (1 - disc / 100)) : 0;
       const fileInput = document.getElementById("newImgFile");
-      let imgUrl = "";
-      if (fileInput.files && fileInput.files[0]) {
-        imgUrl = await compressImageToDataUrl(fileInput.files[0]);
+      showInvStatus(`Saving product ${sku} (${name})...`, "info");
+      try {
+        let imgUrl = "";
+        if (fileInput.files && fileInput.files[0]) {
+          imgUrl = await compressImageToDataUrl(fileInput.files[0]);
+          if (imgUrl.length > 98000) {
+            throw new Error("Photo too large after compression. Try another photo.");
+          }
+        }
+        if (mode === "cloud") {
+          await setDoc(doc(db, "inventory", sku), {
+            sku, name, brand, category, mrp, discountPct: disc, sellingPrice: selling,
+            stockQty: qty, bufferQty: BUFFER_MAX, hsnCode: "0000", gstPct: 18, dataMode: "LIVE",
+            imageUrl: imgUrl, updatedAt: serverTimestamp()
+          });
+          await setDoc(doc(db, "inventory_private", sku), { sku, costPrice: cost, updatedAt: serverTimestamp() });
+        } else {
+          state.items.unshift({
+            "Master SKU": sku, "Item Name": name, "Brand": brand, "Category": category,
+            "Cost Price": String(cost), "MRP": String(mrp), "Discount %": String(disc),
+            "Selling Price": String(selling), "Stock Qty": String(qty), "Buffer Qty": String(BUFFER_MAX),
+            "HSN Code": "0000", "GST %": "18", "Data Mode": "LIVE", "Image": imgUrl
+          });
+          saveLocalState();
+        }
+        e.target.reset();
+        document.getElementById("invSearch").value = sku;
+        renderInventory();
+        showInvStatus(`Successful! Product ${sku} (${name}) added & synced (${mode === "cloud" ? "Cloud + Storefront" : "Local Demo"}).`, "ok");
+      } catch (err) {
+        showInvStatus(`Add product failed: ${err.message}`, "err");
       }
-      if (mode === "cloud") {
-        await setDoc(doc(db, "inventory", sku), {
-          sku, name, brand, category, mrp, discountPct: disc, sellingPrice: selling,
-          stockQty: qty, bufferQty: BUFFER_MAX, hsnCode: "0000", gstPct: 18, dataMode: "LIVE",
-          imageUrl: imgUrl, updatedAt: serverTimestamp()
-        });
-        await setDoc(doc(db, "inventory_private", sku), { sku, costPrice: cost, updatedAt: serverTimestamp() });
-      } else {
-        state.items.unshift({
-          "Master SKU": sku, "Item Name": name, "Brand": brand, "Category": category,
-          "Cost Price": String(cost), "MRP": String(mrp), "Discount %": String(disc),
-          "Selling Price": String(selling), "Stock Qty": String(qty), "Buffer Qty": String(BUFFER_MAX),
-          "HSN Code": "0000", "GST %": "18", "Data Mode": "LIVE", "Image": imgUrl
-        });
-        saveLocalState();
-      }
-      e.target.reset();
     });
 
     window.adjStock = async function(sku, delta) {
@@ -815,6 +853,7 @@
     function render() {
       if (!activeRole) return;
       document.getElementById("roleBadge").textContent = activeRole.toUpperCase() + " VIEW";
+      document.getElementById("invRoleTag").textContent = activeRole.toUpperCase();
       document.getElementById("roleSubtitle").textContent =
         (mode === "cloud" ? `Cloud Live (${currentUser.email})` : "Local Offline Demo") + " • +919931084367 • GSTIN: 10CRYPK8054K1Z8";
       document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
