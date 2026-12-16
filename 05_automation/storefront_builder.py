@@ -241,43 +241,43 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
   </style>
 </head>
 <body>
-  <div class="top-strip">
+  <div class="top-strip" id="secTopStrip">
     <div class="top-strip-inner">
-      <span>Delivering within <strong>20 km of Belsand (PIN 843316)</strong> within 48 hours &bull; Open Daily: {hours_display or "8:00 AM - 8:00 PM"}</span>
-      <span>100% Genuine Brand Warranty &bull; Official GST Billing{f" ({gstin})" if gstin else ""} &bull; Prepaid UPI Only</span>
+      <span id="topBarMainText">Delivering within <strong>20 km of Belsand (PIN 843316)</strong> within 48 hours &bull; Open Daily: {hours_display or "8:00 AM - 8:00 PM"}</span>
+      <span id="topBarRightText">100% Genuine Brand Warranty &bull; Official GST Billing{f" ({gstin})" if gstin else ""} &bull; Prepaid UPI Only</span>
     </div>
   </div>
   <header class="hero">
     <div class="wrap">
-      <h1>{shop_name}</h1>
-      <p>{address}</p>
-      <div class="hero-meta">Hours: {hours_display or "8:00 AM - 8:00 PM"} &bull; Service: {areas}{f" &bull; GSTIN: {gstin}" if gstin else ""}</div>
+      <h1 id="heroShopName">{shop_name}</h1>
+      <p id="heroShopAddress">{address}</p>
+      <div class="hero-meta" id="heroShopMeta">Hours: {hours_display or "8:00 AM - 8:00 PM"} &bull; Service: {areas}{f" &bull; GSTIN: {gstin}" if gstin else ""}</div>
       <div class="pills">
         <button type="button" class="pill" id="heroPayBtn" style="border:0;color:#fff;background:#16a34a;font-weight:700;cursor:pointer;">Pay UPI / Order</button>
         <button type="button" class="pill" id="heroAiOpenBtn" style="border:1px solid #4ade80;color:#fff;background:#0f766e;font-weight:700;cursor:pointer;">Ask AI Advisor</button>
         <button type="button" class="pill" id="custLoginOpenBtn" style="border:1px solid rgba(255,255,255,0.4);color:#fff;background:#0284c7;font-weight:700;cursor:pointer;">Track Order</button>
         <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer Login</button>
         <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Ops Dashboard</a>
-        {f'<a class="pill" style="background:#1a73e8;color:#fff;text-decoration:none;font-weight:700;" href="{google_shop_url}" target="_blank" rel="noopener">Google Shop &amp; Map</a>' if google_shop_url else ''}
-        {f'<a class="pill" style="color:#86efac;text-decoration:none;font-weight:600;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp: {wa_display}</a>' if wa_digits and wa_display else ''}
-        {f'<a class="pill" style="color:#fff;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial</a>' if justdial else ''}
+        <a id="heroGoogleShopPill" class="pill" style="background:#1a73e8;color:#fff;text-decoration:none;font-weight:700;{'' if google_shop_url else 'display:none;'}" href="{google_shop_url or '#'}" target="_blank" rel="noopener">Google Shop &amp; Map</a>
+        <a id="heroWaPill" class="pill" style="color:#86efac;text-decoration:none;font-weight:600;{'' if (wa_digits and wa_display) else 'display:none;'}" href="https://wa.me/{wa_digits or ''}" target="_blank" rel="noopener">WhatsApp: {wa_display}</a>
+        <a id="heroJustdialPill" class="pill" style="color:#fff;text-decoration:none;{'' if justdial else 'display:none;'}" href="{justdial or '#'}" target="_blank" rel="noopener">Justdial</a>
       </div>
     </div>
   </header>
 
   <main class="wrap main">
-    <div class="banner-grid">
-      <img src="images/banner_ss_enterprises.jpg" alt="SS Enterprises Belsand Official Store Banner" />
-      <img src="images/banner_dinesh_shop.jpg" alt="SS Enterprises DishTV &amp; Dinesh Pe Phone Counter" />
+    <div class="banner-grid" id="secBanners">
+      <img id="bannerImg1" src="images/banner_ss_enterprises.jpg" alt="SS Enterprises Belsand Official Store Banner" />
+      <img id="bannerImg2" src="images/banner_dinesh_shop.jpg" alt="SS Enterprises DishTV &amp; Dinesh Pe Counter" />
     </div>
-    <section class="ai-banner">
+    <section class="ai-banner" id="secAiAdvisor">
       <div class="ai-banner-left">
         <div class="ai-avatar" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/><path d="M9 17.5h6"/></svg>
         </div>
         <div>
           <div style="font-weight:800;font-size:0.96rem;">SS Smart Tech Advisor — AI Product Recommender</div>
-          <div style="font-size:0.8rem;color:#cbd5e1;">सही CCTV सेट, इन्वर्टर-बैटरी बैकअप, गाँव के लिए SIM Wi-Fi या होम अप्लायंस सेकंडों में चुनें (Hindi / Hinglish / English)</div>
+          <div id="promoSubtitleText" style="font-size:0.8rem;color:#cbd5e1;">सही CCTV सेट, इन्वर्टर-बैटरी बैकअप, गाँव के लिए SIM Wi-Fi या होम अप्लायंस सेकंडों में चुनें (Hindi / Hinglish / English)</div>
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -286,11 +286,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <button type="button" class="btn" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);" onclick="openAiPreset('power')">🔋 Inverter Combo</button>
       </div>
     </section>
-    <section class="trust-grid">
-      <div class="trust-card"><div class="trust-ic">✓</div><div><div style="font-weight:700;font-size:0.86rem;">Official Brand Warranty</div><div style="font-size:0.74rem;color:var(--muted);">Genuine CP Plus, Okaya, Exide, Luminous &amp; Samsung</div></div></div>
-      <div class="trust-card"><div class="trust-ic">₹</div><div><div style="font-weight:700;font-size:0.86rem;">Official GST Invoice</div><div style="font-size:0.74rem;color:var(--muted);">Verified Tax Billing ({gstin or "10CRYPK8054K1Z8"})</div></div></div>
-      <div class="trust-card"><div class="trust-ic">⏱</div><div><div style="font-weight:700;font-size:0.86rem;">48h Local Delivery &amp; Setup</div><div style="font-size:0.74rem;color:var(--muted);">Belsand PIN 843316 + 20 km service zone</div></div></div>
-      <div class="trust-card"><div class="trust-ic">🔒</div><div><div style="font-weight:700;font-size:0.86rem;">Secure Prepaid UPI</div><div style="font-size:0.74rem;color:var(--muted);">Direct UPI ({upi_id or "9931084367@ybl"}) + Live Tracking</div></div></div>
+    <section class="trust-grid" id="secTrustStrip">
+      <div class="trust-card"><div class="trust-ic">✓</div><div><div id="trust1T" style="font-weight:700;font-size:0.86rem;">Official Brand Warranty</div><div id="trust1S" style="font-size:0.74rem;color:var(--muted);">Genuine CP Plus, Okaya, Exide, Luminous &amp; Samsung</div></div></div>
+      <div class="trust-card"><div class="trust-ic">₹</div><div><div id="trust2T" style="font-weight:700;font-size:0.86rem;">Official GST Invoice</div><div id="trust2S" style="font-size:0.74rem;color:var(--muted);">Verified Tax Billing ({gstin or "10CRYPK8054K1Z8"})</div></div></div>
+      <div class="trust-card"><div class="trust-ic">⏱</div><div><div id="trust3T" style="font-weight:700;font-size:0.86rem;">48h Local Delivery &amp; Setup</div><div id="trust3S" style="font-size:0.74rem;color:var(--muted);">Belsand PIN 843316 + 20 km service zone</div></div></div>
+      <div class="trust-card"><div class="trust-ic">🔒</div><div><div id="trust4T" style="font-weight:700;font-size:0.86rem;">Secure Prepaid UPI</div><div id="trust4S" style="font-size:0.74rem;color:var(--muted);">Direct UPI ({upi_id or "9931084367@ybl"}) + Live Tracking</div></div></div>
     </section>
     <div id="catChips" class="cat-chips"></div>
     <div id="quickFilters" class="cat-chips" style="margin-top:-4px;">
@@ -329,7 +329,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       </div>
     </div>
     <div id="grid" class="grid"></div>
-    <section style="margin-top:24px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+    <section id="secShowroomDesk" style="margin-top:24px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
           <h2 style="margin:0;font-size:1.08rem;">Expert Showroom Advisory &amp; Local Dispatch Desk</h2>
@@ -362,7 +362,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       </div>
     </section>
 
-    <section style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+    <section id="secShopPhotos" style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
       <h2 style="margin:0 0 10px;font-size:1.05rem;">Inside Our Belsand Shop (8 Real Store Photos)</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
         <img src="images/shop_in_06.jpg" alt="SS Enterprises Belsand full shop interior" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--border);" />
@@ -376,8 +376,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       </div>
     </section>
 
-    <section style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
-      <h2 style="margin:0 0 6px;font-size:1.05rem;">Brands Available at {shop_name}</h2>
+    <section id="secStoreInfo" style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+      <h2 id="brandsHeading" style="margin:0 0 6px;font-size:1.05rem;">Brands Available at {shop_name}</h2>
       <div class="brands-strip">
         <span class="brand-pill">CP Plus</span><span class="brand-pill">Okaya</span><span class="brand-pill">Exide</span>
         <span class="brand-pill">Luminous</span><span class="brand-pill">Microtek / Amaze</span><span class="brand-pill">Samsung</span>
@@ -387,35 +387,37 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       <div class="store-grid">
         <div class="store-box">
           <strong>Store Address &amp; Landmark</strong>
-          <p style="margin:4px 0 0;color:var(--muted);">{address}<br>Landmark: Near Belsand Middle School</p>
+          <p id="storeAddressText" style="margin:4px 0 0;color:var(--muted);">{address}<br>Landmark: Near Belsand Middle School</p>
         </div>
         <div class="store-box">
           <strong>Opening Hours &amp; Delivery Radius</strong>
-          <p style="margin:4px 0 0;color:var(--muted);">Monday – Sunday: {hours_display or "8:00 AM - 8:00 PM"}<br>Covered PINs (20 km): 843301, 843316, 843325, 843327, 843328, 843329</p>
+          <p id="storeHoursText" style="margin:4px 0 0;color:var(--muted);">Monday – Sunday: {hours_display or "8:00 AM - 8:00 PM"}<br>Covered PINs (20 km): 843301, 843316, 843325, 843327, 843328, 843329</p>
         </div>
         <div class="store-box">
           <strong>Accepted Payments &amp; Billing</strong>
-          <p style="margin:4px 0 0;color:var(--muted);">Prepaid Only: UPI ({upi_id or "9931084367@ybl"}), QR Scan &amp; Online Transfer<br>Official GSTIN: {gstin or "10CRYPK8054K1Z8"}</p>
+          <p id="storePaymentText" style="margin:4px 0 0;color:var(--muted);">Prepaid Only: UPI ({upi_id or "9931084367@ybl"}), QR Scan &amp; Online Transfer<br>Official GSTIN: {gstin or "10CRYPK8054K1Z8"}</p>
         </div>
         <div class="store-box">
           <strong>Visit, Directions &amp; Support</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
-            {f'<a class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#16a34a;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp Support</a>' if wa_digits else ''}
-            {f'<a class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#1a73e8;" href="{google_shop_url}" target="_blank" rel="noopener">Google Shop</a>' if google_shop_url else ''}
-            {f'<a class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;" href="{maps_url}" target="_blank" rel="noopener">Get Directions</a>' if maps_url else ''}
-            {f'<a class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial</a>' if justdial else ''}
+            <a id="infoWaBtn" class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#16a34a;{'' if wa_digits else 'display:none;'}" href="https://wa.me/{wa_digits or ''}" target="_blank" rel="noopener">WhatsApp Support</a>
+            <a id="infoGoogleShopBtn" class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#1a73e8;{'' if google_shop_url else 'display:none;'}" href="{google_shop_url or '#'}" target="_blank" rel="noopener">Google Shop</a>
+            <a id="infoMapsBtn" class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;{'' if maps_url else 'display:none;'}" href="{maps_url or '#'}" target="_blank" rel="noopener">Get Directions</a>
+            <a id="infoJustdialBtn" class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;{'' if justdial else 'display:none;'}" href="{justdial or '#'}" target="_blank" rel="noopener">Justdial</a>
+            <a id="infoFbBtn" class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;display:none;" href="#" target="_blank" rel="noopener">Facebook</a>
+            <a id="infoIgBtn" class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;display:none;" href="#" target="_blank" rel="noopener">Instagram</a>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="secSiteFooter">
     <div class="footer-grid">
       <div class="footer-col">
-        <h3>{shop_name}</h3>
+        <h3 id="footerShopName">{shop_name}</h3>
         <p style="margin:0 0 8px;color:#94a3b8;line-height:1.5;">Authorized local electronics, CP Plus CCTV surveillance, Okaya/Exide/Luminous power backup, Wi-Fi networking, home appliances &amp; steel/wooden furniture store serving Belsand and surrounding 20 km.</p>
-        <div><strong>GSTIN:</strong> {gstin or "10CRYPK8054K1Z8"}</div>
+        <div><strong>GSTIN:</strong> <span id="footerGstin">{gstin or "10CRYPK8054K1Z8"}</span></div>
       </div>
       <div class="footer-col">
         <h3>Quick Categories</h3>
@@ -438,17 +440,17 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       <div class="footer-col">
         <h3>Customer Support &amp; Portals</h3>
         <ul>
-          <li>Call / WhatsApp: {wa_display or "+919931084367"}</li>
-          <li>Hours: {hours_display or "8:00 AM - 8:00 PM Daily"}</li>
-          {f'<li><a href="{google_shop_url}" target="_blank" rel="noopener">Google Shop (Maps &amp; Reviews)</a></li>' if google_shop_url else ''}
-          {f'<li><a href="{justdial}" target="_blank" rel="noopener">Justdial Store Listing</a></li>' if justdial else ''}
+          <li id="footerWa">Call / WhatsApp: {wa_display or "+919931084367"}</li>
+          <li id="footerHours">Hours: {hours_display or "8:00 AM - 8:00 PM Daily"}</li>
+          <li id="footerGoogleShopLi" style="{'' if google_shop_url else 'display:none;'}"><a id="footerGoogleShopLink" href="{google_shop_url or '#'}" target="_blank" rel="noopener">Google Shop (Maps &amp; Reviews)</a></li>
+          <li id="footerJustdialLi" style="{'' if justdial else 'display:none;'}"><a id="footerJustdialLink" href="{justdial or '#'}" target="_blank" rel="noopener">Justdial Store Listing</a></li>
           <li><a href="./ops/">Staff &amp; Dealer Ops Portal</a></li>
           <li><a href="./whatsapp/">WhatsApp Catalog Helper</a></li>
         </ul>
       </div>
     </div>
     <div class="copyright-bar">
-      <span>&copy; 2026 {shop_name}. All Rights Reserved.</span>
+      <span id="footerCopyrightText">&copy; 2026 {shop_name}. All Rights Reserved.</span>
       <span>All third-party brand names, logos, and trademarks are the property of their respective manufacturers.</span>
     </div>
   </footer>
@@ -475,8 +477,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       <div id="cartItems" style="margin:10px 0;"></div>
       <div id="upiPayBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0;text-align:center;display:{'block' if upi_id else 'none'};">
         <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;">Step 1: Pay Prepaid via UPI</div>
-        {f'<img src="{upi_qr}" alt="UPI QR Code" style="width:150px;height:150px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;margin:0 auto 6px;display:block;" />' if upi_qr else ''}
-        <div style="font-size:0.84rem;margin-bottom:4px;">UPI ID: <strong>{upi_id}</strong> | <span id="upiPayTotal" style="color:#166534;font-weight:700;">Payable: Cart Total</span></div>
+        <img id="upiQrImg" src="{upi_qr or 'images/upi_qr.png'}" alt="UPI QR Code" style="width:150px;height:150px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;margin:0 auto 6px;display:{'block' if upi_qr else 'none'};" />
+        <div style="font-size:0.84rem;margin-bottom:4px;">UPI ID: <strong id="upiIdDisplay">{upi_id}</strong> | <span id="upiPayTotal" style="color:#166534;font-weight:700;">Payable: Cart Total</span></div>
         <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
           <button type="button" class="btn btn-outline" id="copyUpiBtn" style="padding:5px 10px;font-size:0.78rem;">Copy UPI ID</button>
           <a id="upiDeepLink" class="btn" style="padding:5px 10px;font-size:0.78rem;text-decoration:none;" href="#">Open UPI App to Pay</a>
@@ -645,9 +647,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
 
     const STATIC_ITEMS = {items_json};
     let ITEMS = STATIC_ITEMS.map(x => ({{ ...x }}));
-    const WA_NUMBER = "{wa_digits}";
-    const UPI_ID = "{upi_id}";
-    const SHOP_NAME = "{shop_name}";
+    let WA_NUMBER = "{wa_digits}";
+    let UPI_ID = "{upi_id}";
+    let SHOP_NAME = "{shop_name}";
+    let COVERED_PINS = ["843301", "843316", "843325", "843327", "843328", "843329"];
+    const STOREFRONT_CFG_KEY = "ss_enterprises_storefront_config_v1";
     const BOOTSTRAP_OWNER_EMAIL = "deepaksoni.ds701@gmail.com";
     const cart = {{}};
     let fbDb = null;
@@ -661,32 +665,173 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       lat: null, lng: null, source: "ip-geo"
     }};
 
+    function applyStorefrontConfig(cfg) {{
+      if (!cfg || typeof cfg !== "object") return;
+      const setTxt = (id, v) => {{ const el = document.getElementById(id); if (el && v !== undefined && v !== null && String(v).trim() !== "") el.textContent = String(v); }};
+      const setLink = (id, url, liId) => {{
+        const el = document.getElementById(id);
+        const li = liId ? document.getElementById(liId) : null;
+        if (!el) return;
+        const clean = String(url || "").trim();
+        if (clean && !clean.includes("[FILL")) {{
+          el.href = clean;
+          el.style.display = "";
+          if (li) li.style.display = "";
+        }} else if (url !== undefined) {{
+          el.style.display = "none";
+          if (li) li.style.display = "none";
+        }}
+      }};
+      const shop = String(cfg.business_name || "").trim();
+      if (shop) {{
+        SHOP_NAME = shop;
+        document.title = `${{shop}} — Online Store & Catalog`;
+        setTxt("heroShopName", shop);
+        setTxt("footerShopName", shop);
+        const bh = document.getElementById("brandsHeading");
+        if (bh) bh.textContent = `Brands Available at ${{shop}}`;
+      }}
+      if (cfg.address) setTxt("heroShopAddress", cfg.address);
+      const gst = String(cfg.gstin || "").trim();
+      const hrs = String(cfg.hours || "").trim();
+      const sub = String(cfg.heroSubtext || "").trim();
+      if (hrs || sub || gst) {{
+        const metaParts = [];
+        if (hrs) metaParts.push(`Hours: ${{hrs}}`);
+        if (sub) metaParts.push(sub.startsWith("Service:") ? sub : `Service: ${{sub}}`);
+        if (gst) metaParts.push(`GSTIN: ${{gst}}`);
+        if (metaParts.length) setTxt("heroShopMeta", metaParts.join(" \\u2022 "));
+      }}
+      if (cfg.topBarText) setTxt("topBarMainText", cfg.topBarText);
+      if (gst) {{
+        setTxt("topBarRightText", `100% Genuine Brand Warranty \\u2022 Official GST Billing (${{gst}}) \\u2022 Prepaid UPI Only`);
+        setTxt("footerGstin", gst);
+      }}
+      if (cfg.promoText) setTxt("promoSubtitleText", cfg.promoText);
+      const waRaw = String(cfg.whatsapp || "").trim();
+      const waDigitsClean = waRaw.replace(/\\D/g, "");
+      const waNorm = waDigitsClean.length === 10 ? "91" + waDigitsClean : waDigitsClean;
+      if (waNorm.length >= 10) {{
+        WA_NUMBER = waNorm;
+        const hWa = document.getElementById("heroWaPill");
+        if (hWa) {{ hWa.href = `https://wa.me/${{waNorm}}`; hWa.textContent = `WhatsApp: ${{waRaw}}`; hWa.style.display = ""; }}
+        const iWa = document.getElementById("infoWaBtn");
+        if (iWa) {{ iWa.href = `https://wa.me/${{waNorm}}`; iWa.style.display = ""; }}
+        setTxt("footerWa", `Call / WhatsApp: ${{waRaw}}`);
+      }}
+      if (hrs) setTxt("footerHours", `Hours: ${{hrs}}`);
+      if (cfg.upiId) {{
+        UPI_ID = String(cfg.upiId).trim();
+        setTxt("upiIdDisplay", UPI_ID);
+      }}
+      if (cfg.upiQrUrl) {{
+        const qr = document.getElementById("upiQrImg");
+        if (qr) {{ qr.src = cfg.upiQrUrl; qr.style.display = "block"; }}
+      }}
+      if (cfg.address || cfg.landmark) {{
+        const addrBox = document.getElementById("storeAddressText");
+        if (addrBox) addrBox.innerHTML = `${{escHtml(cfg.address || "{address}")}}<br>Landmark: ${{escHtml(cfg.landmark || "Near Belsand Middle School")}}`;
+      }}
+      if (cfg.coveredPins) {{
+        const pinArr = Array.isArray(cfg.coveredPins)
+          ? cfg.coveredPins.map(x => String(x).trim()).filter(Boolean)
+          : String(cfg.coveredPins).split(/[,\\s]+/).map(x => x.trim()).filter(x => /^\\d{{6}}$/.test(x));
+        if (pinArr.length) COVERED_PINS = pinArr;
+      }}
+      const hoursBox = document.getElementById("storeHoursText");
+      if (hoursBox && (hrs || cfg.coveredPins)) {{
+        hoursBox.innerHTML = `Monday \\u2013 Sunday: ${{escHtml(hrs || "8:00 AM - 8:00 PM (Daily)")}}<br>Covered PINs (20 km): ${{escHtml(COVERED_PINS.join(", "))}}`;
+      }}
+      const payBox = document.getElementById("storePaymentText");
+      if (payBox && (UPI_ID || gst)) {{
+        payBox.innerHTML = `Prepaid Only: UPI (${{escHtml(UPI_ID)}}), QR Scan &amp; Online Transfer<br>Official GSTIN: ${{escHtml(gst || "10CRYPK8054K1Z8")}}`;
+      }}
+      if (cfg.banners && typeof cfg.banners === "object") {{
+        if (cfg.banners.banner1 && document.getElementById("bannerImg1")) document.getElementById("bannerImg1").src = cfg.banners.banner1;
+        if (cfg.banners.banner2 && document.getElementById("bannerImg2")) document.getElementById("bannerImg2").src = cfg.banners.banner2;
+      }}
+      if (cfg.trustCards && typeof cfg.trustCards === "object") {{
+        [1, 2, 3, 4].forEach(n => {{
+          if (cfg.trustCards[`card${{n}}Title`]) setTxt(`trust${{n}}T`, cfg.trustCards[`card${{n}}Title`]);
+          if (cfg.trustCards[`card${{n}}Sub`]) setTxt(`trust${{n}}S`, cfg.trustCards[`card${{n}}Sub`]);
+        }});
+      }}
+      setLink("heroGoogleShopPill", cfg.googleShopUrl);
+      setLink("infoGoogleShopBtn", cfg.googleShopUrl);
+      setLink("footerGoogleShopLink", cfg.googleShopUrl, "footerGoogleShopLi");
+      setLink("infoMapsBtn", cfg.googleMapsUrl);
+      setLink("heroJustdialPill", cfg.justdialUrl);
+      setLink("infoJustdialBtn", cfg.justdialUrl);
+      setLink("footerJustdialLink", cfg.justdialUrl, "footerJustdialLi");
+      setLink("infoFbBtn", cfg.facebookUrl);
+      setLink("infoIgBtn", cfg.instagramUrl);
+      if (cfg.copyrightText) setTxt("footerCopyrightText", cfg.copyrightText);
+      const vis = cfg.sectionVisibility || cfg.sections || cfg.visibility;
+      if (vis && typeof vis === "object") {{
+        const mapIds = {{
+          topBar: "secTopStrip",
+          banners: "secBanners",
+          aiAdvisor: "secAiAdvisor",
+          trustStrip: "secTrustStrip",
+          showroomDesk: "secShowroomDesk",
+          shopPhotos: "secShopPhotos",
+          storeInfo: "secStoreInfo",
+          siteFooter: "secSiteFooter"
+        }};
+        Object.entries(mapIds).forEach(([key, domId]) => {{
+          if (typeof vis[key] === "boolean") {{
+            const sec = document.getElementById(domId);
+            if (sec) sec.style.display = vis[key] ? "" : "none";
+          }}
+        }});
+        if (typeof vis.aiAdvisor === "boolean") {{
+          const fab = document.getElementById("aiFabBtn");
+          if (fab) fab.style.display = vis.aiAdvisor ? "" : "none";
+        }}
+      }}
+    }}
+
+    function loadLocalStorefrontConfig() {{
+      try {{
+        const raw = localStorage.getItem(STOREFRONT_CFG_KEY);
+        if (raw) applyStorefrontConfig(JSON.parse(raw));
+      }} catch (e) {{}}
+    }}
+
     function applyLocalPreviewFallback() {{
       try {{
         const raw = localStorage.getItem("ss_enterprises_ops_app_v2");
         if (!raw) return false;
         const parsed = JSON.parse(raw);
-        if (!parsed || !Array.isArray(parsed.items) || !parsed.items.length) return false;
+        if (!parsed || !Array.isArray(parsed.items)) return false;
+        const delSet = new Set(Array.isArray(parsed.deletedSkus) ? parsed.deletedSkus : []);
         const staticBySku = Object.fromEntries(STATIC_ITEMS.map(x => [x["Master SKU"], x]));
-        ITEMS = parsed.items.map(v => {{
-          const base = staticBySku[v["Master SKU"]] || {{}};
-          return {{
-            ...base,
-            ...v,
-            "Image": (v["Image"] && String(v["Image"]).trim()) ? v["Image"] : (base["Image"] || "")
-          }};
-        }});
+        ITEMS = parsed.items
+          .filter(v => !v.deleted && !delSet.has(v["Master SKU"]))
+          .map(v => {{
+            const base = staticBySku[v["Master SKU"]] || {{}};
+            return {{
+              ...base,
+              ...v,
+              "Customer Description": (v["Customer Description"] && String(v["Customer Description"]).trim()) ? v["Customer Description"] : (base["Customer Description"] || ""),
+              "Image": (v["Image"] && String(v["Image"]).trim()) ? v["Image"] : (base["Image"] || "")
+            }};
+          }});
         return true;
       }} catch (e) {{
         return false;
       }}
     }}
 
+    loadLocalStorefrontConfig();
     if (applyLocalPreviewFallback()) {{
       // Reflected same-browser Ops App edits immediately until Cloud Firestore overrides
     }}
 
     window.addEventListener("storage", (ev) => {{
+      if (ev.key === STOREFRONT_CFG_KEY) {{
+        loadLocalStorefrontConfig();
+      }}
       if (ev.key === "ss_enterprises_ops_app_v2" && applyLocalPreviewFallback()) {{
         refreshFilters();
         renderGrid();
@@ -848,7 +993,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
             "Item Name": v.name || base["Item Name"] || v.sku,
             "Brand": v.brand || base["Brand"] || "",
             "Category": v.category || base["Category"] || "",
-            "Customer Description": base["Customer Description"] || `${{v.brand || ""}} ${{v.category || ""}} — Brand Warranty & Prepaid UPI`.trim(),
+            "Customer Description": (v.description && String(v.description).trim()) ? v.description : (base["Customer Description"] || `${{v.brand || ""}} ${{v.category || ""}} — Brand Warranty & Prepaid UPI`.trim()),
             "MRP": v.mrp ?? base["MRP"] ?? 0,
             "Discount %": v.discountPct ?? base["Discount %"] ?? 0,
             "Selling Price": v.sellingPrice ?? base["Selling Price"] ?? 0,
@@ -856,9 +1001,15 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
             "Image": (v.imageUrl && v.imageUrl.trim()) ? v.imageUrl : (base["Image"] || "")
           }};
         }});
+        snap.docs.forEach(d => {{
+          if (d.data()?.deleted === true) delete bySku[d.data().sku || d.id];
+        }});
         ITEMS = Object.values(bySku).sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
         refreshFilters();
         renderGrid();
+      }}, () => {{}});
+      onSnapshot(doc(db, "settings", "storefront_config"), (snap) => {{
+        if (snap.exists()) applyStorefrontConfig(snap.data());
       }}, () => {{}});
     }} catch (e) {{}}
 
@@ -1791,7 +1942,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       const pin = (document.getElementById("pinInput")?.value || "").replace(/\\D/g, "").slice(0, 6);
       const res = document.getElementById("pinResult");
       if (!res) return;
-      const covered = new Set(["843301", "843316", "843325", "843327", "843328", "843329"]);
+      const covered = new Set(COVERED_PINS);
       if (covered.has(pin)) {{
         res.style.color = "#166534";
         res.textContent = `48h Local Delivery Available (${{pin}})`;

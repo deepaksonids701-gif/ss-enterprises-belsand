@@ -30,6 +30,8 @@ service cloud.firestore {
     //   - dataMode: string (required, enum: 'DEMO' | 'LIVE' | 'ACTUAL')
     //   - imageUrl: string (optional, 0..100000 bytes; path/HTTPS URL or compressed thumbnail)
     //   - updatedAt: timestamp (optional)
+    //   - deleted: bool (optional; soft-delete flag to hide SKU from Ops App & Storefront)
+    //   - description: string (optional, 0..600 chars; customer-facing catalog description)
     //
     // Collection: inventory_private
     // Document ID: {sku} (Product Master SKU)
@@ -62,10 +64,13 @@ service cloud.firestore {
     //   - updatedAt: timestamp (required)
     //
     // Collection: settings
-    // Document ID: {docId} (e.g., 'business_profile')
+    // Document ID: {docId} (e.g., 'business_profile', 'storefront_config')
     // Fields:
     //   - Shop configuration fields (business_name, contact, tax_and_payments, etc.)
-    //   - Secrets/PINs (pins, ops_role_pins, passwords, secrets) are forbidden.
+    //   - Public storefront customization fields in 'storefront_config' (shop name, address,
+    //     landmark, hours, GSTIN, UPI ID, delivery/promo/hero text, banner URLs/data,
+    //     trust cards, section visibility toggles, covered PINs, social/map links, copyright)
+    //   - Secrets/PINs (pins, ops_role_pins, passwords, secrets, private keys) are forbidden.
     //
     // Collection: invoices
     // Document ID: {invoiceId} (1..60 chars, e.g., billNo or auto-generated ID)
@@ -191,6 +196,20 @@ service cloud.firestore {
               data.createdBy == request.auth.token.email);
     }
 
+    function hasNoForbiddenSecretKeys(mapData) {
+      return !mapData.keys().hasAny([
+        'pins', 'ops_role_pins', 'password', 'passwords',
+        'secret', 'secrets', 'apiSecret', 'api_secret',
+        'privateKey', 'private_key'
+      ]);
+    }
+
+    function isValidSettingsMap(mapData, maxKeys) {
+      return mapData is map &&
+             mapData.keys().size() <= maxKeys &&
+             hasNoForbiddenSecretKeys(mapData);
+    }
+
     // ===============================================================
     // Domain Validators (Used in BOTH create and update)
     // ===============================================================
@@ -213,7 +232,7 @@ service cloud.firestore {
                'sku', 'name', 'brand', 'category',
                'mrp', 'discountPct', 'sellingPrice',
                'stockQty', 'bufferQty', 'hsnCode', 'gstPct', 'dataMode',
-               'imageUrl', 'updatedAt'
+               'imageUrl', 'updatedAt', 'deleted', 'description'
              ]) &&
              isValidString(data.sku, 1, 40) &&
              data.sku == skuId &&
@@ -229,7 +248,9 @@ service cloud.firestore {
              data.gstPct is number && data.gstPct >= 0 && data.gstPct <= 100 &&
              data.dataMode in ['DEMO', 'LIVE', 'ACTUAL'] &&
              (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 100000)) &&
-             (!('updatedAt' in data) || data.updatedAt is timestamp);
+             (!('updatedAt' in data) || data.updatedAt is timestamp) &&
+             (!('deleted' in data) || data.deleted is bool) &&
+             (!('description' in data) || isValidString(data.description, 0, 600));
     }
 
     function isValidInventoryPrivate(data, skuId) {
@@ -307,21 +328,77 @@ service cloud.firestore {
       return isValidString(docId, 1, 50) &&
              docId.matches('^[a-z][a-z0-9_]{0,49}$') &&
              data.keys().size() >= 1 &&
-             data.keys().size() <= 30 &&
-             !data.keys().hasAny(['pins', 'ops_role_pins', 'password', 'passwords', 'secret', 'secrets']) &&
+             data.keys().size() <= 40 &&
+             hasNoForbiddenSecretKeys(data) &&
              (!('business_name' in data) || isValidString(data.business_name, 1, 150)) &&
              (!('businessName' in data) || isValidString(data.businessName, 1, 150)) &&
+             (!('shopName' in data) || isValidString(data.shopName, 1, 150)) &&
+             (!('shop_name' in data) || isValidString(data.shop_name, 1, 150)) &&
              (!('gstin' in data) || isValidString(data.gstin, 0, 30)) &&
+             (!('upiId' in data) || isValidString(data.upiId, 0, 100)) &&
+             (!('upi_id' in data) || isValidString(data.upi_id, 0, 100)) &&
              (!('phone' in data) || isValidString(data.phone, 0, 30)) &&
              (!('whatsapp' in data) || isValidString(data.whatsapp, 0, 30)) &&
+             (!('email' in data) || isValidString(data.email, 0, 150)) &&
              (!('address' in data) || isValidString(data.address, 0, 300)) &&
+             (!('landmark' in data) || isValidString(data.landmark, 0, 200)) &&
+             (!('hours' in data) || isValidString(data.hours, 0, 150)) &&
+             (!('businessHours' in data) || isValidString(data.businessHours, 0, 150)) &&
+             (!('business_hours' in data) || isValidString(data.business_hours, 0, 150)) &&
+             (!('topBarText' in data) || isValidString(data.topBarText, 0, 300)) &&
+             (!('top_bar_text' in data) || isValidString(data.top_bar_text, 0, 300)) &&
+             (!('deliveryBarText' in data) || isValidString(data.deliveryBarText, 0, 300)) &&
+             (!('delivery_bar_text' in data) || isValidString(data.delivery_bar_text, 0, 300)) &&
+             (!('heroTitle' in data) || isValidString(data.heroTitle, 0, 200)) &&
+             (!('hero_title' in data) || isValidString(data.hero_title, 0, 200)) &&
+             (!('heroSubtext' in data) || isValidString(data.heroSubtext, 0, 600)) &&
+             (!('hero_subtext' in data) || isValidString(data.hero_subtext, 0, 600)) &&
+             (!('heroSubtitle' in data) || isValidString(data.heroSubtitle, 0, 600)) &&
+             (!('hero_subtitle' in data) || isValidString(data.hero_subtitle, 0, 600)) &&
+             (!('promoText' in data) || isValidString(data.promoText, 0, 600)) &&
+             (!('promo_text' in data) || isValidString(data.promo_text, 0, 600)) &&
+             (!('copyrightText' in data) || isValidString(data.copyrightText, 0, 300)) &&
+             (!('copyright_text' in data) || isValidString(data.copyright_text, 0, 300)) &&
+             (!('copyright' in data) || isValidString(data.copyright, 0, 300)) &&
+             (!('bannerUrl' in data) || isValidString(data.bannerUrl, 0, 300000)) &&
+             (!('banner_url' in data) || isValidString(data.banner_url, 0, 300000)) &&
+             (!('heroBannerUrl' in data) || isValidString(data.heroBannerUrl, 0, 300000)) &&
+             (!('hero_banner_url' in data) || isValidString(data.hero_banner_url, 0, 300000)) &&
+             (!('bannerDataUrl' in data) || isValidString(data.bannerDataUrl, 0, 300000)) &&
+             (!('banner_data_url' in data) || isValidString(data.banner_data_url, 0, 300000)) &&
+             (!('upiQrUrl' in data) || isValidString(data.upiQrUrl, 0, 300000)) &&
+             (!('upi_qr_url' in data) || isValidString(data.upi_qr_url, 0, 300000)) &&
+             (!('googleShopUrl' in data) || isValidString(data.googleShopUrl, 0, 500)) &&
+             (!('google_shop_url' in data) || isValidString(data.google_shop_url, 0, 500)) &&
+             (!('googleMapsUrl' in data) || isValidString(data.googleMapsUrl, 0, 500)) &&
+             (!('google_maps_url' in data) || isValidString(data.google_maps_url, 0, 500)) &&
+             (!('justdialUrl' in data) || isValidString(data.justdialUrl, 0, 500)) &&
+             (!('justdial_url' in data) || isValidString(data.justdial_url, 0, 500)) &&
+             (!('facebookUrl' in data) || isValidString(data.facebookUrl, 0, 500)) &&
+             (!('facebook_url' in data) || isValidString(data.facebook_url, 0, 500)) &&
+             (!('instagramUrl' in data) || isValidString(data.instagramUrl, 0, 500)) &&
+             (!('instagram_url' in data) || isValidString(data.instagram_url, 0, 500)) &&
              (!('brands' in data) || (data.brands is list && data.brands.size() <= 50)) &&
              (!('whatsapp_crm_labels' in data) || (data.whatsapp_crm_labels is list && data.whatsapp_crm_labels.size() <= 30)) &&
-             (!('location' in data) || (data.location is map && data.location.keys().size() <= 20)) &&
-             (!('online_listings' in data) || (data.online_listings is map && data.online_listings.keys().size() <= 20)) &&
-             (!('contact' in data) || (data.contact is map && data.contact.keys().size() <= 20)) &&
-             (!('tax_and_payments' in data) || (data.tax_and_payments is map && data.tax_and_payments.keys().size() <= 20)) &&
-             (!('inventory_rules' in data) || (data.inventory_rules is map && data.inventory_rules.keys().size() <= 20)) &&
+             (!('coveredPins' in data) || ((data.coveredPins is list && data.coveredPins.size() <= 100) || isValidString(data.coveredPins, 0, 500))) &&
+             (!('covered_pins' in data) || ((data.covered_pins is list && data.covered_pins.size() <= 100) || isValidString(data.covered_pins, 0, 500))) &&
+             (!('servicePins' in data) || ((data.servicePins is list && data.servicePins.size() <= 100) || isValidString(data.servicePins, 0, 500))) &&
+             (!('banners' in data) || ((data.banners is list && data.banners.size() <= 20) || isValidSettingsMap(data.banners, 20))) &&
+             (!('trustCards' in data) || ((data.trustCards is list && data.trustCards.size() <= 12) || isValidSettingsMap(data.trustCards, 12))) &&
+             (!('trust_cards' in data) || ((data.trust_cards is list && data.trust_cards.size() <= 12) || isValidSettingsMap(data.trust_cards, 12))) &&
+             (!('sections' in data) || isValidSettingsMap(data.sections, 25)) &&
+             (!('visibility' in data) || isValidSettingsMap(data.visibility, 25)) &&
+             (!('sectionVisibility' in data) || isValidSettingsMap(data.sectionVisibility, 25)) &&
+             (!('section_visibility' in data) || isValidSettingsMap(data.section_visibility, 25)) &&
+             (!('links' in data) || isValidSettingsMap(data.links, 20)) &&
+             (!('socialLinks' in data) || isValidSettingsMap(data.socialLinks, 20)) &&
+             (!('social_links' in data) || isValidSettingsMap(data.social_links, 20)) &&
+             (!('location' in data) || isValidSettingsMap(data.location, 20)) &&
+             (!('online_listings' in data) || isValidSettingsMap(data.online_listings, 20)) &&
+             (!('contact' in data) || isValidSettingsMap(data.contact, 20)) &&
+             (!('tax_and_payments' in data) || isValidSettingsMap(data.tax_and_payments, 20)) &&
+             (!('inventory_rules' in data) || isValidSettingsMap(data.inventory_rules, 20)) &&
+             (!('updatedBy' in data) || isValidString(data.updatedBy, 1, 150)) &&
              (!('updatedAt' in data) || data.updatedAt is timestamp);
     }
 
@@ -470,9 +547,9 @@ service cloud.firestore {
       allow delete: if isOwnerRole();
     }
 
-    // 5. Shop configuration (e.g., settings/business_profile)
+    // 5. Shop configuration (e.g., settings/business_profile, settings/storefront_config)
     match /settings/{docId} {
-      allow read: if isTeamMember();
+      allow read: if docId == 'storefront_config' || isTeamMember();
       allow create, update: if isOwnerRole() && isValidSettings(request.resource.data, docId);
       allow delete: if isOwnerRole();
     }

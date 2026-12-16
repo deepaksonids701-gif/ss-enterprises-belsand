@@ -31,18 +31,80 @@ def load_profile(path: Path) -> dict:
 
 
 def build_app_html(rows: list[dict], profile: dict) -> str:
+    loc = profile.get("location", {})
+    contact = profile.get("contact", {})
+    tax = profile.get("tax_and_payments", {})
+    listings = profile.get("online_listings", {})
+
     shop_name = html.escape(profile.get("business_name", "SS Enterprises Belsand"))
+    shop_name_raw = profile.get("business_name", "SS Enterprises Belsand")
     buffer_max = int(profile.get("inventory_rules", {}).get("reorder_buffer_max", 2))
-    gstin_raw = (profile.get("tax_and_payments", {}).get("gstin") or "").strip()
+    gstin_raw = (tax.get("gstin") or "").strip()
     gstin_label = f" • GSTIN: {html.escape(gstin_raw)}" if gstin_raw and "[FILL" not in gstin_raw else ""
-    wa_raw = (profile.get("contact", {}).get("whatsapp_number") or "").strip()
+    wa_raw = (contact.get("whatsapp_number") or "").strip()
     wa_label = f" • {html.escape(wa_raw)}" if wa_raw and "[FILL" not in wa_raw else ""
-    address_raw = (profile.get("location", {}).get("full_address") or "Belsand, Sitamarhi-843316, Bihar").strip()
+    address_raw = (loc.get("full_address") or "Belsand, Sitamarhi-843316, Bihar").strip()
     address_esc = html.escape(address_raw)
-    upi_raw = (profile.get("tax_and_payments", {}).get("upi_id") or "").strip()
+    upi_raw = (tax.get("upi_id") or "").strip()
     upi_esc = html.escape(upi_raw) if upi_raw and "[FILL" not in upi_raw else ""
     gstin_esc = html.escape(gstin_raw) if gstin_raw and "[FILL" not in gstin_raw else ""
     wa_esc = html.escape(wa_raw) if wa_raw and "[FILL" not in wa_raw else ""
+    hours_raw = (contact.get("business_hours") or "8:00 AM - 8:00 PM (Daily)").strip()
+    email_raw = (contact.get("email") or "dineshpayphone203@gmail.com").strip()
+    areas_raw = ", ".join(loc.get("target_areas", ["Belsand", "Sitamarhi", "Parsauni", "Riga", "Runnisaidpur", "Bajpatti"]))
+    gbp_raw = (listings.get("google_business_profile") or "").strip()
+    maps_raw = (loc.get("google_maps_url") or "").strip()
+    google_shop_raw = gbp_raw if (gbp_raw and "[FILL" not in gbp_raw) else maps_raw
+    jd_raw = (listings.get("justdial_shortlink") or listings.get("justdial") or "").strip()
+    fb_raw = (listings.get("facebook_page") or "").strip()
+    ig_raw = (listings.get("instagram_page") or "").strip()
+
+    default_cfg = {
+        "business_name": shop_name_raw,
+        "address": address_raw,
+        "landmark": "Near Belsand Middle School",
+        "hours": hours_raw,
+        "whatsapp": wa_raw,
+        "phone": wa_raw,
+        "email": email_raw,
+        "gstin": gstin_raw if "[FILL" not in gstin_raw else "",
+        "upiId": upi_raw if "[FILL" not in upi_raw else "",
+        "upiQrUrl": (tax.get("upi_qr_image") or "images/upi_qr.png").strip(),
+        "topBarText": f"Delivering within 20 km of Belsand (PIN {loc.get('pin_code', '843316')}) within 48 hours • Open Daily: {hours_raw}",
+        "heroSubtext": areas_raw,
+        "promoText": "सही CCTV सेट, इन्वर्टर-बैटरी बैकअप, गाँव के लिए SIM Wi-Fi या होम अप्लायंस सेकंडों में चुनें (Hindi / Hinglish / English)",
+        "coveredPins": "843301, 843316, 843325, 843327, 843328, 843329",
+        "googleShopUrl": google_shop_raw,
+        "googleMapsUrl": maps_raw,
+        "justdialUrl": jd_raw,
+        "facebookUrl": "" if "[FILL" in fb_raw else fb_raw,
+        "instagramUrl": "" if "[FILL" in ig_raw else ig_raw,
+        "copyrightText": f"© 2026 {shop_name_raw}. All Rights Reserved.",
+        "banners": {
+            "banner1": "images/banner_ss_enterprises.jpg",
+            "banner2": "images/banner_dinesh_shop.jpg",
+        },
+        "trustCards": {
+            "card1Title": "Official Brand Warranty",
+            "card1Sub": "Genuine CP Plus, Okaya, Exide, Luminous & Samsung",
+            "card2Title": "Official GST Invoice",
+            "card2Sub": f"Verified Tax Billing ({gstin_raw or '10CRYPK8054K1Z8'})",
+            "card3Title": "48h Local Delivery & Setup",
+            "card3Sub": "Belsand PIN 843316 + 20 km service zone",
+            "card4Title": "Secure Prepaid UPI",
+            "card4Sub": f"Direct UPI ({upi_raw or '9931084367@ybl'}) + Live Tracking",
+        },
+        "sectionVisibility": {
+            "topBar": True,
+            "banners": True,
+            "aiAdvisor": True,
+            "trustStrip": True,
+            "showroomDesk": True,
+            "shopPhotos": True,
+            "storeInfo": True,
+            "siteFooter": True,
+        },
+    }
 
     pins = profile.get("ops_role_pins", {})
     default_pins = {
@@ -52,6 +114,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }
     items_json = json.dumps(rows, ensure_ascii=False)
     pins_json = json.dumps(default_pins)
+    default_cfg_json = json.dumps(default_cfg, ensure_ascii=False)
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -147,11 +210,198 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       .invoice-sheet {{ border: 0; margin: 0; padding: 0; }}
     }}
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style id="proAdminTheme">
+    :root {{
+      --bg: #f1f5f9;
+      --content: #ffffff;
+      --card: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #0284c7;
+      --primary-dark: #0369a1;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --sidebar-bg: #0f172a;
+      --sidebar-border: #1e293b;
+    }}
+    * {{ box-sizing: border-box; }}
+    html, body {{ margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif; max-width: 100%; overflow-x: hidden; }}
+    body {{ padding: 0 0 84px; }}
+    .sub {{ color: var(--muted); font-size: 0.82rem; line-height: 1.45; }}
+    .login-card {{
+      max-width: 440px; margin: 36px auto; background: #fff; border: 1px solid var(--border);
+      border-radius: 18px; padding: 26px 24px; box-shadow: 0 18px 40px rgba(15,23,42,0.08);
+    }}
+    .login-card h1 {{ margin: 0 0 6px; font-size: 1.38rem; font-weight: 800; text-align: center; color: #0f172a; }}
+    .login-brand-pill {{
+      display: inline-flex; align-items: center; gap: 6px; background: #e0f2fe; color: #0369a1;
+      padding: 4px 12px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; margin: 0 auto 10px;
+    }}
+    .divider {{ color: var(--muted); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.05em; text-align: center; margin: 16px 0 10px; }}
+    input, select, textarea {{
+      background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 9px 11px; font-size: 0.86rem; font-family: inherit; max-width: 100%;
+    }}
+    input:focus, select:focus, textarea:focus {{ outline: 2px solid rgba(2,132,199,0.22); border-color: var(--primary); }}
+    .btn {{
+      background: var(--primary); color: #fff; border: 0; border-radius: 9px; padding: 8px 13px;
+      font-size: 0.82rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      text-decoration: none; white-space: nowrap; transition: background 0.15s, transform 0.1s;
+    }}
+    .btn:hover {{ background: var(--primary-dark); }}
+    .btn-green {{ background: var(--green); color: #fff; }}
+    .btn-green:hover {{ background: #15803d; }}
+    .btn-red {{ background: var(--red); color: #fff; }}
+    .btn-red:hover {{ background: #b91c1c; }}
+    .btn-outline {{ background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }}
+    .btn-outline:hover {{ background: #f8fafc; border-color: #94a3b8; }}
+    .admin-shell {{ display: flex; min-height: 100vh; width: 100%; max-width: 100%; align-items: stretch; }}
+    .admin-sidebar {{
+      width: 262px; flex: 0 0 262px; background: var(--sidebar-bg); color: #e2e8f0;
+      border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column;
+      padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 50;
+    }}
+    .side-brand {{ padding-bottom: 14px; border-bottom: 1px solid var(--sidebar-border); margin-bottom: 14px; }}
+    .side-brand-title {{ font-size: 1.05rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }}
+    .side-brand-sub {{ font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }}
+    .side-badges {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }}
+    .side-role-pill {{ background: rgba(56,189,248,0.16); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); border-radius: 999px; padding: 3px 9px; font-size: 0.7rem; font-weight: 800; }}
+    .side-sync-pill {{ background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); border-radius: 999px; padding: 3px 9px; font-size: 0.7rem; font-weight: 700; }}
+    .side-group {{ margin-bottom: 14px; }}
+    .side-group-label {{ font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; padding: 0 10px 6px; }}
+    .side-nav {{ display: flex; flex-direction: column; gap: 3px; flex: 1; }}
+    .tab-btn {{
+      width: 100%; text-align: left; background: transparent; color: #cbd5e1; border: 0;
+      border-radius: 10px; padding: 9px 11px; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; display: flex; align-items: center; gap: 9px; transition: background 0.15s, color 0.15s;
+    }}
+    .tab-btn:hover {{ background: rgba(255,255,255,0.08); color: #fff; }}
+    .tab-btn.active {{ background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(2,132,199,0.28); }}
+    .side-footer {{ margin-top: auto; padding-top: 12px; border-top: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 8px; }}
+    .admin-main {{ flex: 1 1 auto; min-width: 0; width: 100%; max-width: 100%; padding: 16px 22px 48px; display: flex; flex-direction: column; gap: 14px; }}
+    .admin-topbar {{
+      background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.03);
+    }}
+    .topbar-left {{ display: flex; align-items: center; gap: 10px; min-width: 0; }}
+    .topbar-left h1 {{ margin: 0; font-size: 1.15rem; font-weight: 800; color: #0f172a; line-height: 1.25; }}
+    .topbar-actions {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }}
+    .mobile-menu-btn {{ display: none; background: #0f172a; color: #fff; border: 0; border-radius: 9px; padding: 8px 11px; font-size: 0.9rem; font-weight: 700; cursor: pointer; }}
+    .mobile-nav-strip {{ display: none; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0 4px; }}
+    .mobile-nav-strip::-webkit-scrollbar {{ display: none; }}
+    .mob-pill {{ flex: 0 0 auto; white-space: nowrap; background: #fff; color: #334155; border: 1px solid #cbd5e1; border-radius: 999px; padding: 7px 13px; font-size: 0.78rem; font-weight: 700; cursor: pointer; }}
+    .mob-pill.active {{ background: #0f172a; color: #fff; border-color: #0f172a; }}
+    .sidebar-backdrop {{ display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 45; }}
+    .sidebar-backdrop.open {{ display: block; }}
+    .quick-search-bar {{ background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; display: flex; gap: 8px; align-items: center; }}
+    .quick-search-bar input {{ flex: 1; min-width: 0; border: 0; background: transparent; padding: 6px 6px; }}
+    .quick-search-bar input:focus {{ outline: none; }}
+    .kpis {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }}
+    .kpi, .kpi-card {{ background: #fff; border: 1px solid var(--border); border-radius: 13px; padding: 12px 14px; box-shadow: 0 1px 4px rgba(15,23,42,0.03); }}
+    .kpi .label, .kpi-label {{ font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }}
+    .kpi .val, .kpi-val {{ font-size: 1.2rem; font-weight: 800; color: #0f172a; margin-top: 4px; }}
+    .panel {{ background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: 0 2px 10px rgba(15,23,42,0.03); min-width: 0; }}
+    .panel-head {{ display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }}
+    .panel-head h2 {{ margin: 0; font-size: 1.08rem; font-weight: 800; color: #0f172a; }}
+    .cms-section-list {{ display: flex; flex-direction: column; gap: 14px; }}
+    .cms-card {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 13px; padding: 15px; }}
+    .cms-card-head {{ display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }}
+    .cms-card-head h3 {{ margin: 0; font-size: 0.94rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }}
+    .cms-step-badge {{ background: #0f172a; color: #fff; width: 22px; height: 22px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-size: 0.74rem; font-weight: 800; }}
+    .cms-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }}
+    .field-grp {{ display: flex; flex-direction: column; gap: 5px; min-width: 0; }}
+    .field-grp.full {{ grid-column: 1 / -1; }}
+    .field-grp label {{ font-size: 0.76rem; font-weight: 700; color: #334155; }}
+    .toggle-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }}
+    .toggle-card {{
+      background: #fff; border: 1px solid var(--border); border-radius: 11px; padding: 11px 13px;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer;
+    }}
+    .toggle-card input[type="checkbox"] {{ width: 19px; height: 19px; accent-color: var(--primary); flex-shrink: 0; cursor: pointer; }}
+    .banner-preview-row {{ display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }}
+    .banner-preview-thumb {{ width: 128px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #fff; }}
+    .cms-sticky-bar {{
+      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; gap: 9px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    }}
+    .form-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 9px; }}
+    .table-wrap {{ width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #0f172a; }}
+    th {{ background: #f8fafc; color: #334155; font-weight: 700; text-align: left; padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }}
+    td {{ padding: 9px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }}
+    .badge {{ display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }}
+    .badge.ok {{ background: #dcfce7; color: #166534; border-color: #86efac; }}
+    .badge.low {{ background: #fee2e2; color: #991b1b; border-color: #fca5a5; }}
+    .status-banner {{ padding: 10px 13px; border-radius: 10px; font-size: 0.84rem; font-weight: 600; margin-bottom: 12px; display: none; }}
+    .status-banner.ok {{ display: block; background: #dcfce7; border: 1px solid #86efac; color: #166534; }}
+    .status-banner.err {{ display: block; background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }}
+    .status-banner.info {{ display: block; background: #e0f2fe; border: 1px solid #7dd3fc; color: #075985; }}
+    .qty-btn {{ background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 6px; padding: 3px 8px; font-weight: 700; cursor: pointer; }}
+    .num-in {{ width: 78px; padding: 5px 7px; font-size: 0.8rem; }}
+    .desc-in {{ width: 190px; min-width: 150px; padding: 5px 7px; font-size: 0.78rem; }}
+    .ops-search-fab {{
+      position: fixed; right: 16px; bottom: 16px; z-index: 35; background: #0f172a; color: #fff;
+      border: 2px solid #38bdf8; border-radius: 999px; padding: 10px 16px; font-weight: 800; font-size: 0.82rem;
+      cursor: pointer; box-shadow: 0 8px 22px rgba(15,23,42,0.28);
+    }}
+    .qs-modal-bg {{ position: fixed; inset: 0; background: rgba(15,23,42,0.72); display: none; align-items: center; justify-content: center; padding: 12px; z-index: 60; }}
+    .qs-modal-bg.open {{ display: flex; }}
+    .qs-modal {{
+      background: #fff; color: #0f172a; border: 1px solid var(--border); border-radius: 16px;
+      max-width: 680px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px;
+    }}
+    .qs-chips {{ display: flex; gap: 6px; flex-wrap: nowrap; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }}
+    .qs-chips::-webkit-scrollbar {{ display: none; }}
+    .qs-chip {{
+      flex: 0 0 auto; white-space: nowrap; height: 36px; display: inline-flex; align-items: center;
+      padding: 0 12px; border-radius: 999px; border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }}
+    .qs-chip.active {{ background: #0f172a; color: #fff; border-color: #0f172a; }}
+    .qs-item {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }}
+    .qs-head {{ display: flex; gap: 10px; align-items: center; }}
+    .qs-head img {{ width: 58px; height: 58px; object-fit: cover; border-radius: 9px; border: 1px solid var(--border); background: #fff; flex-shrink: 0; }}
+    .qs-meta-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; background: #fff; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); font-size: 0.8rem; }}
+    .qs-actions {{ display: flex; gap: 6px; flex-wrap: wrap; }}
+    .qs-alt-box {{ margin-top: 6px; padding-top: 8px; border-top: 1px dashed #cbd5e1; display: flex; flex-direction: column; gap: 5px; }}
+    .qs-alt-pill {{ background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; font-size: 0.78rem; color: #0f172a; }}
+    @media (max-width: 960px) {{
+      .admin-shell {{ flex-direction: column; }}
+      .admin-sidebar {{ position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-105%); transition: transform 0.22s ease; height: 100dvh; z-index: 55; }}
+      .admin-sidebar.open {{ transform: translateX(0); }}
+      .mobile-menu-btn {{ display: inline-flex; align-items: center; }}
+      .mobile-nav-strip {{ display: flex; }}
+      .admin-main {{ padding: 10px 10px 76px; gap: 10px; }}
+      .admin-topbar {{ padding: 10px 12px; }}
+      .topbar-left h1 {{ font-size: 1rem; }}
+      .panel {{ padding: 12px; border-radius: 13px; }}
+      .kpis {{ grid-template-columns: repeat(2, 1fr); gap: 8px; }}
+      .form-grid {{ grid-template-columns: 1fr; }}
+      .cms-grid {{ grid-template-columns: 1fr; }}
+      .toggle-grid {{ grid-template-columns: 1fr; }}
+      .login-card {{ margin: 16px 12px; padding: 20px 16px; }}
+    }}
+    @media print {{
+      .admin-sidebar, .admin-topbar, .mobile-nav-strip, .quick-search-bar, .kpis, .ops-search-fab, .qs-modal-bg,
+      #ordersPanel, #inventoryPanel, #alertsPanel, #visitorsPanel, #teamPanel, #cmsProfilePanel, #cmsVisualsPanel, #cmsSectionsPanel, .no-print {{ display: none !important; }}
+      .admin-main {{ padding: 0 !important; }}
+      #billbookPanel {{ display: block !important; background: #fff; border: 0; padding: 0; box-shadow: none; }}
+      .invoice-sheet {{ border: 0; margin: 0; padding: 0; }}
+    }}
+  </style>
 </head>
 <body>
   <div id="loginView" class="login-card">
+    <div style="text-align:center;">
+      <span class="login-brand-pill">SS Admin &amp; Website CMS</span>
+    </div>
     <h1>{shop_name}</h1>
-    <p class="sub" style="text-align:center;">Cloud Real-Time Sync (Firebase) or Offline Demo PIN</p>
+    <p class="sub" style="text-align:center;">Sign in for Cloud Sync (Live Website + Inventory + Bills) or unlock Offline Demo Mode</p>
 
     <div style="margin-top:16px;display:flex;flex-direction:column;gap:8px;">
       <button id="googleSignInBtn" class="btn" type="button" style="width:100%;">Sign in with Google (Cloud Sync)</button>
@@ -165,109 +415,164 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     <div class="divider">OR OFFLINE / DEMO PIN</div>
 
     <form id="pinLoginForm">
-      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]{{6}}" maxlength="6" placeholder="••••••" required />
+      <input id="pinInput" class="pin-input" type="password" inputmode="numeric" pattern="[0-9]{{6}}" maxlength="6" placeholder="••••••" required style="width:100%;text-align:center;font-size:1.15rem;letter-spacing:0.3em;margin-bottom:8px;" />
       <button class="btn btn-outline" type="submit" style="width:100%;">Unlock Local Demo Mode (6-Digit PIN)</button>
     </form>
     <p id="loginErr" style="color:var(--red);font-size:0.82rem;margin:10px 0 0;min-height:18px;text-align:center;"></p>
   </div>
 
-  <div id="appView" class="wrap" style="display:none;">
-    <header>
-      <div>
-        <h1>{shop_name} — <span id="roleBadge" style="color:var(--primary);"></span></h1>
-        <p class="sub" id="roleSubtitle">Sync Status{wa_label}{gstin_label}</p>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button id="openQuickSearchBtn" class="btn" type="button" style="background:#0f766e;">Search SKU / Item</button>
-        <button id="syncLocalEditsBtn" class="btn btn-green" type="button" style="display:none;">Push Local Photos &amp; Edits to Cloud</button>
-        <button id="seedCloudBtn" class="btn" type="button" style="display:none;">Sync All Items to Cloud</button>
-        <button id="logoutBtn" class="btn btn-outline" type="button">Lock / Sign Out</button>
-      </div>
-    </header>
-
-    <form id="globalSearchForm" class="quick-search-bar">
-      <input id="globalSearchInput" type="search" placeholder="Search SKU (SS-SEC-001), Name, or Price (e.g. 2000, under 5000)..." autocomplete="off" />
-      <button class="btn btn-green" type="submit">Search</button>
-    </form>
-
-    <section class="kpis" id="kpiGrid"></section>
-
-    <div class="tabs" id="tabBar">
-      <button class="tab-btn active" data-tab="orders">Orders &amp; Quick Sale</button>
-      <button class="tab-btn" id="billTabBtn" data-tab="billbook" style="display:none;">Bill Book / GST Invoice</button>
-      <button class="tab-btn" data-tab="inventory">Inventory &amp; Rates</button>
-      <button class="tab-btn" data-tab="alerts">Low-Stock Alerts</button>
-      <button class="tab-btn" id="visitorsTabBtn" data-tab="visitors" style="display:none;">Visitors &amp; Geo Logs</button>
-      <button class="tab-btn" id="teamTabBtn" data-tab="team" style="display:none;">Team &amp; PINs</button>
-    </div>
-
-    <section class="panel" id="ordersPanel">
-      <div class="panel-head">
-        <h2>Log Counter (Offline) / Online Sale</h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <select id="ordChannelFilter">
-            <option value="ALL">Filter: All Sales (Online + Offline)</option>
-            <option value="Online">Online Sales Only</option>
-            <option value="Offline">Offline Counter Sales Only</option>
-          </select>
-          <button class="btn btn-outline" id="exportOrdersBtn">Export Orders CSV</button>
+  <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+  <div id="appView" class="admin-shell" style="display:none;">
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div class="side-brand">
+        <div class="side-brand-title" id="sidebarShopTitle">{shop_name}</div>
+        <div class="side-brand-sub">Admin Console &amp; Store CMS</div>
+        <div class="side-badges">
+          <span id="roleBadge" class="side-role-pill">OWNER VIEW</span>
+          <span id="syncModePill" class="side-sync-pill">LOCAL DEMO</span>
         </div>
       </div>
-      <form id="orderForm" class="form-grid" style="margin-bottom:10px;">
-        <select id="ordSku" required></select>
-        <input id="ordQty" type="number" min="1" value="1" placeholder="Qty" required />
-        <input id="ordCust" type="text" placeholder="Customer Name" required />
-        <input id="ordCustPhone" type="tel" placeholder="Customer Mobile (Optional)" />
-        <input id="ordCustEmail" type="email" placeholder="Customer Email (For Order Tracking)" />
-        <input id="ordArea" type="text" placeholder="Area (Belsand, Sitamarhi...)" required />
-        <select id="ordChannel">
-          <option value="Offline">Sale: Offline (Counter / Shop)</option>
-          <option value="Online">Sale: Online (WhatsApp / Site)</option>
-        </select>
-        <select id="ordPay">
-          <option value="Online / UPI">Pay: Online / UPI</option>
-          <option value="Cash">Pay: Cash</option>
-          <option value="Split (2-Part)">Pay: 2-Part Split (Cash + Online)</option>
-        </select>
-        <input id="ordRefIn" type="text" placeholder="UPI Ref / Note (Optional)" />
-        <select id="ordStatus">
-          <option value="New Order">New Order</option>
-          <option value="Paid / Confirmed">Paid / Confirmed</option>
-          <option value="Site Survey / Installation">Site Survey / Installation</option>
-          <option value="Installation Scheduled">Installation Scheduled</option>
-          <option value="Out for Delivery">Out for Delivery</option>
-          <option value="Delivered / Sold">Delivered / Sold</option>
-          <option value="Pending">Pending</option>
-          <option value="Rejected / Cancelled">Rejected / Cancelled</option>
-        </select>
-        <button class="btn btn-green" type="submit">+ Log Sale / Order</button>
+
+      <nav class="side-nav" id="tabBar">
+        <div class="side-group">
+          <div class="side-group-label">Daily Operations</div>
+          <button class="tab-btn active" type="button" data-tab="orders"><span>📊</span><span>Orders &amp; Quick Sale</span></button>
+          <button class="tab-btn" type="button" id="billTabBtn" data-tab="billbook" style="display:none;"><span>🧾</span><span>Bill Book / GST</span></button>
+          <button class="tab-btn" type="button" data-tab="alerts"><span>⚠️</span><span>Low-Stock Alerts</span></button>
+        </div>
+
+        <div class="side-group" id="cmsNavGroup" style="display:none;">
+          <div class="side-group-label">Website &amp; Profile CMS</div>
+          <button class="tab-btn" type="button" id="cmsProfileTabBtn" data-tab="cms_profile"><span>🏪</span><span>Shop Profile &amp; UPI</span></button>
+          <button class="tab-btn" type="button" id="cmsVisualsTabBtn" data-tab="cms_visuals"><span>🎨</span><span>Banners, Trust &amp; Links</span></button>
+          <button class="tab-btn" type="button" id="cmsSectionsTabBtn" data-tab="cms_sections"><span>🧩</span><span>Website Sections</span></button>
+        </div>
+
+        <div class="side-group">
+          <div class="side-group-label">Catalog Management</div>
+          <button class="tab-btn" type="button" data-tab="inventory"><span>📦</span><span>Catalog, Rates &amp; Delete</span></button>
+        </div>
+
+        <div class="side-group">
+          <div class="side-group-label">Insights &amp; Access</div>
+          <button class="tab-btn" type="button" id="visitorsTabBtn" data-tab="visitors" style="display:none;"><span>📍</span><span>Visitors &amp; Geo</span></button>
+          <button class="tab-btn" type="button" id="teamTabBtn" data-tab="team" style="display:none;"><span>🔐</span><span>Team &amp; Role PINs</span></button>
+        </div>
+      </nav>
+
+      <div class="side-footer">
+        <a class="btn btn-outline" href="../" target="_blank" rel="noopener" style="width:100%;background:#1e293b;color:#f8fafc;border-color:#334155;">Open Live Website ↗</a>
+        <button id="logoutBtn" class="btn btn-red" type="button" style="width:100%;">Lock / Sign Out</button>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button type="button" id="mobileMenuBtn" class="mobile-menu-btn" aria-label="Toggle Menu">☰ Menu</button>
+          <div style="min-width:0;">
+            <h1 id="activeSectionTitle">Orders &amp; Quick Sale</h1>
+            <p class="sub" id="roleSubtitle" style="margin:2px 0 0;">Sync Status{wa_label}{gstin_label}</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button id="openQuickSearchBtn" class="btn" type="button" style="background:#0f766e;">Search SKU / Price</button>
+          <button id="syncLocalEditsBtn" class="btn btn-green" type="button" style="display:none;">Push Local Edits</button>
+          <button id="seedCloudBtn" class="btn btn-outline" type="button" style="display:none;">Sync Catalog</button>
+          <a class="btn btn-outline" href="../" target="_blank" rel="noopener">Storefront ↗</a>
+        </div>
+      </header>
+
+      <div class="mobile-nav-strip" id="mobileNavStrip">
+        <button class="mob-pill active" type="button" data-tab="orders">📊 Orders</button>
+        <button class="mob-pill" type="button" id="mobBillBtn" data-tab="billbook" style="display:none;">🧾 Bills</button>
+        <button class="mob-pill" type="button" id="mobCmsProfileBtn" data-tab="cms_profile" style="display:none;">🏪 Profile</button>
+        <button class="mob-pill" type="button" id="mobCmsVisualsBtn" data-tab="cms_visuals" style="display:none;">🎨 Banners</button>
+        <button class="mob-pill" type="button" id="mobCmsSectionsBtn" data-tab="cms_sections" style="display:none;">🧩 Sections</button>
+        <button class="mob-pill" type="button" data-tab="inventory">📦 Catalog</button>
+        <button class="mob-pill" type="button" data-tab="alerts">⚠️ Alerts</button>
+        <button class="mob-pill" type="button" id="mobVisitorsBtn" data-tab="visitors" style="display:none;">📍 Visitors</button>
+        <button class="mob-pill" type="button" id="mobTeamBtn" data-tab="team" style="display:none;">🔐 Team</button>
+      </div>
+
+      <form id="globalSearchForm" class="quick-search-bar">
+        <input id="globalSearchInput" type="search" placeholder="Instant lookup: SKU (SS-SEC-001), product name, or budget (2000, under 5000)..." autocomplete="off" />
+        <button class="btn btn-green" type="submit">Search</button>
       </form>
-      <div id="ordSplitBox" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--content);gap:8px;flex-wrap:wrap;align-items:center;">
-        <strong style="font-size:0.82rem;color:var(--primary);">2-Part Cash Collection:</strong>
-        <label style="font-size:0.8rem;">Cash Rs. <input id="ordCashIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
-        <label style="font-size:0.8rem;">Online / UPI Rs. <input id="ordOnlineIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
-        <span id="ordSplitHint" style="font-size:0.78rem;color:var(--muted);"></span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Channel</th><th>Item</th><th>Qty</th><th>Customer &amp; Area</th><th>Collection Mode</th><th>Amount</th><th>Status</th></tr></thead>
-          <tbody id="ordersBody"></tbody>
-        </table>
-      </div>
-    </section>
+
+      <section class="kpis" id="kpiGrid"></section>
+
+      <section class="panel" id="ordersPanel">
+        <div class="panel-head">
+          <h2>Orders &amp; Counter / Online Sales</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="ordChannelFilter">
+              <option value="ALL">Filter: All Sales (Online + Offline)</option>
+              <option value="Online">Online Sales Only</option>
+              <option value="Offline">Offline Counter Sales Only</option>
+            </select>
+            <button class="btn btn-outline" id="exportOrdersBtn" type="button">Export Orders CSV</button>
+          </div>
+        </div>
+        <form id="orderForm" class="form-grid" style="margin-bottom:10px;">
+          <select id="ordSku" required></select>
+          <input id="ordQty" type="number" min="1" value="1" placeholder="Qty" required />
+          <input id="ordCust" type="text" placeholder="Customer Name" required />
+          <input id="ordCustPhone" type="tel" placeholder="Customer Mobile (Optional)" />
+          <input id="ordCustEmail" type="email" placeholder="Customer Email (Order Tracking)" />
+          <input id="ordArea" type="text" placeholder="Area (Belsand, Sitamarhi...)" required />
+          <select id="ordChannel">
+            <option value="Offline">Sale: Offline (Counter / Shop)</option>
+            <option value="Online">Sale: Online (WhatsApp / Site)</option>
+          </select>
+          <select id="ordPay">
+            <option value="Online / UPI">Pay: Online / UPI</option>
+            <option value="Cash">Pay: Cash</option>
+            <option value="Split (2-Part)">Pay: 2-Part Split (Cash + Online)</option>
+          </select>
+          <input id="ordRefIn" type="text" placeholder="UPI Ref / Note (Optional)" />
+          <select id="ordStatus">
+            <option value="New Order">New Order</option>
+            <option value="Paid / Confirmed">Paid / Confirmed</option>
+            <option value="Site Survey / Installation">Site Survey / Installation</option>
+            <option value="Installation Scheduled">Installation Scheduled</option>
+            <option value="Out for Delivery">Out for Delivery</option>
+            <option value="Delivered / Sold">Delivered / Sold</option>
+            <option value="Pending">Pending</option>
+            <option value="Rejected / Cancelled">Rejected / Cancelled</option>
+          </select>
+          <button class="btn btn-green" type="submit">+ Log Sale / Order</button>
+        </form>
+        <div id="ordSplitBox" style="display:none;margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--card);gap:8px;flex-wrap:wrap;align-items:center;">
+          <strong style="font-size:0.82rem;color:var(--primary);">2-Part Cash Collection:</strong>
+          <label style="font-size:0.8rem;">Cash Rs. <input id="ordCashIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+          <label style="font-size:0.8rem;">Online / UPI Rs. <input id="ordOnlineIn" type="number" min="0" step="1" value="0" style="width:110px;margin-left:4px;" /></label>
+          <span id="ordSplitHint" style="font-size:0.78rem;color:var(--muted);"></span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Date</th><th>Channel</th><th>Item</th><th>Qty</th><th>Customer &amp; Area</th><th>Collection Mode</th><th>Amount</th><th>Status</th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table>
+        </div>
+      </section>
 
     <section class="panel" id="inventoryPanel" style="display:none;">
       <div class="panel-head">
-        <h2>Product Catalog &amp; Stock <span id="invRoleTag" class="badge" style="margin-left:6px;"></span></h2>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="invSearch" type="search" placeholder="Search SKU, item, brand..." />
-          <a class="btn btn-outline" href="../index.html" target="_blank" rel="noopener" style="text-decoration:none;">Open Storefront</a>
+        <div>
+          <h2>Product Catalog, Rates &amp; Stock <span id="invRoleTag" class="badge" style="margin-left:6px;"></span></h2>
+          <p class="sub" style="margin:2px 0 0;">Search, add items, edit descriptions/prices/photos, import CSV, or delete discontinued SKUs</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="invSearch" type="search" placeholder="Search SKU, item, brand..." style="min-width:190px;" />
+          <select id="invCatFilter"><option value="">All Categories</option></select>
+          <a class="btn btn-outline" href="../index.html" target="_blank" rel="noopener">Open Storefront ↗</a>
           <label class="btn btn-green" id="importInvLabel" style="display:none;cursor:pointer;">Import Inventory CSV<input id="importInvInput" type="file" accept=".csv,text/csv" style="display:none;" /></label>
-          <button class="btn btn-outline" id="exportInvBtn">Export Inventory CSV</button>
+          <button class="btn btn-outline" id="exportInvBtn" type="button">Export Inventory CSV</button>
         </div>
       </div>
       <div id="invBanner" class="status-banner"></div>
-      <form id="addProductForm" class="form-grid" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--content);">
+      <form id="addProductForm" class="form-grid" style="display:none;margin-bottom:14px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);">
         <input id="newSku" type="text" placeholder="SKU (e.g. SS-NEW-001)" required />
         <input id="newName" type="text" placeholder="Product Name" required />
         <input id="newBrand" type="text" placeholder="Brand (e.g. CP Plus)" required />
@@ -279,6 +584,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           <option value="Furniture &amp; Steel Almirah">Furniture &amp; Steel Almirah</option>
           <option value="Electronics &amp; Accessories">Electronics &amp; Accessories</option>
         </select>
+        <input id="newDesc" type="text" maxlength="600" placeholder="Customer Description (Optional)" />
         <input id="newCost" type="number" min="0" placeholder="Cost Price (Optional)" />
         <input id="newMrp" type="number" min="0" placeholder="MRP (Blank = Ask Rate)" />
         <input id="newDisc" type="number" min="0" max="100" value="0" placeholder="Disc % (Optional)" />
@@ -419,10 +725,154 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         <div><label class="sub" style="display:block;margin-bottom:4px;">Staff PIN</label><input id="pinStaff" type="text" pattern="[0-9]{{6}}" maxlength="6" required /></div>
         <div style="display:flex;align-items:end;"><button class="btn btn-outline" type="submit">Save Local PINs</button></div>
       </form>
-      <p id="pinSaveMsg" class="sub" style="margin-top:8px;color:#4ade80;"></p>
+      <p id="pinSaveMsg" class="sub" style="margin-top:8px;color:#16a34a;font-weight:700;"></p>
+    </section>
+
+    <section class="panel" id="cmsProfilePanel" style="display:none;">
+      <div class="panel-head">
+        <div>
+          <h2>Shop Profile, Contact &amp; Billing Customizer</h2>
+          <p class="sub" style="margin:2px 0 0;">Edit your live Storefront header, shop address, WhatsApp number, GSTIN, UPI ID &amp; copyright — Owner Only</p>
+        </div>
+        <a class="btn btn-outline" href="../" target="_blank" rel="noopener">Preview Storefront ↗</a>
+      </div>
+      <div id="cmsStatusBannerProfile" class="status-banner"></div>
+      <div class="cms-section-list">
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">1</span> Store Identity &amp; Hero Section</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp"><label for="cfgBusinessName">Business / Store Name</label><input id="cfgBusinessName" type="text" maxlength="150" placeholder="SS Enterprises Belsand" /></div>
+            <div class="field-grp"><label for="cfgHours">Opening Hours</label><input id="cfgHours" type="text" maxlength="150" placeholder="8:00 AM - 8:00 PM (Daily)" /></div>
+            <div class="field-grp full"><label for="cfgHeroSubtext">Service Areas / Hero Subline</label><input id="cfgHeroSubtext" type="text" maxlength="500" placeholder="Belsand, Sitamarhi, Parsauni, Riga, Runnisaidpur, Bajpatti" /></div>
+            <div class="field-grp full"><label for="cfgAddress">Full Shop Address</label><input id="cfgAddress" type="text" maxlength="300" /></div>
+            <div class="field-grp"><label for="cfgLandmark">Shop Landmark</label><input id="cfgLandmark" type="text" maxlength="200" /></div>
+            <div class="field-grp"><label for="cfgEmail">Support Email</label><input id="cfgEmail" type="email" maxlength="150" /></div>
+          </div>
+        </div>
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">2</span> Contact, Prepaid UPI &amp; GSTIN</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp"><label for="cfgWhatsapp">WhatsApp &amp; Call Number</label><input id="cfgWhatsapp" type="text" maxlength="30" placeholder="+919931084367" /></div>
+            <div class="field-grp"><label for="cfgGstin">Official GSTIN</label><input id="cfgGstin" type="text" maxlength="30" placeholder="10CRYPK8054K1Z8" /></div>
+            <div class="field-grp"><label for="cfgUpiId">Prepaid UPI ID</label><input id="cfgUpiId" type="text" maxlength="100" placeholder="9931084367@ybl" /></div>
+            <div class="field-grp">
+              <label for="cfgUpiQrUrl">UPI QR Image URL or Upload New QR</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input id="cfgUpiQrUrl" type="text" style="flex:1;min-width:140px;" placeholder="images/upi_qr.png" />
+                <label class="btn btn-outline" style="cursor:pointer;">Upload QR<input id="cfgUpiQrFile" type="file" accept="image/*" style="display:none;" /></label>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">3</span> Footer Legal &amp; Copyright Line</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp full"><label for="cfgCopyrightText">Website Copyright Text</label><input id="cfgCopyrightText" type="text" maxlength="300" /></div>
+          </div>
+        </div>
+      </div>
+      <div class="cms-sticky-bar">
+        <button type="button" class="btn btn-outline" onclick="resetStorefrontConfig()">Reset to Shop Defaults</button>
+        <button type="button" class="btn btn-green" onclick="saveStorefrontConfig('cmsStatusBannerProfile')">Save &amp; Publish Profile Live</button>
+      </div>
+    </section>
+
+    <section class="panel" id="cmsVisualsPanel" style="display:none;">
+      <div class="panel-head">
+        <div>
+          <h2>Banners, Delivery Zone, Trust Cards &amp; Links</h2>
+          <p class="sub" style="margin:2px 0 0;">Customize top bar announcements, dual promo banners, trust pillars, 20 km PIN codes &amp; Google Shop links</p>
+        </div>
+        <a class="btn btn-outline" href="../" target="_blank" rel="noopener">Preview Storefront ↗</a>
+      </div>
+      <div id="cmsStatusBannerVisuals" class="status-banner"></div>
+      <div class="cms-section-list">
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">1</span> Top Bar, AI Advisor Promo &amp; 20 km Delivery PINs</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp full"><label for="cfgTopBarText">Top Announcement Bar Text</label><input id="cfgTopBarText" type="text" maxlength="300" /></div>
+            <div class="field-grp full"><label for="cfgPromoText">AI Tech Advisor Subtitle / Promo</label><input id="cfgPromoText" type="text" maxlength="600" /></div>
+            <div class="field-grp full"><label for="cfgCoveredPins">Covered 6-Digit Delivery PINs (Comma-Separated)</label><input id="cfgCoveredPins" type="text" maxlength="500" placeholder="843301, 843316, 843325, 843327, 843328, 843329" /></div>
+          </div>
+        </div>
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">2</span> Dual Storefront Promo Banners</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp">
+              <label for="cfgBanner1Url">Banner 1 Image URL or Upload</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input id="cfgBanner1Url" type="text" style="flex:1;min-width:140px;" />
+                <label class="btn btn-outline" style="cursor:pointer;">Upload<input id="cfgBanner1File" type="file" accept="image/*" style="display:none;" /></label>
+              </div>
+              <div class="banner-preview-row"><img id="pvBanner1Img" class="banner-preview-thumb" src="../images/banner_ss_enterprises.jpg" alt="Banner 1 preview" /></div>
+            </div>
+            <div class="field-grp">
+              <label for="cfgBanner2Url">Banner 2 Image URL or Upload</label>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <input id="cfgBanner2Url" type="text" style="flex:1;min-width:140px;" />
+                <label class="btn btn-outline" style="cursor:pointer;">Upload<input id="cfgBanner2File" type="file" accept="image/*" style="display:none;" /></label>
+              </div>
+              <div class="banner-preview-row"><img id="pvBanner2Img" class="banner-preview-thumb" src="../images/banner_dinesh_shop.jpg" alt="Banner 2 preview" /></div>
+            </div>
+          </div>
+        </div>
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">3</span> 4 Trust Strip Cards</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp"><label for="cfgTrust1T">Trust Card 1 Title</label><input id="cfgTrust1T" type="text" maxlength="80" /></div>
+            <div class="field-grp"><label for="cfgTrust1S">Trust Card 1 Subtitle</label><input id="cfgTrust1S" type="text" maxlength="160" /></div>
+            <div class="field-grp"><label for="cfgTrust2T">Trust Card 2 Title</label><input id="cfgTrust2T" type="text" maxlength="80" /></div>
+            <div class="field-grp"><label for="cfgTrust2S">Trust Card 2 Subtitle</label><input id="cfgTrust2S" type="text" maxlength="160" /></div>
+            <div class="field-grp"><label for="cfgTrust3T">Trust Card 3 Title</label><input id="cfgTrust3T" type="text" maxlength="80" /></div>
+            <div class="field-grp"><label for="cfgTrust3S">Trust Card 3 Subtitle</label><input id="cfgTrust3S" type="text" maxlength="160" /></div>
+            <div class="field-grp"><label for="cfgTrust4T">Trust Card 4 Title</label><input id="cfgTrust4T" type="text" maxlength="80" /></div>
+            <div class="field-grp"><label for="cfgTrust4S">Trust Card 4 Subtitle</label><input id="cfgTrust4S" type="text" maxlength="160" /></div>
+          </div>
+        </div>
+        <div class="cms-card">
+          <div class="cms-card-head"><h3><span class="cms-step-badge">4</span> Google Shop, Maps &amp; Social Links</h3></div>
+          <div class="cms-grid">
+            <div class="field-grp"><label for="cfgGoogleShopUrl">Google Shop / Business Profile URL</label><input id="cfgGoogleShopUrl" type="url" maxlength="500" /></div>
+            <div class="field-grp"><label for="cfgMapsUrl">Google Maps Directions URL</label><input id="cfgMapsUrl" type="url" maxlength="500" /></div>
+            <div class="field-grp"><label for="cfgJustdialUrl">Justdial Store URL</label><input id="cfgJustdialUrl" type="url" maxlength="500" /></div>
+            <div class="field-grp"><label for="cfgFacebookUrl">Facebook Page URL</label><input id="cfgFacebookUrl" type="url" maxlength="500" placeholder="https://facebook.com/..." /></div>
+            <div class="field-grp"><label for="cfgInstagramUrl">Instagram Profile URL</label><input id="cfgInstagramUrl" type="url" maxlength="500" placeholder="https://instagram.com/..." /></div>
+          </div>
+        </div>
+      </div>
+      <div class="cms-sticky-bar">
+        <button type="button" class="btn btn-outline" onclick="resetStorefrontConfig()">Reset Defaults</button>
+        <button type="button" class="btn btn-green" onclick="saveStorefrontConfig('cmsStatusBannerVisuals')">Save &amp; Publish Banners &amp; Links</button>
+      </div>
+    </section>
+
+    <section class="panel" id="cmsSectionsPanel" style="display:none;">
+      <div class="panel-head">
+        <div>
+          <h2>Website Sections Layout (Show / Hide Live)</h2>
+          <p class="sub" style="margin:2px 0 0;">Turn individual Storefront blocks On or Off anytime — changes reflect live without coding</p>
+        </div>
+        <a class="btn btn-outline" href="../" target="_blank" rel="noopener">Preview Storefront ↗</a>
+      </div>
+      <div id="cmsStatusBannerSections" class="status-banner"></div>
+      <div class="toggle-grid">
+        <label class="toggle-card"><div><strong>Top Announcement Strip</strong><div class="sub">20 km Belsand &amp; Prepaid badge</div></div><input id="visTopBar" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>Dual Promo Banners</strong><div class="sub">SS Enterprises &amp; DishTV counter</div></div><input id="visBanners" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>SS Smart Tech AI Advisor</strong><div class="sub">Hinglish AI recommender &amp; FAB</div></div><input id="visAiAdvisor" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>4-Pillar Trust Strip</strong><div class="sub">Warranty, GST, 48h, Secure UPI</div></div><input id="visTrustStrip" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>Showroom Advisory Desk</strong><div class="sub">3 AI specialist showcase cards</div></div><input id="visShowroomDesk" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>Inside Shop (8 Real Photos)</strong><div class="sub">Real interior shop gallery</div></div><input id="visShopPhotos" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>Brands &amp; Store Info Grid</strong><div class="sub">Address, Hours, UPI &amp; Maps links</div></div><input id="visStoreInfo" type="checkbox" checked /></label>
+        <label class="toggle-card"><div><strong>Website Footer &amp; Legal</strong><div class="sub">Categories, policies &amp; copyright</div></div><input id="visSiteFooter" type="checkbox" checked /></label>
+      </div>
+      <div class="cms-sticky-bar">
+        <button type="button" class="btn btn-outline" onclick="resetStorefrontConfig()">Reset All On</button>
+        <button type="button" class="btn btn-green" onclick="saveStorefrontConfig('cmsStatusBannerSections')">Publish Section Layout Live</button>
+      </div>
     </section>
 
     <button type="button" id="opsSearchFab" class="ops-search-fab" aria-label="Search Product by SKU or Name">🔍 Search SKU</button>
+    </main>
   </div>
 
   <div class="qs-modal-bg" id="quickSearchModal">
@@ -485,9 +935,11 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }};
 
     const STORAGE_KEY = "ss_enterprises_ops_app_v2";
+    const STOREFRONT_CFG_KEY = "ss_enterprises_storefront_config_v1";
     const BUFFER_MAX = {buffer_max};
     const DEFAULT_ITEMS = {items_json};
     const DEFAULT_PINS = {pins_json};
+    const DEFAULT_STOREFRONT_CFG = {default_cfg_json};
     const BOOTSTRAP_OWNER_EMAIL = "deepaksoni.ds701@gmail.com";
 
     const fbApp = initializeApp(FIREBASE_CONFIG);
@@ -503,7 +955,25 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     let cloudVisitors = [];
     let cloudPrivateCosts = {{}};
     let draftBillLines = [];
+    let storefrontConfig = loadLocalStorefrontConfig();
     let state = loadLocalState();
+
+    function loadLocalStorefrontConfig() {{
+      try {{
+        const raw = localStorage.getItem(STOREFRONT_CFG_KEY);
+        if (raw) {{
+          const parsed = JSON.parse(raw);
+          return {{
+            ...DEFAULT_STOREFRONT_CFG,
+            ...parsed,
+            banners: {{ ...DEFAULT_STOREFRONT_CFG.banners, ...(parsed.banners || {{}}) }},
+            trustCards: {{ ...DEFAULT_STOREFRONT_CFG.trustCards, ...(parsed.trustCards || {{}}) }},
+            sectionVisibility: {{ ...DEFAULT_STOREFRONT_CFG.sectionVisibility, ...(parsed.sectionVisibility || {{}}) }}
+          }};
+        }}
+      }} catch (e) {{}}
+      return JSON.parse(JSON.stringify(DEFAULT_STOREFRONT_CFG));
+    }}
 
     function loadLocalState() {{
       try {{
@@ -511,8 +981,11 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         if (raw) {{
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.items)) {{
+            const delList = Array.isArray(parsed.deletedSkus) ? parsed.deletedSkus : [];
+            const delSet = new Set(delList);
             return {{
-              items: parsed.items,
+              items: parsed.items.filter(x => !x.deleted && !delSet.has(x["Master SKU"])),
+              deletedSkus: delList,
               orders: Array.isArray(parsed.orders) ? parsed.orders : [],
               bills: Array.isArray(parsed.bills) ? parsed.bills : [],
               pins: parsed.pins || {{ ...DEFAULT_PINS }}
@@ -522,6 +995,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       }} catch (e) {{}}
       return {{
         items: DEFAULT_ITEMS.map(x => ({{ ...x }})),
+        deletedSkus: [],
         orders: [],
         bills: [],
         pins: {{ ...DEFAULT_PINS }}
@@ -678,13 +1152,15 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           await seedCloudInventoryIfNeeded(false);
           return;
         }}
-        state.items = snap.docs.map(d => {{
-          const v = d.data();
-          return {{
+        state.items = snap.docs
+          .map(d => d.data())
+          .filter(v => v && v.deleted !== true)
+          .map(v => ({{
             "Master SKU": v.sku,
             "Item Name": v.name,
             "Brand": v.brand,
             "Category": v.category,
+            "Customer Description": v.description || "",
             "MRP": v.mrp,
             "Discount %": v.discountPct,
             "Selling Price": v.sellingPrice,
@@ -695,10 +1171,25 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
             "Data Mode": v.dataMode,
             "Image": v.imageUrl || "",
             "Cost Price": cloudPrivateCosts[v.sku] ?? 0
-          }};
-        }}).sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
+          }}))
+          .sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
         render();
       }}));
+
+      unsubs.push(onSnapshot(doc(db, "settings", "storefront_config"), (snap) => {{
+        if (snap.exists()) {{
+          const data = snap.data();
+          storefrontConfig = {{
+            ...DEFAULT_STOREFRONT_CFG,
+            ...data,
+            banners: {{ ...DEFAULT_STOREFRONT_CFG.banners, ...(data.banners || {{}}) }},
+            trustCards: {{ ...DEFAULT_STOREFRONT_CFG.trustCards, ...(data.trustCards || {{}}) }},
+            sectionVisibility: {{ ...DEFAULT_STOREFRONT_CFG.sectionVisibility, ...(data.sectionVisibility || {{}}) }}
+          }};
+          try {{ localStorage.setItem(STOREFRONT_CFG_KEY, JSON.stringify(storefrontConfig)); }} catch (e) {{}}
+          if (activeRole === "owner") populateStorefrontCmsForms();
+        }}
+      }}, () => {{}}));
 
       unsubs.push(onSnapshot(collection(db, "orders"), (snap) => {{
         state.orders = snap.docs.map(d => ({{ id: d.id, ...d.data() }}))
@@ -793,6 +1284,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           gstPct: Number(row["GST %"] || 18),
           dataMode: row["Data Mode"] === "LIVE" || row["Data Mode"] === "ACTUAL" ? row["Data Mode"] : "LIVE",
           imageUrl: String(row["Image"] || ""),
+          description: String(row["Customer Description"] || ""),
+          deleted: false,
           updatedAt: serverTimestamp()
         }}, {{ merge: true }});
         if (row["Cost Price"] !== undefined) {{
@@ -900,57 +1393,76 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
 
     function renderInventory() {{
       const q = (document.getElementById("invSearch").value || "").trim().toLowerCase();
+      const catSel = document.getElementById("invCatFilter");
+      const activeCat = catSel ? catSel.value : "";
+      if (catSel) {{
+        const cats = [...new Set(state.items.map(i => i.Category).filter(Boolean))].sort();
+        catSel.innerHTML = `<option value="">All Categories (${{state.items.length}})</option>` +
+          cats.map(c => `<option value="${{escQs(c)}}">${{escQs(c)}}</option>`).join("");
+        catSel.value = activeCat;
+      }}
       const canEditStock = activeRole === "owner" || activeRole === "manager";
       const isOwner = activeRole === "owner";
 
       document.getElementById("invHead").innerHTML = `<tr>
-        <th>Photo</th><th>SKU</th><th>Product</th><th>Brand</th><th>Stock</th>
+        <th>Photo</th><th>SKU</th><th>Product &amp; Category</th>${{isOwner ? "<th>Customer Description</th>" : ""}}<th>Brand</th><th>Stock</th>
         ${{isOwner ? "<th>Cost</th>" : ""}}
-        <th>MRP</th><th>Disc %</th><th>Selling</th><th>Status</th>
+        <th>MRP</th><th>Disc %</th><th>Selling</th><th>Status</th>${{isOwner ? "<th>Delete</th>" : ""}}
       </tr>`;
 
-      const filtered = state.items.filter(i =>
-        !q || (i["Master SKU"] + " " + i["Item Name"] + " " + i.Brand + " " + i.Category).toLowerCase().includes(q)
-      );
+      const filtered = state.items.filter(i => {{
+        if (activeCat && i.Category !== activeCat) return false;
+        if (q && !(i["Master SKU"] + " " + i["Item Name"] + " " + i.Brand + " " + i.Category + " " + (i["Customer Description"] || "")).toLowerCase().includes(q)) return false;
+        return true;
+      }});
 
       document.getElementById("invBody").innerHTML = filtered.map(i => {{
         const qty = Number(i["Stock Qty"] || 0);
         const isLow = qty <= BUFFER_MAX;
         const sku = i["Master SKU"];
+        const skuSafe = escQs(sku);
         const rawImg = i["Image"] || "";
         const imgSrc = rawImg.startsWith("data:") || rawImg.startsWith("http") || rawImg.startsWith("../")
           ? rawImg
           : (rawImg ? "../" + rawImg : "");
         const photoCell = `<td>
-          ${{imgSrc ? `<img src="${{imgSrc}}" alt="${{sku}}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px;border:1px solid var(--border);" />` : ""}}
-          ${{isOwner ? `<label class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;display:inline-block;cursor:pointer;">Change<input type="file" accept="image/*" style="display:none;" onchange="uploadProductPhoto('${{sku}}', this)" /></label>` : ""}}
+          ${{imgSrc ? `<img src="${{escQs(imgSrc)}}" alt="${{skuSafe}}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px;border:1px solid var(--border);" />` : ""}}
+          ${{isOwner ? `<label class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;display:inline-block;cursor:pointer;">Photo<input type="file" accept="image/*" style="display:none;" onchange="uploadProductPhoto('${{skuSafe}}', this)" /></label>` : ""}}
         </td>`;
+        const descCell = isOwner
+          ? `<td><input class="desc-in" type="text" maxlength="600" value="${{escQs(i["Customer Description"] || "")}}" placeholder="Customer description..." onchange="editDesc('${{skuSafe}}',this.value)" /></td>`
+          : "";
         const stockCell = canEditStock
-          ? `<button class="qty-btn" onclick="adjStock('${{sku}}', -1)">-</button> <strong style="margin:0 4px;">${{qty}}</strong> <button class="qty-btn" onclick="adjStock('${{sku}}', 1)">+</button>`
+          ? `<div style="display:inline-flex;align-items:center;gap:4px;"><button class="qty-btn" onclick="adjStock('${{skuSafe}}', -1)">-</button><strong>${{qty}}</strong><button class="qty-btn" onclick="adjStock('${{skuSafe}}', 1)">+</button></div>`
           : `<strong>${{qty}}</strong>`;
         const costCell = isOwner
-          ? `<td><input class="num-in" type="number" value="${{i["Cost Price"] || 0}}" onchange="editCost('${{sku}}',this.value)" /></td>`
+          ? `<td><input class="num-in" type="number" value="${{i["Cost Price"] || 0}}" onchange="editCost('${{skuSafe}}',this.value)" /></td>`
           : "";
         const mrpCell = isOwner
-          ? `<input class="num-in" type="number" value="${{i["MRP"] || 0}}" onchange="editPrice('${{sku}}','MRP',this.value)" />`
+          ? `<input class="num-in" type="number" value="${{i["MRP"] || 0}}" onchange="editPrice('${{skuSafe}}','MRP',this.value)" />`
           : `Rs. ${{i["MRP"] || 0}}`;
         const discCell = isOwner
-          ? `<input class="num-in" type="number" value="${{i["Discount %"] || 0}}" onchange="editPrice('${{sku}}','Discount %',this.value)" />`
+          ? `<input class="num-in" type="number" value="${{i["Discount %"] || 0}}" onchange="editPrice('${{skuSafe}}','Discount %',this.value)" />`
           : `${{i["Discount %"] || 0}}%`;
+        const delCell = isOwner
+          ? `<td><button type="button" class="btn btn-red" style="padding:4px 9px;font-size:0.74rem;" onclick="deleteProduct('${{skuSafe}}')">Delete</button></td>`
+          : "";
 
         return `<tr>
           ${{photoCell}}
-          <td>${{sku}}</td>
-          <td><strong>${{i["Item Name"]}}</strong><br><small style="color:var(--muted);">${{i.Category}}</small></td>
-          <td>${{i.Brand}}</td>
+          <td><code>${{skuSafe}}</code></td>
+          <td><strong>${{escQs(i["Item Name"])}}</strong><br><small style="color:var(--muted);">${{escQs(i.Category)}}</small></td>
+          ${{descCell}}
+          <td>${{escQs(i.Brand)}}</td>
           <td>${{stockCell}}</td>
           ${{costCell}}
           <td>${{mrpCell}}</td>
           <td>${{discCell}}</td>
           <td><strong>${{Number(i["Selling Price"] || 0) > 0 ? "Rs. " + i["Selling Price"] : "Blank (Ask Rate)"}}</strong></td>
           <td><span class="badge ${{isLow ? "low" : "ok"}}">${{isLow ? "Low Stock" : "OK"}}</span></td>
+          ${{delCell}}
         </tr>`;
-      }}).join("");
+      }}).join("") || `<tr><td colspan="12" style="color:var(--muted);text-align:center;padding:18px;">No products match your search/filter.</td></tr>`;
     }}
 
     function renderAlerts() {{
@@ -1045,19 +1557,23 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
             throw new Error("Photo too large after compression. Try another photo.");
           }}
         }}
+        const descVal = (document.getElementById("newDesc")?.value || "").trim() || `${{brand}} ${{category}} — Authorized Dealer Warranty`;
+        state.deletedSkus = (state.deletedSkus || []).filter(s => s !== sku);
         if (mode === "cloud") {{
           await setDoc(doc(db, "inventory", sku), {{
-            sku, name, brand, category, mrp, discountPct: disc, sellingPrice: selling,
+            sku, name, brand, category, description: descVal, mrp, discountPct: disc, sellingPrice: selling,
             stockQty: qty, bufferQty: BUFFER_MAX, hsnCode: "0000", gstPct: 18, dataMode: "LIVE",
-            imageUrl: imgUrl, updatedAt: serverTimestamp()
+            imageUrl: imgUrl, deleted: false, updatedAt: serverTimestamp()
           }});
           await setDoc(doc(db, "inventory_private", sku), {{ sku, costPrice: cost, updatedAt: serverTimestamp() }});
         }} else {{
+          state.items = state.items.filter(x => x["Master SKU"] !== sku);
           state.items.unshift({{
             "Master SKU": sku, "Item Name": name, "Brand": brand, "Category": category,
+            "Customer Description": descVal,
             "Cost Price": String(cost), "MRP": String(mrp), "Discount %": String(disc),
             "Selling Price": String(selling), "Stock Qty": String(qty), "Buffer Qty": String(BUFFER_MAX),
-            "HSN Code": "0000", "GST %": "18", "Data Mode": "LIVE", "Image": imgUrl
+            "HSN Code": "0000", "GST %": "18", "Data Mode": "LIVE", "Image": imgUrl, deleted: false
           }});
           saveLocalState();
         }}
@@ -1257,18 +1773,56 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       a.click();
     }}
 
-    document.querySelectorAll(".tab-btn").forEach(btn => {{
-      btn.addEventListener("click", () => {{ activeTab = btn.dataset.tab; renderTabs(); }});
+    const TAB_TITLES = {{
+      orders: "Orders & Quick Sale",
+      billbook: "Bill Book & GST Tax Invoice",
+      inventory: "Product Catalog, Rates & Stock",
+      alerts: "Low-Stock Reorder Alerts",
+      visitors: "Storefront Visitors & Geo Logs",
+      team: "Team Accounts & Role PINs",
+      cms_profile: "Shop Profile, Address, UPI & GSTIN",
+      cms_visuals: "Banners, Trust Strip & Social Links",
+      cms_sections: "Website Sections Layout (On / Off)"
+    }};
+
+    function setMobileDrawer(open) {{
+      const sb = document.getElementById("adminSidebar");
+      const bd = document.getElementById("sidebarBackdrop");
+      if (sb) sb.classList.toggle("open", !!open);
+      if (bd) bd.classList.toggle("open", !!open);
+    }}
+
+    document.getElementById("mobileMenuBtn")?.addEventListener("click", () => {{
+      const sb = document.getElementById("adminSidebar");
+      setMobileDrawer(!(sb && sb.classList.contains("open")));
+    }});
+    document.getElementById("sidebarBackdrop")?.addEventListener("click", () => setMobileDrawer(false));
+
+    document.querySelectorAll("[data-tab]").forEach(btn => {{
+      btn.addEventListener("click", () => {{
+        activeTab = btn.dataset.tab;
+        setMobileDrawer(false);
+        renderTabs();
+      }});
     }});
 
     function renderTabs() {{
-      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+      const canMgr = activeRole === "owner" || activeRole === "manager";
+      const isOwn = activeRole === "owner";
+      document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+      const secTitle = document.getElementById("activeSectionTitle");
+      if (secTitle) secTitle.textContent = TAB_TITLES[activeTab] || "SS Admin Console";
+      const kpi = document.getElementById("kpiGrid");
+      if (kpi) kpi.style.display = (activeTab === "orders" || activeTab === "alerts") ? "" : "none";
       document.getElementById("ordersPanel").style.display = activeTab === "orders" ? "" : "none";
-      document.getElementById("billbookPanel").style.display = (activeTab === "billbook" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
+      document.getElementById("billbookPanel").style.display = (activeTab === "billbook" && canMgr) ? "" : "none";
       document.getElementById("inventoryPanel").style.display = activeTab === "inventory" ? "" : "none";
       document.getElementById("alertsPanel").style.display = activeTab === "alerts" ? "" : "none";
-      document.getElementById("visitorsPanel").style.display = (activeTab === "visitors" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
-      document.getElementById("teamPanel").style.display = (activeTab === "team" && activeRole === "owner") ? "" : "none";
+      document.getElementById("visitorsPanel").style.display = (activeTab === "visitors" && canMgr) ? "" : "none";
+      document.getElementById("teamPanel").style.display = (activeTab === "team" && isOwn) ? "" : "none";
+      document.getElementById("cmsProfilePanel").style.display = (activeTab === "cms_profile" && isOwn) ? "" : "none";
+      document.getElementById("cmsVisualsPanel").style.display = (activeTab === "cms_visuals" && isOwn) ? "" : "none";
+      document.getElementById("cmsSectionsPanel").style.display = (activeTab === "cms_sections" && isOwn) ? "" : "none";
     }}
 
     // Bill Book & GST Invoice Logic
@@ -1702,6 +2256,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }});
 
     document.getElementById("invSearch").addEventListener("input", renderInventory);
+    document.getElementById("invCatFilter")?.addEventListener("change", renderInventory);
 
     function escQs(val) {{
       return String(val || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -1881,6 +2436,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
             <button type="button" class="btn btn-green" style="padding:6px 10px;font-size:0.76rem;" onclick="qsQuickOrder('${{escQs(sku)}}')">Use in Order / Sale</button>
             <button type="button" class="btn" style="padding:6px 10px;font-size:0.76rem;" onclick="qsOpenInInventory('${{escQs(sku)}}')">Open in Inventory</button>
             <button type="button" class="btn btn-outline" style="padding:6px 10px;font-size:0.76rem;" onclick="qsCopyDetails('${{escQs(sku)}}', this)">Copy Rate</button>
+            ${{isOwner ? `<button type="button" class="btn btn-red" style="padding:6px 10px;font-size:0.76rem;" onclick="deleteProduct('${{escQs(sku)}}', true)">Delete Item</button>` : ""}}
           </div>
           ${{similarHtml}}
         </div>`;
@@ -2084,6 +2640,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
                 gstPct: Number(merged["GST %"] || 18),
                 dataMode: "LIVE",
                 imageUrl: merged["Image"],
+                description: merged["Customer Description"] || "",
+                deleted: false,
                 updatedAt: serverTimestamp()
               }}, {{ merge: true }});
               batch.set(doc(db, "inventory_private", sku), {{ sku, costPrice: cost, updatedAt: serverTimestamp() }}, {{ merge: true }});
@@ -2091,6 +2649,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
             await batch.commit();
           }}
         }} else {{
+          const impSkus = new Set(parsedRows.map(x => x.merged["Master SKU"]));
+          state.deletedSkus = (state.deletedSkus || []).filter(s => !impSkus.has(s));
           parsedRows.forEach(({{ merged }}) => {{
             existingMap.set(merged["Master SKU"], merged);
           }});
@@ -2162,32 +2722,298 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       downloadCsv("website_visitors_geo.csv", headers, getVisitorRows());
     }});
 
+    function compressCmsImageToDataUrl(file, maxW = 900, quality = 0.78) {{
+      return new Promise((resolve, reject) => {{
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read image file"));
+        reader.onload = () => {{
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image format"));
+          img.onload = () => {{
+            const ratio = Math.min(1, maxW / img.width);
+            const w = Math.max(1, Math.round(img.width * ratio));
+            const h = Math.max(1, Math.round(img.height * ratio));
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          }};
+          img.src = reader.result;
+        }};
+        reader.readAsDataURL(file);
+      }});
+    }}
+
+    function bindCmsImageUpload(fileInputId, urlInputId, previewImgId, maxWidth) {{
+      const fi = document.getElementById(fileInputId);
+      if (!fi) return;
+      fi.addEventListener("change", async (e) => {{
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {{
+          const dataUrl = await compressCmsImageToDataUrl(f, maxWidth, 0.78);
+          const urlEl = document.getElementById(urlInputId);
+          if (urlEl) urlEl.value = dataUrl;
+          const pv = previewImgId ? document.getElementById(previewImgId) : null;
+          if (pv) pv.src = dataUrl;
+        }} catch (err) {{
+          alert("Image upload failed: " + err.message);
+        }} finally {{
+          fi.value = "";
+        }}
+      }});
+    }}
+    bindCmsImageUpload("cfgUpiQrFile", "cfgUpiQrUrl", null, 480);
+    bindCmsImageUpload("cfgBanner1File", "cfgBanner1Url", "pvBanner1Img", 920);
+    bindCmsImageUpload("cfgBanner2File", "cfgBanner2Url", "pvBanner2Img", 920);
+
+    function populateStorefrontCmsForms() {{
+      const cfg = storefrontConfig || DEFAULT_STOREFRONT_CFG;
+      const setVal = (id, v) => {{ const el = document.getElementById(id); if (el) el.value = v || ""; }};
+      const setChk = (id, v) => {{ const el = document.getElementById(id); if (el) el.checked = v !== false; }};
+      setVal("cfgBusinessName", cfg.business_name);
+      setVal("cfgHours", cfg.hours);
+      setVal("cfgHeroSubtext", cfg.heroSubtext);
+      setVal("cfgAddress", cfg.address);
+      setVal("cfgLandmark", cfg.landmark);
+      setVal("cfgEmail", cfg.email);
+      setVal("cfgWhatsapp", cfg.whatsapp);
+      setVal("cfgGstin", cfg.gstin);
+      setVal("cfgUpiId", cfg.upiId);
+      setVal("cfgUpiQrUrl", cfg.upiQrUrl);
+      setVal("cfgCopyrightText", cfg.copyrightText);
+      setVal("cfgTopBarText", cfg.topBarText);
+      setVal("cfgPromoText", cfg.promoText);
+      setVal("cfgCoveredPins", Array.isArray(cfg.coveredPins) ? cfg.coveredPins.join(", ") : cfg.coveredPins);
+      const b1 = (cfg.banners && cfg.banners.banner1) || DEFAULT_STOREFRONT_CFG.banners.banner1;
+      const b2 = (cfg.banners && cfg.banners.banner2) || DEFAULT_STOREFRONT_CFG.banners.banner2;
+      setVal("cfgBanner1Url", b1);
+      setVal("cfgBanner2Url", b2);
+      const pv1 = document.getElementById("pvBanner1Img");
+      const pv2 = document.getElementById("pvBanner2Img");
+      if (pv1) pv1.src = resolveOpsImg(b1);
+      if (pv2) pv2.src = resolveOpsImg(b2);
+      const tc = cfg.trustCards || {{}};
+      [1, 2, 3, 4].forEach(n => {{
+        setVal(`cfgTrust${{n}}T`, tc[`card${{n}}Title`] || "");
+        setVal(`cfgTrust${{n}}S`, tc[`card${{n}}Sub`] || "");
+      }});
+      setVal("cfgGoogleShopUrl", cfg.googleShopUrl);
+      setVal("cfgMapsUrl", cfg.googleMapsUrl);
+      setVal("cfgJustdialUrl", cfg.justdialUrl);
+      setVal("cfgFacebookUrl", cfg.facebookUrl);
+      setVal("cfgInstagramUrl", cfg.instagramUrl);
+      const vis = cfg.sectionVisibility || {{}};
+      setChk("visTopBar", vis.topBar);
+      setChk("visBanners", vis.banners);
+      setChk("visAiAdvisor", vis.aiAdvisor);
+      setChk("visTrustStrip", vis.trustStrip);
+      setChk("visShowroomDesk", vis.showroomDesk);
+      setChk("visShopPhotos", vis.shopPhotos);
+      setChk("visStoreInfo", vis.storeInfo);
+      setChk("visSiteFooter", vis.siteFooter);
+    }}
+
+    function showCmsBanner(bannerId, msg, kind = "ok") {{
+      const el = document.getElementById(bannerId);
+      if (!el) return;
+      el.className = "status-banner " + kind;
+      el.textContent = msg;
+    }}
+
+    function collectStorefrontCmsPayload() {{
+      const g = (id) => (document.getElementById(id)?.value || "").trim();
+      const c = (id) => !!document.getElementById(id)?.checked;
+      return {{
+        business_name: g("cfgBusinessName") || DEFAULT_STOREFRONT_CFG.business_name,
+        address: g("cfgAddress"),
+        landmark: g("cfgLandmark"),
+        hours: g("cfgHours"),
+        whatsapp: g("cfgWhatsapp"),
+        phone: g("cfgWhatsapp"),
+        email: g("cfgEmail"),
+        gstin: g("cfgGstin"),
+        upiId: g("cfgUpiId"),
+        upiQrUrl: g("cfgUpiQrUrl"),
+        topBarText: g("cfgTopBarText"),
+        heroSubtext: g("cfgHeroSubtext"),
+        promoText: g("cfgPromoText"),
+        coveredPins: g("cfgCoveredPins"),
+        googleShopUrl: g("cfgGoogleShopUrl"),
+        googleMapsUrl: g("cfgMapsUrl"),
+        justdialUrl: g("cfgJustdialUrl"),
+        facebookUrl: g("cfgFacebookUrl"),
+        instagramUrl: g("cfgInstagramUrl"),
+        copyrightText: g("cfgCopyrightText"),
+        banners: {{
+          banner1: g("cfgBanner1Url") || DEFAULT_STOREFRONT_CFG.banners.banner1,
+          banner2: g("cfgBanner2Url") || DEFAULT_STOREFRONT_CFG.banners.banner2
+        }},
+        trustCards: {{
+          card1Title: g("cfgTrust1T"), card1Sub: g("cfgTrust1S"),
+          card2Title: g("cfgTrust2T"), card2Sub: g("cfgTrust2S"),
+          card3Title: g("cfgTrust3T"), card3Sub: g("cfgTrust3S"),
+          card4Title: g("cfgTrust4T"), card4Sub: g("cfgTrust4S")
+        }},
+        sectionVisibility: {{
+          topBar: c("visTopBar"),
+          banners: c("visBanners"),
+          aiAdvisor: c("visAiAdvisor"),
+          trustStrip: c("visTrustStrip"),
+          showroomDesk: c("visShowroomDesk"),
+          shopPhotos: c("visShopPhotos"),
+          storeInfo: c("visStoreInfo"),
+          siteFooter: c("visSiteFooter")
+        }}
+      }};
+    }}
+
+    window.saveStorefrontConfig = async function(bannerId = "cmsStatusBannerProfile") {{
+      if (activeRole !== "owner") return;
+      const payload = collectStorefrontCmsPayload();
+      storefrontConfig = payload;
+      try {{ localStorage.setItem(STOREFRONT_CFG_KEY, JSON.stringify(payload)); }} catch (e) {{}}
+      try {{
+        if (mode === "cloud") {{
+          await setDoc(doc(db, "settings", "storefront_config"), {{
+            ...payload,
+            updatedBy: currentUser?.email || currentUser?.uid || "owner",
+            updatedAt: serverTimestamp()
+          }});
+          showCmsBanner(bannerId, "Published! Live Website updated for all visitors.", "ok");
+        }} else {{
+          showCmsBanner(bannerId, "Saved Locally! Open Storefront in this browser to preview, or Sign in via Google to publish for everyone.", "ok");
+        }}
+      }} catch (err) {{
+        showCmsBanner(bannerId, "Publish failed: " + err.message, "err");
+      }}
+    }};
+
+    window.resetStorefrontConfig = async function() {{
+      if (activeRole !== "owner") return;
+      if (!confirm("Reset Profile, Banners & Website Sections back to shop defaults?")) return;
+      storefrontConfig = JSON.parse(JSON.stringify(DEFAULT_STOREFRONT_CFG));
+      populateStorefrontCmsForms();
+      try {{ localStorage.setItem(STOREFRONT_CFG_KEY, JSON.stringify(storefrontConfig)); }} catch (e) {{}}
+      if (mode === "cloud") {{
+        try {{
+          await setDoc(doc(db, "settings", "storefront_config"), {{
+            ...storefrontConfig,
+            updatedBy: currentUser?.email || currentUser?.uid || "owner",
+            updatedAt: serverTimestamp()
+          }});
+        }} catch (e) {{}}
+      }}
+      ["cmsStatusBannerProfile", "cmsStatusBannerVisuals", "cmsStatusBannerSections"].forEach(id =>
+        showCmsBanner(id, "Reset to default shop profile & layout!", "info")
+      );
+    }};
+
+    window.editDesc = async function(sku, val) {{
+      if (activeRole !== "owner") return;
+      const desc = String(val || "").trim().slice(0, 600);
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      item["Customer Description"] = desc;
+      if (mode === "cloud") {{
+        await setDoc(doc(db, "inventory", sku), {{
+          sku,
+          name: item["Item Name"] || sku,
+          brand: item.Brand || "-",
+          category: item.Category || "General",
+          mrp: Number(item.MRP || 0),
+          discountPct: Number(item["Discount %"] || 0),
+          sellingPrice: Number(item["Selling Price"] || 0),
+          stockQty: parseInt(item["Stock Qty"] || "0", 10),
+          bufferQty: parseInt(item["Buffer Qty"] || String(BUFFER_MAX), 10),
+          hsnCode: String(item["HSN Code"] || "0000"),
+          gstPct: Number(item["GST %"] || 18),
+          dataMode: ["DEMO", "LIVE", "ACTUAL"].includes(item["Data Mode"]) ? item["Data Mode"] : "LIVE",
+          imageUrl: String(item.Image || ""),
+          description: desc,
+          deleted: false,
+          updatedAt: serverTimestamp()
+        }}, {{ merge: true }});
+      }} else {{
+        saveLocalState();
+      }}
+    }};
+
+    window.deleteProduct = async function(sku, fromModal = false) {{
+      if (activeRole !== "owner") return;
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      const label = item ? `${{item["Item Name"]}} (${{sku}})` : sku;
+      if (!confirm(`Delete product ${{label}} from Catalog and Live Website?`)) return;
+      try {{
+        if (mode === "cloud") {{
+          const base = item || {{}};
+          await setDoc(doc(db, "inventory", sku), {{
+            sku,
+            name: base["Item Name"] || sku,
+            brand: base.Brand || "-",
+            category: base.Category || "General",
+            mrp: Number(base.MRP || 0),
+            discountPct: Number(base["Discount %"] || 0),
+            sellingPrice: Number(base["Selling Price"] || 0),
+            stockQty: parseInt(base["Stock Qty"] || "0", 10),
+            bufferQty: parseInt(base["Buffer Qty"] || String(BUFFER_MAX), 10),
+            hsnCode: String(base["HSN Code"] || "0000"),
+            gstPct: Number(base["GST %"] || 18),
+            dataMode: ["DEMO", "LIVE", "ACTUAL"].includes(base["Data Mode"]) ? base["Data Mode"] : "LIVE",
+            deleted: true,
+            updatedAt: serverTimestamp()
+          }}, {{ merge: true }});
+        }} else {{
+          state.deletedSkus = [...new Set([...(state.deletedSkus || []), sku])];
+          state.items = state.items.filter(x => x["Master SKU"] !== sku);
+          saveLocalState();
+        }}
+        showInvStatus(`Deleted ${{label}} from Catalog & Website.`, "ok");
+        if (fromModal) renderQuickSearchResults(document.getElementById("modalSearchInput")?.value || "");
+      }} catch (err) {{
+        showInvStatus(`Delete failed: ${{err.message}}`, "err");
+      }}
+    }};
+
     function render() {{
       if (!activeRole) return;
+      const isOwn = activeRole === "owner";
+      const canMgr = isOwn || activeRole === "manager";
       document.getElementById("roleBadge").textContent = activeRole.toUpperCase() + " VIEW";
+      const syncPill = document.getElementById("syncModePill");
+      if (syncPill) syncPill.textContent = mode === "cloud" ? "CLOUD LIVE" : "LOCAL DEMO";
       document.getElementById("invRoleTag").textContent = activeRole.toUpperCase();
       document.getElementById("roleSubtitle").textContent =
         (mode === "cloud" ? `Cloud Live (${{currentUser.email}})` : "Local Offline Demo (This Device Only)") + "{wa_label}{gstin_label}";
-      document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
-      document.getElementById("billTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
-      document.getElementById("visitorsTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
-      document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
-      document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
-      document.getElementById("syncLocalEditsBtn").style.display = (mode === "cloud" && activeRole === "owner" && getLocalCustomItems().length > 0) ? "" : "none";
-      document.getElementById("addProductForm").style.display = activeRole === "owner" ? "grid" : "none";
+      document.getElementById("teamTabBtn").style.display = isOwn ? "" : "none";
+      document.getElementById("billTabBtn").style.display = canMgr ? "" : "none";
+      document.getElementById("visitorsTabBtn").style.display = canMgr ? "" : "none";
+      document.getElementById("cmsNavGroup").style.display = isOwn ? "" : "none";
+      document.getElementById("mobBillBtn").style.display = canMgr ? "" : "none";
+      document.getElementById("mobVisitorsBtn").style.display = canMgr ? "" : "none";
+      document.getElementById("mobTeamBtn").style.display = isOwn ? "" : "none";
+      document.getElementById("mobCmsProfileBtn").style.display = isOwn ? "" : "none";
+      document.getElementById("mobCmsVisualsBtn").style.display = isOwn ? "" : "none";
+      document.getElementById("mobCmsSectionsBtn").style.display = isOwn ? "" : "none";
+      document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && isOwn) ? "" : "none";
+      document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && isOwn) ? "" : "none";
+      document.getElementById("syncLocalEditsBtn").style.display = (mode === "cloud" && isOwn && getLocalCustomItems().length > 0) ? "" : "none";
+      document.getElementById("addProductForm").style.display = isOwn ? "grid" : "none";
       const impLbl = document.getElementById("importInvLabel");
-      if (impLbl) impLbl.style.display = activeRole === "owner" ? "inline-block" : "none";
+      if (impLbl) impLbl.style.display = isOwn ? "inline-flex" : "none";
       document.getElementById("exportInvBtn").style.display = activeRole === "staff" ? "none" : "";
       document.getElementById("exportOrdersBtn").style.display = activeRole === "staff" ? "none" : "";
-      document.getElementById("resetDemoBtn").style.display = (mode === "local" && activeRole === "owner") ? "" : "none";
+      document.getElementById("resetDemoBtn").style.display = (mode === "local" && isOwn) ? "" : "none";
       const invBanner = document.getElementById("invBanner");
-      if (mode === "local" && activeRole === "owner" && !invBanner.textContent) {{
-        showInvStatus("Offline Demo PIN Mode: Photos uploaded here only appear on THIS browser. To show on the public website for everyone, Sign Out & use Google Cloud Sync!", "info");
+      if (mode === "local" && isOwn && !invBanner.textContent) {{
+        showInvStatus("Offline Demo PIN Mode: Photos & profile edits show in this browser. Sign Out & use Google Cloud Sync to publish to everyone!", "info");
       }}
-      if (activeRole === "owner") {{
+      if (isOwn) {{
         document.getElementById("pinOwner").value = state.pins.owner;
         document.getElementById("pinManager").value = state.pins.manager;
         document.getElementById("pinStaff").value = state.pins.staff;
+        populateStorefrontCmsForms();
       }}
       renderTabs();
       populateOrderDropdown();
