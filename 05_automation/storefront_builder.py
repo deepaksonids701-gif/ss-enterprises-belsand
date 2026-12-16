@@ -81,6 +81,9 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   {f'<meta name="google-site-verification" content="{site_verif}" />' if site_verif else ''}
   <title>{shop_name} — Online Store & Catalog</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <style>
     :root {{
       --bg: #f1f5f9; --card: #ffffff; --border: #e2e8f0;
@@ -88,7 +91,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       --green: #16a34a; --soft: #e0f2fe;
     }}
     * {{ box-sizing: border-box; }}
-    body {{ margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 84px; }}
+    body {{ margin: 0; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 92px; }}
     .hero {{ background: linear-gradient(135deg, #090d16 0%, #0f172a 48%, #0369a1 100%); color: #fff; padding: 22px 16px; border-bottom: 3px solid #38bdf8; }}
     .wrap {{ max-width: 1140px; margin: 0 auto; }}
     .hero h1 {{ margin: 0 0 6px; font-size: 1.55rem; letter-spacing: -0.02em; }}
@@ -141,6 +144,28 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     .track-step {{ text-align: center; padding: 4px 2px; border-radius: 6px; font-size: 0.7rem; font-weight: 600; background: #e2e8f0; color: #475569; }}
     .track-step.done {{ background: #dcfce7; color: #166534; border: 1px solid #86efac; }}
     .track-step.cancelled {{ background: #fee2e2; color: #991b1b; }}
+    .ai-banner {{ background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #065f46 100%); color: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid #334155; box-shadow: 0 6px 18px rgba(15,23,42,0.12); }}
+    .ai-banner-left {{ display: flex; align-items: center; gap: 12px; flex: 1; min-width: 240px; }}
+    .ai-avatar {{ width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #22c55e, #0ea5e9); display: flex; align-items: center; justify-content: center; flex: 0 0 auto; color: #fff; box-shadow: 0 4px 12px rgba(14,165,233,0.3); }}
+    .ai-fab {{ position: fixed; right: 16px; bottom: 72px; z-index: 25; background: linear-gradient(135deg, #0f172a, #0369a1); color: #fff; border: 2px solid #38bdf8; border-radius: 999px; padding: 10px 16px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 8px 24px rgba(2,132,199,0.35); transition: transform 0.18s; }}
+    .ai-fab:hover {{ transform: translateY(-2px); }}
+    .ai-dot {{ width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,0.28); }}
+    .ai-chat-log {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; max-height: 46vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }}
+    .ai-msg {{ padding: 10px 12px; border-radius: 12px; font-size: 0.85rem; line-height: 1.48; max-width: 94%; }}
+    .ai-msg.bot {{ background: #fff; border: 1px solid var(--border); align-self: flex-start; box-shadow: 0 1px 4px rgba(15,23,42,0.04); }}
+    .ai-msg.user {{ background: #0f172a; color: #fff; align-self: flex-end; }}
+    .ai-rec-list {{ display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }}
+    .ai-rec-card {{ display: flex; gap: 10px; align-items: center; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 8px; }}
+    .ai-rec-card img {{ width: 58px; height: 48px; object-fit: cover; border-radius: 7px; border: 1px solid var(--border); flex: 0 0 auto; background: #fff; }}
+    .ai-rec-body {{ flex: 1; min-width: 0; }}
+    .ai-rec-title {{ font-weight: 700; font-size: 0.84rem; color: var(--text); margin-bottom: 2px; }}
+    .ai-rec-meta {{ font-size: 0.74rem; color: var(--muted); }}
+    .ai-rec-actions {{ display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }}
+    .ai-chips {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }}
+    .ai-chip {{ background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; border-radius: 999px; padding: 6px 11px; font-size: 0.76rem; font-weight: 600; cursor: pointer; }}
+    .ai-chip:hover {{ background: #0284c7; color: #fff; border-color: #0284c7; }}
+    .ai-input-row {{ display: flex; gap: 8px; margin-top: 8px; }}
+    .ai-input-row input {{ flex: 1; }}
   </style>
 </head>
 <body>
@@ -155,6 +180,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <span class="pill">Service Areas: {areas}</span>
         {f'<a class="pill" style="color:#86efac;text-decoration:none;font-weight:600;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp / Call: {wa_display}</a>' if wa_digits and wa_display else ''}
         <button type="button" class="pill" id="heroPayBtn" style="border:0;color:#fff;background:#16a34a;font-weight:700;cursor:pointer;">Pay UPI / WhatsApp Order</button>
+        <button type="button" class="pill" id="heroAiOpenBtn" style="border:1px solid #4ade80;color:#fff;background:#0f766e;font-weight:700;cursor:pointer;">Ask AI Product Advisor</button>
         <button type="button" class="pill" id="custLoginOpenBtn" style="border:1px solid rgba(255,255,255,0.4);color:#fff;background:#0284c7;font-weight:700;cursor:pointer;">Customer Login &amp; Track Order</button>
         <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer / Manager Login</button>
         <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Open Dealer Dashboard (Ops)</a>
@@ -170,6 +196,22 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       <img src="images/banner_ss_enterprises.jpg" alt="SS Enterprises Belsand Official Store Banner" style="width:100%;border-radius:12px;border:1px solid var(--border);object-fit:cover;max-height:175px;" />
       <img src="images/banner_dinesh_shop.jpg" alt="SS Enterprises DishTV &amp; Dinesh Pe Phone Counter" style="width:100%;border-radius:12px;border:1px solid var(--border);object-fit:cover;max-height:175px;" />
     </div>
+    <section class="ai-banner">
+      <div class="ai-banner-left">
+        <div class="ai-avatar" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/><path d="M9 17.5h6"/></svg>
+        </div>
+        <div>
+          <div style="font-weight:800;font-size:0.96rem;">SS Smart Tech Advisor — AI Product Recommender</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;">सही CCTV सेट, इन्वर्टर-बैटरी बैकअप, गाँव के लिए SIM Wi-Fi या होम अप्लायंस सेकंडों में चुनें (Hindi / Hinglish / English)</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn" id="bannerAiOpenBtn" style="background:#22c55e;color:#052e16;font-weight:800;">Open AI Advisor</button>
+        <button type="button" class="btn" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);" onclick="openAiPreset('cctv')">📷 CCTV Guide</button>
+        <button type="button" class="btn" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);" onclick="openAiPreset('power')">🔋 Inverter Combo</button>
+      </div>
+    </section>
     <div id="catChips" class="cat-chips"></div>
     <div class="controls">
       <input id="searchBox" type="search" placeholder="Search Sofa, Almirah, Cooler, TV, Inverter, Battery, CCTV..." />
@@ -330,6 +372,42 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <div id="custOrdersList"></div>
       </div>
       <p id="custErr" style="color:#dc2626;font-size:0.8rem;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+
+  <button type="button" class="ai-fab" id="aiFabBtn" aria-label="Open AI Product Recommender">
+    <span class="ai-dot"></span>
+    <span>AI Product Advisor</span>
+  </button>
+
+  <div class="modal-bg" id="aiAdvisorModal">
+    <div class="modal" style="max-width:640px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="ai-avatar" style="width:36px;height:36px;" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/><path d="M9 17.5h6"/></svg>
+          </div>
+          <div>
+            <h2 style="margin:0;font-size:1.05rem;">SS Smart Tech Advisor (Free 24x7)</h2>
+            <p style="margin:2px 0 0;font-size:0.76rem;color:var(--muted);">{shop_name} • Live Catalog + Prepaid UPI &amp; 20km Belsand Delivery</p>
+          </div>
+        </div>
+        <button class="btn btn-outline" id="closeAiModalBtn" type="button">Close</button>
+      </div>
+      <div class="ai-chips">
+        <button type="button" class="ai-chip" onclick="handleAiFlow('cctv')">📷 Shop / Home CCTV</button>
+        <button type="button" class="ai-chip" onclick="handleAiFlow('power')">🔋 Inverter &amp; Battery</button>
+        <button type="button" class="ai-chip" onclick="handleAiFlow('wifi')">📶 Village SIM / Wi-Fi</button>
+        <button type="button" class="ai-chip" onclick="handleAiFlow('smart')">🏠 Smart Home &amp; Lock</button>
+        <button type="button" class="ai-chip" onclick="handleAiFlow('appliances')">📺 TV, Cooler, Sofa &amp; Almirah</button>
+        <button type="button" class="ai-chip" onclick="handleAiFlow('budget5k')">💸 Under ₹5,000</button>
+      </div>
+      <div id="aiChatLog" class="ai-chat-log"></div>
+      <div id="aiFollowupChips" class="ai-chips"></div>
+      <form id="aiPromptForm" class="ai-input-row">
+        <input id="aiPromptInput" type="text" placeholder="लिखें: जैसे 'dukan ke liye 4 camera' या 'gaon me sim wifi' या 'inverter battery'..." autocomplete="off" />
+        <button type="submit" class="btn" style="background:#0f172a;">Ask AI</button>
+      </form>
     </div>
   </div>
 
@@ -1095,6 +1173,313 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     searchBox.addEventListener("input", renderGrid);
     catFilter.addEventListener("change", renderGrid);
     brandFilter.addEventListener("change", renderGrid);
+
+    function escHtml(str) {{
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }}
+
+    const aiModal = document.getElementById("aiAdvisorModal");
+    const aiChatLog = document.getElementById("aiChatLog");
+    const aiFollowups = document.getElementById("aiFollowupChips");
+    const aiPromptIn = document.getElementById("aiPromptInput");
+
+    function initAiWelcome() {{
+      if (!aiChatLog || aiChatLog.children.length) return;
+      appendBotMessage(
+        "नमस्ते! मैं <b>SS Enterprises Belsand</b> का Smart Tech Advisor हूँ।<br>" +
+        "आप ऊपर दिए गए बटन चुनें या नीचे अपनी ज़रूरत लिखें (जैसे: <i>'dukan ke liye 4 camera'</i>, <i>'gaon me wifi'</i>, <i>'okaya battery inverter'</i>, <i>'43 inch tv'</i>) — मैं तुरंत सही प्रोडक्ट्स और पैकेज सुझाऊँगा।",
+        [],
+        [
+          {{ label: "🏪 छोटी दुकान (2-4 Camera)", flow: "cctv_shop" }},
+          {{ label: "⚡ घर के लिए Inverter Combo", flow: "power_home" }},
+          {{ label: "📡 बिना फाइबर गाँव में Wi-Fi", flow: "wifi_sim" }},
+          {{ label: "☀️ Solar System (Okaya/Exide)", flow: "power_solar" }}
+        ]
+      );
+    }}
+
+    function appendUserMessage(text) {{
+      const div = document.createElement("div");
+      div.className = "ai-msg user";
+      div.textContent = text;
+      aiChatLog.appendChild(div);
+      aiChatLog.scrollTop = aiChatLog.scrollHeight;
+    }}
+
+    function appendBotMessage(htmlMsg, itemsList = [], followups = [], waTopic = "") {{
+      const div = document.createElement("div");
+      div.className = "ai-msg bot";
+      let recHtml = "";
+      if (itemsList.length) {{
+        recHtml = `<div class="ai-rec-list">` + itemsList.map(item => {{
+          const sku = item["Master SKU"];
+          const gal = getGalleryList(item);
+          const thumb = gal[0] ? `<img src="${{gal[0]}}" alt="${{escHtml(item["Item Name"])}}" loading="lazy" />` : "";
+          return `<div class="ai-rec-card">
+            ${{thumb}}
+            <div class="ai-rec-body">
+              <div class="ai-rec-title">${{escHtml(item["Item Name"])}}</div>
+              <div class="ai-rec-meta">${{escHtml(sku)}} • ${{escHtml(item.Brand)}} • ${{formatPriceHtml(item)}}</div>
+              <div class="ai-rec-actions">
+                <button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;" onclick="addToCart('${{sku}}');this.textContent='Added!';">+ Add to Cart</button>
+                <button type="button" class="btn btn-outline" style="padding:4px 8px;font-size:0.74rem;" onclick="openGallery('${{sku}}')">Photos</button>
+                <button type="button" class="btn" style="padding:4px 8px;font-size:0.74rem;background:#16a34a;" onclick="quickWaOrder('${{sku}}')">WhatsApp</button>
+              </div>
+            </div>
+          </div>`;
+        }}).join("") + `</div>`;
+        const summarySkus = itemsList.map(x => `${{x["Item Name"]}} (${{x["Master SKU"]}})`).join(", ");
+        const advisorMsg = `Hello ${{SHOP_NAME}}, AI Advisor recommended these for my need (${{waTopic || "Product Recommendation"}}): ${{summarySkus}}. Please share final Prepaid rate & availability.`;
+        recHtml += `<div style="margin-top:8px;"><button type="button" class="btn" style="width:100%;background:#16a34a;font-size:0.8rem;" onclick="openAdvisorWa('${{encodeURIComponent(advisorMsg)}}')">Send Complete Recommendation on WhatsApp</button></div>`;
+      }}
+      div.innerHTML = `<div>${{htmlMsg}}</div>${{recHtml}}`;
+      aiChatLog.appendChild(div);
+      aiChatLog.scrollTop = aiChatLog.scrollHeight;
+      aiFollowups.innerHTML = followups.map(f =>
+        `<button type="button" class="ai-chip" onclick="handleAiFlow('${{f.flow}}')">${{escHtml(f.label)}}</button>`
+      ).join("");
+    }}
+
+    window.openAdvisorWa = function(encodedMsg) {{
+      openWhatsAppMsg(decodeURIComponent(encodedMsg));
+    }};
+
+    function pickBySkus(skus) {{
+      const found = [];
+      skus.forEach(s => {{
+        const it = ITEMS.find(x => x["Master SKU"] === s);
+        if (it) found.push(it);
+      }});
+      return found;
+    }}
+
+    window.handleAiFlow = function(flowKey) {{
+      if (flowKey === "cctv") {{
+        appendUserMessage("CCTV Security Guide");
+        appendBotMessage(
+          "आपकी जरूरत के हिसाब से <b>CCTV सेटअप</b> चुनें — बताएं कहाँ और कितने कैमरे लगाने हैं?",
+          [],
+          [
+            {{ label: "🏪 दुकान / छोटा ऑफिस (2-4 Camera)", flow: "cctv_shop" }},
+            {{ label: "🏠 सिंगल कमरा Wi-Fi कैमरा", flow: "cctv_wifi" }},
+            {{ label: "🏢 बड़ा शोरूम / गोदाम (4-8 Camera Kit)", flow: "cctv_big" }},
+            {{ label: "🔋 CCTV Backup Battery (12V)", flow: "cctv_batt" }}
+          ]
+        );
+      }} else if (flowKey === "cctv_shop" || flowKey === "cctv_big") {{
+        appendUserMessage(flowKey === "cctv_big" ? "4-8 Camera Complete Setup" : "Shop / Home 2-4 Camera Setup");
+        const recs = pickBySkus(flowKey === "cctv_big"
+          ? ["SS-SEC-008", "SS-SEC-005", "SS-SEC-006", "SS-SEC-007"]
+          : ["SS-SEC-001", "SS-SEC-002", "SS-SEC-005", "SS-SEC-008"]);
+        appendBotMessage(
+          "<b>CP Plus HD &amp; Complete Installation Kit:</b> अंदर के लिए <i>HD Dome</i>, बाहर/गेट के लिए <i>Bullet Camera</i>, 4-Ch DVR व 1TB Surveillance HDD परफेक्ट रहेंगे (Belsand व 20km में लोकल इंस्टॉलेशन उपलब्ध)।",
+          recs,
+          [{{ label: "🔋 CCTV Backup Battery भी देखें", flow: "cctv_batt" }}, {{ label: "📶 Mobile Live View Wi-Fi", flow: "wifi" }}],
+          "CP Plus CCTV Setup"
+        );
+      }} else if (flowKey === "cctv_wifi") {{
+        appendUserMessage("Single Wi-Fi Smart Camera");
+        appendBotMessage(
+          "बिना भारी वायरिंग के सीधे मोबाइल पर देखने और बात करने (Two-way talk) के लिए <b>Wi-Fi Smart Cameras</b> बेस्ट हैं:",
+          pickBySkus(["SS-SEC-004", "SS-SEC-009", "SS-SEC-010", "SS-SEC-003"]),
+          [{{ label: "📶 SIM Wi-Fi Router देखें", flow: "wifi_sim" }}],
+          "Single Wi-Fi Smart Camera"
+        );
+      }} else if (flowKey === "cctv_batt") {{
+        appendUserMessage("CCTV Backup Battery");
+        appendBotMessage(
+          "बिजली जाने पर भी कैमरा/राउटर चालू रखने के लिए <b>Lucas 12V 7.2Ah Battery</b> और <b>CCTV Power Kit</b> चुनें:",
+          pickBySkus(["SS-SEC-011", "SS-SEC-007"]),
+          [],
+          "CCTV Backup Battery"
+        );
+      }} else if (flowKey === "power") {{
+        appendUserMessage("Inverter & Battery Advisor");
+        appendBotMessage(
+          "आपके घर या दुकान का लोड कितना है? नीचे से चुनें:",
+          [],
+          [
+            {{ label: "🏠 घर: 3-4 पंखे, लाइट, TV (Inverter+Battery)", flow: "power_home" }},
+            {{ label: "🔋 ब्रांड वाइज Tubular Battery (Okaya/Exide/Luminous)", flow: "power_brands" }},
+            {{ label: "☀️ Solar Panel + Solar Battery (Zero Bill)", flow: "power_solar" }}
+          ]
+        );
+      }} else if (flowKey === "power_home") {{
+        appendUserMessage("Home Inverter + Battery Combo");
+        appendBotMessage(
+          "घर/दुकान में 4–8 घंटे लंबे बैकअप के लिए <b>Pure Sine Wave Inverter + Tubular Battery Combo</b> सबसे सुरक्षित और किफ़ायती विकल्प है:",
+          pickBySkus(["SS-APP-003", "SS-APP-018", "SS-APP-008", "SS-APP-013"]),
+          [{{ label: "🔋 Okaya / Exide / Luminous Batteries", flow: "power_brands" }}],
+          "Home Inverter Battery Combo"
+        );
+      }} else if (flowKey === "power_brands") {{
+        appendUserMessage("Compare Okaya, Exide & Luminous Batteries");
+        appendBotMessage(
+          "Belsand स्टोर पर तीनों टॉप ब्रांड्स की जेन्युइन <b>Tubular Batteries</b> कंपनी वारंटी के साथ उपलब्ध हैं:",
+          pickBySkus(["SS-APP-009", "SS-APP-010", "SS-APP-012", "SS-APP-002"]),
+          [{{ label: "☀️ Solar Backup देखें", flow: "power_solar" }}],
+          "Tubular Inverter Battery"
+        );
+      }} else if (flowKey === "power_solar") {{
+        appendUserMessage("Solar Panel & Battery System");
+        appendBotMessage(
+          "बिजली बिल बचाने और दिन-रात बैकअप के लिए <b>Okaya 550Wp Solar Panel / MPPT PCU</b> और <b>Exide Solar Tubular (60M Warranty)</b> बेस्ट कॉम्बो है:",
+          pickBySkus(["SS-APP-023", "SS-APP-022"]),
+          [],
+          "Solar Panel & Battery System"
+        );
+      }} else if (flowKey === "wifi") {{
+        appendUserMessage("Wi-Fi & Internet Setup");
+        appendBotMessage(
+          "बताएं आपके यहाँ फाइबर/ब्रॉडबैंड कनेक्शन है या सिर्फ मोबाइल SIM से Wi-Fi चलाना है?",
+          [],
+          [
+            {{ label: "📡 बिना फाइबर: 4G/5G SIM Wi-Fi Router", flow: "wifi_sim" }},
+            {{ label: "🚀 Broadband / Dual-Band + Extender", flow: "wifi_home" }},
+            {{ label: "🏢 बड़ा घर (2-3 फ्लोर Mesh Wi-Fi)", flow: "wifi_mesh" }}
+          ]
+        );
+      }} else if (flowKey === "wifi_sim") {{
+        appendUserMessage("Village / Shop SIM Wi-Fi Router");
+        appendBotMessage(
+          "अगर फाइबर लाइन नहीं है, तो <b>4G/5G SIM Router</b> (सीधे Jio/Airtel SIM लगाएं और CCTV/TV/Phone चलाएं) सबसे सही है:",
+          pickBySkus(["SS-NET-003", "SS-NET-001", "SS-NET-004"]),
+          [],
+          "4G/5G SIM Wi-Fi Router"
+        );
+      }} else if (flowKey === "wifi_home" || flowKey === "wifi_mesh") {{
+        appendUserMessage("Home / Multi-Floor Wi-Fi");
+        appendBotMessage(
+          "बढ़िया स्पीड और पूरे घर में सिग्नल के लिए ये नेटवर्किंग डिवाइसेस चुनें:",
+          pickBySkus(flowKey === "wifi_mesh" ? ["SS-NET-002", "SS-NET-004", "SS-NET-005"] : ["SS-NET-001", "SS-NET-004", "SS-NET-006"]),
+          [],
+          "Home Wi-Fi & Networking"
+        );
+      }} else if (flowKey === "smart") {{
+        appendUserMessage("Smart Home & Biometric Lock");
+        appendBotMessage(
+          "घर या ऑफिस को मोबाइल से कंट्रोल और सुरक्षित करने के लिए <b>Video Doorbell</b>, <b>Biometric Lock</b> व <b>Smart Plug/Switch</b> बेस्ट हैं:",
+          pickBySkus(["SS-SMT-004", "SS-SMT-005", "SS-SMT-001", "SS-SMT-002"]),
+          [],
+          "Smart Home & Security"
+        );
+      }} else if (flowKey === "appliances") {{
+        appendUserMessage("TV, Cooler, Furniture & Appliances");
+        appendBotMessage(
+          "दुकान में कौन-सी कैटेगरी देखना चाहते हैं?",
+          [],
+          [
+            {{ label: "📺 Smart LED TV & Dish TV", flow: "app_tv" }},
+            {{ label: "❄️ Cooler, Fan, Fridge & Washing Machine", flow: "app_cool" }},
+            {{ label: "🛋️ Sofa Set & Steel/Wooden Almirah", flow: "app_fur" }},
+            {{ label: "🍳 Geyser, Induction & Gas Stove", flow: "app_kit" }}
+          ]
+        );
+      }} else if (flowKey === "app_tv") {{
+        appendUserMessage("Smart LED TV & Dish TV");
+        appendBotMessage("नया <b>Samsung Crystal UHD / Xiaomi Google TV</b> और <b>Dish TV DTH सेटअप</b>:", pickBySkus(["SS-APP-019", "SS-APP-014", "SS-APP-015"]), [], "LED TV & Dish TV");
+      }} else if (flowKey === "app_cool") {{
+        appendUserMessage("Cooler, Fan, Fridge & Washer");
+        appendBotMessage("गर्मी और होम अप्लायंसेज की बेस्ट रेंज (असली फोटो के साथ):", pickBySkus(["SS-APP-016", "SS-APP-017", "SS-APP-004", "SS-APP-006"]), [], "Home Cooling & Appliances");
+      }} else if (flowKey === "app_fur") {{
+        appendUserMessage("Sofa & Almirah Furniture");
+        appendBotMessage("मजबूत <b>Steel Almirah</b>, <b>Wooden Showcase</b> और प्रीमियम <b>Sofa Sets</b>:", pickBySkus(["SS-FUR-001", "SS-FUR-004", "SS-FUR-002", "SS-FUR-003"]), [], "Sofa & Almirah Furniture");
+      }} else if (flowKey === "app_kit") {{
+        appendUserMessage("Geyser, Induction & Gas Stove");
+        appendBotMessage("किचन और बाथरूम के लिए सुरक्षित इलेक्ट्रिक व गैस अप्लायंसेज:", pickBySkus(["SS-APP-024", "SS-APP-025", "SS-APP-028", "SS-ELE-001"]), [], "Kitchen Appliances & Geyser");
+      }} else if (flowKey === "budget5k") {{
+        appendUserMessage("Products Under Rs. 5,000");
+        const under5k = ITEMS.filter(x => Number(x["Selling Price"] || 0) > 0 && Number(x["Selling Price"]) <= 5000)
+          .sort((a, b) => Number(a["Selling Price"]) - Number(b["Selling Price"]))
+          .slice(0, 4);
+        appendBotMessage("₹5,000 के अंदर हमारे सबसे लोकप्रिय प्राइस्ड आइटम्स:", under5k, [{{ label: "📷 CCTV Kit भी देखें", flow: "cctv_shop" }}], "Budget Under Rs. 5000");
+      }}
+    }};
+
+    function runAiFreeQuery(rawText) {{
+      const q = rawText.toLowerCase();
+      const synonyms = {{
+        cctv: ["cctv", "camera", "camra", "dvr", "nvr", "dome", "bullet", "surveillance", "suraksha", "night", "cp plus", "sparsh", "imou", "dukan", "shop", "कैमरा"],
+        power: ["inverter", "invater", "battery", "betry", "backup", "bijli", "light", "solar", "okaya", "exide", "luminous", "microtek", "amaze", "tubular", "इन्वर्टर", "बैटरी", "सोलर"],
+        wifi: ["wifi", "wi-fi", "router", "sim", "internet", "net", "network", "mesh", "extender", "gaon", "village", "fiber", "वाईफाई", "राउटर"],
+        smart: ["smart", "lock", "doorbell", "biometric", "fingerprint", "plug", "switch", "bulb", "alexa", "voice"],
+        tv: ["tv", "led", "samsung", "xiaomi", "mi", "dish", "dth", "setup box", "hd", "43", "32", "टीवी"],
+        furniture: ["sofa", "almirah", "almari", "cupboard", "wardrobe", "locker", "furniture", "showcase", "सोफा", "अलमारी"],
+        appliances: ["fridge", "refrigerator", "washer", "washing", "cooler", "fan", "pankha", "geyser", "heater", "induction", "gas", "stove", "chulha", "speaker", "dj", "zebronics", "torch", "mosquito", "racket", "extension", "कूलर", "फ्रिज", "पंखा"]
+      }};
+      const tokens = q.split(/[\\s,?.!]+/).filter(Boolean);
+      const underMatch = q.match(/(?:under|below|kam|me|upto)\\s*(?:rs\\.?|₹)?\\s*(\\d{{3,5}})/i);
+      const maxBudget = underMatch ? Number(underMatch[1]) : 0;
+
+      const scored = ITEMS.map(item => {{
+        const hay = `${{item["Item Name"]}} ${{item.Brand}} ${{item.Category}} ${{item["Customer Description"]}} ${{item["Master SKU"]}}`.toLowerCase();
+        let score = 0;
+        tokens.forEach(t => {{
+          if (t.length >= 2 && hay.includes(t)) score += 6;
+        }});
+        Object.values(synonyms).forEach(group => {{
+          const userHit = group.some(w => q.includes(w));
+          const itemHit = group.some(w => hay.includes(w));
+          if (userHit && itemHit) score += 5;
+        }});
+        const price = Number(item["Selling Price"] || 0);
+        if (maxBudget > 0) {{
+          if (price > 0 && price <= maxBudget) score += 8;
+          else if (price > maxBudget) score -= 10;
+        }}
+        return {{ item, score }};
+      }}).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+
+      const top = scored.slice(0, 4).map(x => x.item);
+      if (top.length) {{
+        appendBotMessage(
+          `आपकी जरूरत <b>"${{escHtml(rawText)}}"</b> के अनुसार सबसे सही <b>${{top.length}} प्रोडक्ट्स</b> नीचे दिए हैं:` +
+          (maxBudget > 0 ? ` (बजट सीमा: ₹${{maxBudget}})` : ""),
+          top,
+          [
+            {{ label: "📷 CCTV Guide", flow: "cctv" }},
+            {{ label: "🔋 Inverter Guide", flow: "power" }},
+            {{ label: "📶 SIM Wi-Fi", flow: "wifi_sim" }}
+          ],
+          rawText
+        );
+      }} else {{
+        appendBotMessage(
+          `<b>"${{escHtml(rawText)}}"</b> के लिए सटीक मैच नहीं मिला — नीचे कैटेगरी चुनें या WhatsApp (+${{WA_NUMBER}}) पर पूछें:`,
+          [],
+          [
+            {{ label: "📷 CCTV Kits", flow: "cctv" }},
+            {{ label: "🔋 Inverter & Solar", flow: "power" }},
+            {{ label: "🛋️ Sofa & Almirah", flow: "app_fur" }},
+            {{ label: "❄️ Cooler, TV & Kitchen", flow: "appliances" }}
+          ],
+          rawText
+        );
+      }}
+    }}
+
+    function openAiModal() {{
+      initAiWelcome();
+      aiModal.classList.add("open");
+      setTimeout(() => aiPromptIn?.focus(), 120);
+    }}
+    window.openAiPreset = function(flowKey) {{
+      openAiModal();
+      handleAiFlow(flowKey);
+    }};
+    document.getElementById("aiFabBtn")?.addEventListener("click", openAiModal);
+    document.getElementById("heroAiOpenBtn")?.addEventListener("click", openAiModal);
+    document.getElementById("bannerAiOpenBtn")?.addEventListener("click", openAiModal);
+    document.getElementById("closeAiModalBtn")?.addEventListener("click", () => aiModal.classList.remove("open"));
+    document.getElementById("aiPromptForm")?.addEventListener("submit", (e) => {{
+      e.preventDefault();
+      const val = aiPromptIn.value.trim();
+      if (!val) return;
+      aiPromptIn.value = "";
+      initAiWelcome();
+      appendUserMessage(val);
+      runAiFreeQuery(val);
+    }});
     renderGrid();
     updateCartBar();
     if (new URLSearchParams(location.search).get("login") === "1") {{
