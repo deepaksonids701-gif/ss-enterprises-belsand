@@ -106,6 +106,64 @@ def build_merchant_feed(rows: list[dict], profile: dict, out_path: Path) -> int:
     return len(feed_rows)
 
 
+def build_meta_commerce_csv(rows: list[dict], profile: dict, out_paths: list[Path]) -> int:
+    """Write a Meta Commerce Manager (Facebook Shop & WhatsApp Catalog) CSV for all 56 products."""
+    base_url = (profile.get("contact", {}).get("website_url") or "https://deepaksonids701-gif.github.io/ss-enterprises-belsand/").strip()
+    if not base_url.endswith("/"):
+        base_url += "/"
+    headers = [
+        "id", "title", "description", "availability", "condition",
+        "price", "link", "image_link", "brand", "additional_image_link",
+    ]
+    def clean(val: str) -> str:
+        return " ".join(str(val or "").replace("\t", " ").split())
+
+    csv_rows = []
+    for r in rows:
+        sku = clean(r.get("Master SKU", ""))
+        img = clean(r.get("Image", ""))
+        if not sku or not img:
+            continue
+        try:
+            price = float(str(r.get("Selling Price") or "").strip() or 0)
+        except ValueError:
+            price = 0.0
+        try:
+            qty = int(float(str(r.get("Stock Qty") or "0").strip() or 0))
+        except ValueError:
+            qty = 0
+        gal = [clean(x) for x in str(r.get("Gallery") or "").split("|") if clean(x) and clean(x) != img][:10]
+        extra_imgs = ",".join(base_url + g.lstrip("/") for g in gal)
+        brand = clean(r.get("Brand") or "SS Enterprises Belsand")
+        if brand.lower() in {"generic / oem", "multi-brand", ""}:
+            brand = "SS Enterprises Belsand"
+        desc = clean(r.get("Customer Description") or r.get("Item Name", ""))
+        if price <= 0:
+            desc = (desc + " (Contact +919931084367 for Dealer / Today Rate; Prepaid UPI Only)").strip()
+        else:
+            desc = (desc + " (Prepaid UPI Only | Official GST Bill | Belsand 20km)").strip()
+        csv_rows.append([
+            sku,
+            clean(r.get("Item Name", ""))[:150],
+            desc[:4900],
+            "in stock" if qty > 0 else "out of stock",
+            "new",
+            f"{price:.2f} INR" if price > 0 else "1.00 INR",
+            f"{base_url}?sku={sku}",
+            base_url + img.lstrip("/"),
+            brand[:70],
+            extra_imgs,
+        ])
+
+    for out_path in out_paths:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with out_path.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle, lineterminator="\n")
+            writer.writerow(headers)
+            writer.writerows(csv_rows)
+    return len(csv_rows)
+
+
 def main() -> int:
     # Ensure latest storefront and ops app HTML are built from CSV/config first
     build_storefront()
@@ -160,9 +218,17 @@ def main() -> int:
     # 7. Google Merchant Center TSV Product Feed -> docs/merchant_feed.tsv
     feed_count = build_merchant_feed(wa_rows, wa_prof, DOCS_DIR / "merchant_feed.tsv")
 
+    # 8. Meta Commerce Manager CSV (Facebook Page & WhatsApp Bulk Upload)
+    meta_count = build_meta_commerce_csv(
+        wa_rows,
+        wa_prof,
+        [DOCS_DIR / "meta_catalog.csv", BASE_DIR / "02_whatsapp" / "meta_commerce_catalog.csv"],
+    )
+
     print(f"GitHub Pages bundle built at: {DOCS_DIR}")
     print(f"Optimized images: {img_count} file(s), total {img_bytes / 1024:.1f} KB")
     print(f"Merchant Center TSV feed: {feed_count} priced items -> {DOCS_DIR / 'merchant_feed.tsv'}")
+    print(f"Meta Commerce CSV feed: {meta_count} items -> {DOCS_DIR / 'meta_catalog.csv'}")
     print("URLs once published on GitHub Pages:")
     print("  Storefront: https://<username>.github.io/<repo>/")
     print("  Mobile Ops PWA: https://<username>.github.io/<repo>/ops/")

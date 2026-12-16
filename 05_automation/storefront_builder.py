@@ -166,9 +166,51 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     .ai-chip:hover {{ background: #0284c7; color: #fff; border-color: #0284c7; }}
     .ai-input-row {{ display: flex; gap: 8px; margin-top: 8px; }}
     .ai-input-row input {{ flex: 1; }}
+    .top-strip {{ background: #090d16; color: #cbd5e1; font-size: 0.74rem; padding: 6px 16px; border-bottom: 1px solid #1e293b; }}
+    .top-strip-inner {{ max-width: 1140px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }}
+    .trust-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }}
+    .trust-card {{ background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 13px; display: flex; align-items: center; gap: 10px; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }}
+    .trust-ic {{ width: 34px; height: 34px; border-radius: 9px; background: #e0f2fe; color: #0369a1; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1rem; flex: 0 0 auto; }}
+    .toolbar-row {{ display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; }}
+    .sort-tabs {{ display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }}
+    .sort-tab {{ background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 600; color: var(--muted); cursor: pointer; }}
+    .sort-tab.active {{ background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }}
+    .pin-box {{ display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }}
+    .pin-box input {{ padding: 6px 10px; font-size: 0.8rem; width: 140px; border-radius: 8px; }}
+    .card-badge-tl {{ position: absolute; top: 7px; left: 7px; background: rgba(255,255,255,0.94); color: #0f172a; font-size: 0.68rem; font-weight: 700; padding: 3px 7px; border-radius: 6px; border: 1px solid #cbd5e1; }}
+    .card-badge-tr {{ position: absolute; top: 7px; right: 7px; background: #dc2626; color: #fff; font-size: 0.68rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; }}
+    .card-cue {{ font-size: 0.72rem; color: #0369a1; font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 6px; }}
+    .cmp-btn {{ background: #f8fafc; color: #334155; border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-size: 0.7rem; font-weight: 700; cursor: pointer; }}
+    .cmp-btn.active {{ background: #0f172a; color: #fff; border-color: #0f172a; }}
+    .cmp-tray {{ position: fixed; left: 16px; bottom: 72px; z-index: 25; background: #0f172a; color: #fff; border: 1px solid #38bdf8; border-radius: 999px; padding: 8px 14px; font-size: 0.8rem; font-weight: 700; display: none; align-items: center; gap: 8px; box-shadow: 0 8px 20px rgba(15,23,42,0.3); }}
+    .cmp-tray.show {{ display: inline-flex; }}
+    .advisor-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 12px; }}
+    .advisor-card {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }}
+    .advisor-card img {{ width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }}
+    .advisor-card-body {{ padding: 12px; font-size: 0.84rem; }}
+    .brands-strip {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }}
+    .brand-pill {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; font-size: 0.78rem; font-weight: 700; color: #1e293b; }}
+    .store-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }}
+    .store-box {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 0.83rem; }}
+    .site-footer {{ background: #090d16; color: #cbd5e1; margin-top: 28px; padding: 28px 16px 24px; border-top: 3px solid #0284c7; font-size: 0.82rem; }}
+    .footer-grid {{ max-width: 1140px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px; }}
+    .footer-col h3 {{ color: #fff; font-size: 0.92rem; margin: 0 0 10px; }}
+    .footer-col ul {{ list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }}
+    .footer-col a {{ color: #94a3b8; text-decoration: none; }}
+    .footer-col a:hover {{ color: #fff; }}
+    .copyright-bar {{ max-width: 1140px; margin: 20px auto 0; padding-top: 14px; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; font-size: 0.76rem; color: #94a3b8; }}
+    .cmp-table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }}
+    .cmp-table th, .cmp-table td {{ border: 1px solid var(--border); padding: 8px; text-align: left; vertical-align: top; }}
+    .cmp-table th {{ background: #f8fafc; width: 110px; color: var(--muted); }}
   </style>
 </head>
 <body>
+  <div class="top-strip">
+    <div class="top-strip-inner">
+      <span>Delivering within <strong>20 km of Belsand (PIN 843316)</strong> within 48 hours &bull; Open Daily: {hours_display or "8:00 AM - 8:00 PM"}</span>
+      <span>100% Genuine Brand Warranty &bull; Official GST Billing{f" ({gstin})" if gstin else ""} &bull; Prepaid UPI Only</span>
+    </div>
+  </div>
   <header class="hero">
     <div class="wrap">
       <h1>{shop_name}</h1>
@@ -212,11 +254,40 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <button type="button" class="btn" style="background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);" onclick="openAiPreset('power')">🔋 Inverter Combo</button>
       </div>
     </section>
+    <section class="trust-grid">
+      <div class="trust-card"><div class="trust-ic">✓</div><div><div style="font-weight:700;font-size:0.86rem;">Official Brand Warranty</div><div style="font-size:0.74rem;color:var(--muted);">Genuine CP Plus, Okaya, Exide, Luminous &amp; Samsung</div></div></div>
+      <div class="trust-card"><div class="trust-ic">₹</div><div><div style="font-weight:700;font-size:0.86rem;">Official GST Invoice</div><div style="font-size:0.74rem;color:var(--muted);">Verified Tax Billing ({gstin or "10CRYPK8054K1Z8"})</div></div></div>
+      <div class="trust-card"><div class="trust-ic">⏱</div><div><div style="font-weight:700;font-size:0.86rem;">48h Local Delivery &amp; Setup</div><div style="font-size:0.74rem;color:var(--muted);">Belsand PIN 843316 + 20 km service zone</div></div></div>
+      <div class="trust-card"><div class="trust-ic">🔒</div><div><div style="font-weight:700;font-size:0.86rem;">Secure Prepaid UPI</div><div style="font-size:0.74rem;color:var(--muted);">Direct UPI ({upi_id or "9931084367@ybl"}) + Live Tracking</div></div></div>
+    </section>
     <div id="catChips" class="cat-chips"></div>
+    <div id="quickFilters" class="cat-chips" style="margin-top:-4px;">
+      <button type="button" class="chip active" data-qmode="all" onclick="setQuickMode('all', this)">All Items</button>
+      <button type="button" class="chip" data-qmode="u2k" onclick="setQuickMode('u2k', this)">Under ₹2,000</button>
+      <button type="button" class="chip" data-qmode="2k5k" onclick="setQuickMode('2k5k', this)">₹2,000 – ₹5,000</button>
+      <button type="button" class="chip" data-qmode="5k15k" onclick="setQuickMode('5k15k', this)">₹5,000 – ₹15,000</button>
+      <button type="button" class="chip" data-qmode="15kplus" onclick="setQuickMode('15kplus', this)">₹15,000+</button>
+      <button type="button" class="chip" data-qmode="install" onclick="setQuickMode('install', this)">Installation Available</button>
+      <button type="button" class="chip" data-qmode="priced" onclick="setQuickMode('priced', this)">Priced Now</button>
+    </div>
     <div class="controls">
       <input id="searchBox" type="search" placeholder="Search Sofa, Almirah, Cooler, TV, Inverter, Battery, CCTV..." />
       <select id="catFilter"><option value="">All Categories</option></select>
       <select id="brandFilter"><option value="">All Brands</option></select>
+    </div>
+    <div class="toolbar-row">
+      <div class="sort-tabs">
+        <span style="font-size:0.76rem;font-weight:700;color:var(--muted);margin-right:4px;">Sort By:</span>
+        <button type="button" class="sort-tab active" onclick="setSortMode('default', this)">Popularity</button>
+        <button type="button" class="sort-tab" onclick="setSortMode('price_asc', this)">Price: Low to High</button>
+        <button type="button" class="sort-tab" onclick="setSortMode('price_desc', this)">Price: High to Low</button>
+        <button type="button" class="sort-tab" onclick="setSortMode('disc_desc', this)">Highest Discount</button>
+      </div>
+      <div class="pin-box">
+        <input id="pinInput" type="text" maxlength="6" placeholder="Check PIN (843316)" value="843316" />
+        <button type="button" class="btn btn-outline" id="pinCheckBtn" style="padding:6px 10px;font-size:0.76rem;">Check</button>
+        <span id="pinResult" style="font-size:0.74rem;font-weight:700;color:#166534;">48h Delivery Available (843316)</span>
+      </div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
       <div id="countText" style="font-size:0.84rem;color:var(--muted);"></div>
@@ -227,6 +298,39 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     </div>
     <div id="grid" class="grid"></div>
     <section style="margin-top:24px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 style="margin:0;font-size:1.08rem;">Expert Showroom Advisory &amp; Local Dispatch Desk</h2>
+          <p style="margin:3px 0 0;font-size:0.82rem;color:var(--muted);">Real installation guidance, power-load planning, and 48-hour dispatch across Belsand (PIN 843316) &amp; 20 km.</p>
+        </div>
+        <button type="button" class="btn" style="background:#0f766e;" onclick="openAiModal()">Ask AI Tech Advisor</button>
+      </div>
+      <div class="advisor-grid">
+        <div class="advisor-card">
+          <img src="images/brand_advisor_cctv.jpg" alt="SS Enterprises Belsand CCTV Security Showroom Advisor" loading="lazy" />
+          <div class="advisor-card-body">
+            <strong>CCTV &amp; Networking Consultation</strong>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.79rem;">2/4/8 CP Plus HD &amp; Wi-Fi camera setup planning, DVR storage calculation &amp; live phone app configuration.</p>
+          </div>
+        </div>
+        <div class="advisor-card">
+          <img src="images/brand_advisor_power.jpg" alt="SS Enterprises Power Backup and Solar Specialist" loading="lazy" />
+          <div class="advisor-card-body">
+            <strong>Inverter, Battery &amp; Solar Load Guide</strong>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.79rem;">Side-by-side comparison of Okaya, Exide, Luminous &amp; Microtek backup duration and solar PCU options.</p>
+          </div>
+        </div>
+        <div class="advisor-card">
+          <img src="images/brand_service_team.jpg" alt="SS Enterprises Local Dispatch and Setup Team" loading="lazy" />
+          <div class="advisor-card-body">
+            <strong>Belsand 20 km Dispatch &amp; GST Support</strong>
+            <p style="margin:4px 0 0;color:var(--muted);font-size:0.79rem;">Carefully checked packaging, official GST invoice ({gstin or "10CRYPK8054K1Z8"}), and doorstep installation assistance.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
       <h2 style="margin:0 0 10px;font-size:1.05rem;">Inside Our Belsand Shop (8 Real Store Photos)</h2>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">
         <img src="images/shop_in_06.jpg" alt="SS Enterprises Belsand full shop interior" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--border);" />
@@ -239,7 +343,80 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <img src="images/shop_in_02.jpg" alt="Appliances and steel almirahs" loading="lazy" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;border:1px solid var(--border);" />
       </div>
     </section>
+
+    <section style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+      <h2 style="margin:0 0 6px;font-size:1.05rem;">Brands Available at {shop_name}</h2>
+      <div class="brands-strip">
+        <span class="brand-pill">CP Plus</span><span class="brand-pill">Okaya</span><span class="brand-pill">Exide</span>
+        <span class="brand-pill">Luminous</span><span class="brand-pill">Microtek / Amaze</span><span class="brand-pill">Samsung</span>
+        <span class="brand-pill">Xiaomi</span><span class="brand-pill">Dish TV</span><span class="brand-pill">Voltas / Bajaj</span>
+        <span class="brand-pill">Zebronics</span><span class="brand-pill">Sparsh</span><span class="brand-pill">Imou</span><span class="brand-pill">Lucas</span>
+      </div>
+      <div class="store-grid">
+        <div class="store-box">
+          <strong>Store Address &amp; Landmark</strong>
+          <p style="margin:4px 0 0;color:var(--muted);">{address}<br>Landmark: Near Belsand Middle School</p>
+        </div>
+        <div class="store-box">
+          <strong>Opening Hours &amp; Delivery Radius</strong>
+          <p style="margin:4px 0 0;color:var(--muted);">Monday – Sunday: {hours_display or "8:00 AM - 8:00 PM"}<br>Covered PINs (20 km): 843301, 843316, 843325, 843327, 843328, 843329</p>
+        </div>
+        <div class="store-box">
+          <strong>Accepted Payments &amp; Billing</strong>
+          <p style="margin:4px 0 0;color:var(--muted);">Prepaid Only: UPI ({upi_id or "9931084367@ybl"}), QR Scan &amp; Online Transfer<br>Official GSTIN: {gstin or "10CRYPK8054K1Z8"}</p>
+        </div>
+        <div class="store-box">
+          <strong>Visit, Directions &amp; Support</strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
+            {f'<a class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#16a34a;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp Support</a>' if wa_digits else ''}
+            {f'<a class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;" href="{maps_url}" target="_blank" rel="noopener">Get Directions</a>' if maps_url else ''}
+            {f'<a class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial</a>' if justdial else ''}
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div class="footer-grid">
+      <div class="footer-col">
+        <h3>{shop_name}</h3>
+        <p style="margin:0 0 8px;color:#94a3b8;line-height:1.5;">Authorized local electronics, CP Plus CCTV surveillance, Okaya/Exide/Luminous power backup, Wi-Fi networking, home appliances &amp; steel/wooden furniture store serving Belsand and surrounding 20 km.</p>
+        <div><strong>GSTIN:</strong> {gstin or "10CRYPK8054K1Z8"}</div>
+      </div>
+      <div class="footer-col">
+        <h3>Quick Categories</h3>
+        <ul>
+          <li><a href="#catChips" onclick="selectCatChip('Security & Surveillance')">CCTV &amp; Security Systems</a></li>
+          <li><a href="#catChips" onclick="selectCatChip('Home Appliances & Power Backup')">Inverters, Batteries &amp; TV</a></li>
+          <li><a href="#catChips" onclick="selectCatChip('Networking & Internet Devices')">Wi-Fi &amp; SIM Routers</a></li>
+          <li><a href="#catChips" onclick="selectCatChip('Furniture & Steel Almirah')">Sofas &amp; Steel Almirahs</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Store Policies</h3>
+        <ul>
+          <li>Payment Policy: Prepaid Only (UPI / Online)</li>
+          <li>Delivery Window: Within 48 Hours (20 km of 843316)</li>
+          <li>Warranty: Manufacturer Warranty Support on Branded Goods</li>
+          <li>Returns/Exchange: 7-Day Defective Replacement at Store</li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h3>Customer Support &amp; Portals</h3>
+        <ul>
+          <li>Call / WhatsApp: {wa_display or "+919931084367"}</li>
+          <li>Hours: {hours_display or "8:00 AM - 8:00 PM Daily"}</li>
+          <li><a href="./ops/">Staff &amp; Dealer Ops Portal</a></li>
+          <li><a href="./whatsapp/">WhatsApp Catalog Helper</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="copyright-bar">
+      <span>&copy; 2026 {shop_name}. All Rights Reserved.</span>
+      <span>All third-party brand names, logos, and trademarks are the property of their respective manufacturers.</span>
+    </div>
+  </footer>
 
   <div class="cart-bar">
     <div class="wrap" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;">
@@ -372,6 +549,21 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <div id="custOrdersList"></div>
       </div>
       <p id="custErr" style="color:#dc2626;font-size:0.8rem;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+
+  <button type="button" class="cmp-tray" id="cmpTrayBtn">⇄ Compare (<span id="cmpCount">0</span>)</button>
+
+  <div class="modal-bg" id="compareModal">
+    <div class="modal" style="max-width:740px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:1.08rem;">Side-by-Side Product Comparison</h2>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-outline" id="clearCompareBtn">Clear All</button>
+          <button type="button" class="btn btn-outline" id="closeCompareBtn">Close</button>
+        </div>
+      </div>
+      <div id="compareTableWrap"></div>
     </div>
   </div>
 
@@ -704,31 +896,104 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     }}
 
     const urlSku = new URLSearchParams(location.search).get("sku") || "";
+    let quickMode = "all";
+    let sortMode = "default";
+    const compareSet = new Set();
+
+    window.setQuickMode = function(mode, btn) {{
+      quickMode = mode;
+      document.querySelectorAll("#quickFilters .chip").forEach(b => b.classList.toggle("active", b === btn));
+      renderGrid();
+    }};
+
+    window.setSortMode = function(mode, btn) {{
+      sortMode = mode;
+      document.querySelectorAll(".sort-tab").forEach(b => b.classList.toggle("active", b === btn));
+      renderGrid();
+    }};
+
+    window.toggleCompare = function(sku) {{
+      if (compareSet.has(sku)) {{
+        compareSet.delete(sku);
+      }} else {{
+        if (compareSet.size >= 3) {{
+          alert("You can compare up to 3 products at a time.");
+          return;
+        }}
+        compareSet.add(sku);
+      }}
+      const tray = document.getElementById("cmpTrayBtn");
+      const cnt = document.getElementById("cmpCount");
+      if (cnt) cnt.textContent = String(compareSet.size);
+      if (tray) tray.classList.toggle("show", compareSet.size > 0);
+      renderGrid();
+    }};
+
+    function renderCompareModal() {{
+      const wrap = document.getElementById("compareTableWrap");
+      const list = [...compareSet].map(s => ITEMS.find(x => x["Master SKU"] === s)).filter(Boolean);
+      if (!list.length) {{
+        wrap.innerHTML = `<p style="color:var(--muted);">Select up to 3 items using the ⇄ Compare button on product cards.</p>`;
+        return;
+      }}
+      wrap.innerHTML = `<div style="overflow-x:auto;"><table class="cmp-table">
+        <tr><th>Product</th>${{list.map(i => `<td><strong>${{escHtml(i["Item Name"])}}</strong><br><small style="color:var(--muted);">${{i["Master SKU"]}}</small></td>`).join("")}}</tr>
+        <tr><th>Brand</th>${{list.map(i => `<td>${{escHtml(i.Brand)}}</td>`).join("")}}</tr>
+        <tr><th>Category</th>${{list.map(i => `<td>${{escHtml(i.Category)}}</td>`).join("")}}</tr>
+        <tr><th>Price</th>${{list.map(i => `<td>${{formatPriceHtml(i)}}</td>`).join("")}}</tr>
+        <tr><th>Installation</th>${{list.map(i => `<td>${{i["Installation Available"] === "Yes" ? "Available locally" : "Self / Store Guidance"}}</td>`).join("")}}</tr>
+        <tr><th>Details</th>${{list.map(i => `<td>${{escHtml(i["Customer Description"])}}</td>`).join("")}}</tr>
+        <tr><th>Action</th>${{list.map(i => `<td><button type="button" class="btn" style="padding:5px 9px;font-size:0.75rem;" onclick="addToCart('${{i["Master SKU"]}}')">+ Add to Cart</button></td>`).join("")}}</tr>
+      </table></div>`;
+    }}
 
     function renderGrid() {{
       renderCatChips();
       const q = searchBox.value.trim().toLowerCase();
       const cat = catFilter.value;
       const brand = brandFilter.value;
-      const filtered = ITEMS.filter(i =>
-        (!cat || i.Category === cat) &&
-        (!brand || i.Brand === brand) &&
-        (!q || (i["Item Name"] + " " + i.Brand + " " + i.Category + " " + i["Master SKU"] + " " + i["Customer Description"]).toLowerCase().includes(q))
-      );
+      let filtered = ITEMS.filter(i => {{
+        if (cat && i.Category !== cat) return false;
+        if (brand && i.Brand !== brand) return false;
+        if (q && !(i["Item Name"] + " " + i.Brand + " " + i.Category + " " + i["Master SKU"] + " " + i["Customer Description"]).toLowerCase().includes(q)) return false;
+        const p = Number(i["Selling Price"] || 0);
+        if (quickMode === "u2k" && !(p > 0 && p <= 2000)) return false;
+        if (quickMode === "2k5k" && !(p >= 2000 && p <= 5000)) return false;
+        if (quickMode === "5k15k" && !(p >= 5000 && p <= 15000)) return false;
+        if (quickMode === "15kplus" && !(p >= 15000)) return false;
+        if (quickMode === "install" && i["Installation Available"] !== "Yes") return false;
+        if (quickMode === "priced" && !(p > 0)) return false;
+        return true;
+      }});
+      if (sortMode === "price_asc") {{
+        filtered = [...filtered].sort((a, b) => (Number(a["Selling Price"] || 0) || 9e9) - (Number(b["Selling Price"] || 0) || 9e9));
+      }} else if (sortMode === "price_desc") {{
+        filtered = [...filtered].sort((a, b) => Number(b["Selling Price"] || 0) - Number(a["Selling Price"] || 0));
+      }} else if (sortMode === "disc_desc") {{
+        filtered = [...filtered].sort((a, b) => Number(b["Discount %"] || 0) - Number(a["Discount %"] || 0));
+      }}
       document.getElementById("countText").textContent = `Showing ${{filtered.length}} of ${{ITEMS.length}} products`;
       grid.innerHTML = filtered.map(i => {{
         const sku = i["Master SKU"];
         const qty = cart[sku] || 0;
         const gal = getGalleryList(i);
+        const disc = Number(i["Discount %"] || 0);
+        const badgeTl = i["Installation Available"] === "Yes" ? `<span class="card-badge-tl">Local Install</span>` : `<span class="card-badge-tl">Brand Warranty</span>`;
+        const badgeTr = disc > 0 ? `<span class="card-badge-tr">-${{disc}}%</span>` : "";
         const imgHtml = gal.length
-          ? `<div class="thumb-wrap" onclick="openGallery('${{sku}}')"><img src="${{gal[0]}}" alt="${{i["Item Name"]}}" loading="lazy" />${{gal.length > 1 ? `<span class="gal-badge">+${{gal.length}} Photos</span>` : ""}}</div>`
+          ? `<div class="thumb-wrap" onclick="openGallery('${{sku}}')"><img src="${{gal[0]}}" alt="${{i["Item Name"]}}" loading="lazy" />${{badgeTl}}${{badgeTr}}${{gal.length > 1 ? `<span class="gal-badge">+${{gal.length}} Photos</span>` : ""}}</div>`
           : "";
+        const cmpActive = compareSet.has(sku) ? "active" : "";
         const waIconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.22-3.76.99 1-3.66-.24-.38a9.87 9.87 0 0 1-1.51-5.25c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.88 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
         return `<article class="card ${{urlSku === sku ? "sku-focus" : ""}}" id="card-${{sku}}">
           ${{imgHtml}}
           <div class="meta-row"><span>${{sku}}</span><span class="brand-tag">${{i.Brand}}</span></div>
           <h2>${{i["Item Name"]}}</h2>
           <p>${{i["Customer Description"]}}</p>
+          <div class="card-cue">
+            <span>48h Delivery &bull; GST Bill</span>
+            <button type="button" class="cmp-btn ${{cmpActive}}" onclick="toggleCompare('${{sku}}')">${{cmpActive ? "✓ Compared" : "⇄ Compare"}}</button>
+          </div>
           <div class="card-foot">
             ${{formatPriceHtml(i)}}
             <div style="display:flex;gap:6px;align-items:center;">
@@ -1401,7 +1666,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       const synonyms = {{
         cctv: ["cctv", "camera", "camra", "dvr", "nvr", "dome", "bullet", "surveillance", "suraksha", "night", "cp plus", "sparsh", "imou", "dukan", "shop", "कैमरा"],
         power: ["inverter", "invater", "battery", "betry", "backup", "bijli", "light", "solar", "okaya", "exide", "luminous", "microtek", "amaze", "tubular", "इन्वर्टर", "बैटरी", "सोलर"],
-        wifi: ["wifi", "wi-fi", "router", "sim", "internet", "net", "network", "mesh", "extender", "gaon", "village", "fiber", "वाईफाई", "राउटर"],
+        wifi: ["wifi", "wi-fi", "router", "sim", "internet", "net", "network", "mesh wi", "mesh router", "extender", "gaon", "village", "fiber", "वाईफाई", "राउटर"],
         smart: ["smart", "lock", "doorbell", "biometric", "fingerprint", "plug", "switch", "bulb", "alexa", "voice"],
         tv: ["tv", "led", "samsung", "xiaomi", "mi", "dish", "dth", "setup box", "hd", "43", "32", "टीवी"],
         furniture: ["sofa", "almirah", "almari", "cupboard", "wardrobe", "locker", "furniture", "showcase", "सोफा", "अलमारी"],
@@ -1473,6 +1738,36 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     document.getElementById("heroAiOpenBtn")?.addEventListener("click", openAiModal);
     document.getElementById("bannerAiOpenBtn")?.addEventListener("click", openAiModal);
     document.getElementById("closeAiModalBtn")?.addEventListener("click", () => aiModal.classList.remove("open"));
+    document.getElementById("cmpTrayBtn")?.addEventListener("click", () => {{
+      renderCompareModal();
+      document.getElementById("compareModal").classList.add("open");
+    }});
+    document.getElementById("closeCompareBtn")?.addEventListener("click", () => {{
+      document.getElementById("compareModal").classList.remove("open");
+    }});
+    document.getElementById("clearCompareBtn")?.addEventListener("click", () => {{
+      compareSet.clear();
+      document.getElementById("cmpCount").textContent = "0";
+      document.getElementById("cmpTrayBtn").classList.remove("show");
+      document.getElementById("compareModal").classList.remove("open");
+      renderGrid();
+    }});
+    document.getElementById("pinCheckBtn")?.addEventListener("click", () => {{
+      const pin = (document.getElementById("pinInput")?.value || "").replace(/\\D/g, "").slice(0, 6);
+      const res = document.getElementById("pinResult");
+      if (!res) return;
+      const covered = new Set(["843301", "843316", "843325", "843327", "843328", "843329"]);
+      if (covered.has(pin)) {{
+        res.style.color = "#166534";
+        res.textContent = `48h Local Delivery Available (${{pin}})`;
+      }} else if (pin.length === 6) {{
+        res.style.color = "#b45309";
+        res.textContent = `20km limit around 843316 — confirm PIN ${{pin}} on WhatsApp`;
+      }} else {{
+        res.style.color = "#dc2626";
+        res.textContent = "Enter 6-digit PIN code";
+      }}
+    }});
     document.getElementById("aiPromptForm")?.addEventListener("submit", (e) => {{
       e.preventDefault();
       const val = aiPromptIn.value.trim();
