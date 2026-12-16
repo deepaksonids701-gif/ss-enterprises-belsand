@@ -49,7 +49,7 @@
 - [x] Build zero-cost interactive **SS Smart Tech Advisor (AI Assistant)** widget (`#aiAdvisorModal` + floating launcher) reading live catalog `ITEMS`
 - [x] Support Hindi/Hinglish/English need-matching (CCTV kits, Inverter+Battery backup, Wi-Fi/SIM routers, Smart Home, TV/Appliances/Furniture, Budget finder)
 - [x] Direct `+ Add to Cart`, `View Photos`, and pre-filled `Ask on WhatsApp` actions inside assistant recommendations
-- [ ] Rebuild `docs/` and verify live on GitHub Pages
+- [x] Rebuild `docs/` and verify live on GitHub Pages
 
 ### Step 2: AI Brand Advisor Models (Zero-Owner-Face, 7 Rules)
 - [ ] Define 3 consistent AI Brand Models (Showroom Tech Advisor, Power Backup & Solar Specialist, Delivery & Community Trust Visual)

@@ -1407,15 +1407,17 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         furniture: ["sofa", "almirah", "almari", "cupboard", "wardrobe", "locker", "furniture", "showcase", "सोफा", "अलमारी"],
         appliances: ["fridge", "refrigerator", "washer", "washing", "cooler", "fan", "pankha", "geyser", "heater", "induction", "gas", "stove", "chulha", "speaker", "dj", "zebronics", "torch", "mosquito", "racket", "extension", "कूलर", "फ्रिज", "पंखा"]
       }};
-      const tokens = q.split(/[\\s,?.!]+/).filter(Boolean);
-      const underMatch = q.match(/(?:under|below|kam|me|upto)\\s*(?:rs\\.?|₹)?\\s*(\\d{{3,5}})/i);
+      const stopWords = new Set(["me", "ke", "ka", "ki", "ko", "se", "pe", "par", "hai", "hain", "ho", "aur", "ya", "to", "toh", "the", "for", "and", "with", "need", "want", "liye", "chahiye", "lena", "wale", "wala", "ek", "do", "kam"]);
+      const allowTwo = new Set(["tv", "ac", "4g", "5g", "mi", "dj", "hd"]);
+      const tokens = q.split(/[\\s,?.!]+/).filter(t => t && !stopWords.has(t) && (t.length >= 3 || allowTwo.has(t)));
+      const underMatch = q.match(/(?:under|below|kam|upto)\\s*(?:rs\\.?|₹)?\\s*(\\d{{3,5}})/i);
       const maxBudget = underMatch ? Number(underMatch[1]) : 0;
 
       const scored = ITEMS.map(item => {{
         const hay = `${{item["Item Name"]}} ${{item.Brand}} ${{item.Category}} ${{item["Customer Description"]}} ${{item["Master SKU"]}}`.toLowerCase();
         let score = 0;
         tokens.forEach(t => {{
-          if (t.length >= 2 && hay.includes(t)) score += 6;
+          if (hay.includes(t)) score += 6;
         }});
         Object.values(synonyms).forEach(group => {{
           const userHit = group.some(w => q.includes(w));
