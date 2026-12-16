@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SS Enterprises Belsand — Google Business Profile Setup Kit</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --border:#e2e8f0; --text:#0f172a; --muted:#475569; --blue:#0284c7; --green:#16a34a; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui,-apple-system,Segoe UI,sans-serif; background:var(--bg); color:var(--text); padding:18px 14px 56px; }
+    .wrap { max-width:920px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; }
+    h1 { margin:0 0 4px; font-size:1.35rem; }
+    h2 { margin:0 0 10px; font-size:1.05rem; color:var(--blue); }
+    .sub { margin:0; color:var(--muted); font-size:0.88rem; }
+    .row { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font-size:0.88rem; }
+    .row:last-child { border-bottom:0; }
+    .btn { padding:6px 11px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; font-size:0.78rem; font-weight:600; cursor:pointer; flex-shrink:0; }
+    .btn:hover { background:#e0f2fe; border-color:var(--blue); }
+    .photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+    .photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; border:1px solid var(--border); }
+    .toast { position:fixed; bottom:18px; right:18px; background:var(--green); color:#fff; padding:9px 14px; border-radius:8px; font-size:0.84rem; opacity:0; transition:opacity 0.2s; pointer-events:none; }
+    .toast.show { opacity:1; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="card">
+      <h1>SS Enterprises Belsand — Google Business Profile Kit</h1>
+      <p class="sub">Open <a href="https://business.google.com/create" target="_blank" rel="noopener">business.google.com/create</a> and copy-paste each field below. After verification, wait 7 days to transfer Primary Ownership to the shop dealer.</p>
+    </header>
+
+    <section class="card">
+      <h2>1. Core Business Details (1-Tap Copy)</h2>
+      <div id="fieldsRoot"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Services to Add Inside Profile</h2>
+      <div id="servicesRoot"></div>
+    </section>
+
+    <section class="card">
+      <h2>3. First 3 Free Google Updates / Posts</h2>
+      <div id="postsRoot"></div>
+    </section>
+
+    <section class="card">
+      <h2>4. 8 Real Shop Interior Photos Ready for Upload</h2>
+      <p class="sub" style="margin-bottom:10px;">Saved in workspace: <code>04_website_and_seo/gbp_photos/</code>. Add 1-2 exterior signboard photos on-site during verification.</p>
+      <div class="photos">
+        <img src="../images/banner_ss_enterprises.jpg" alt="SS Enterprises Belsand Official Banner" loading="lazy" />
+        <img src="../images/banner_dinesh_shop.jpg" alt="SS Enterprises &amp; Dinesh Pe Phone Banner" loading="lazy" />
+        <img src="../images/shop_in_06.jpg" alt="Full Shop Interior" loading="lazy" />
+        <img src="../images/shop_in_05.jpg" alt="Microtek Luminous Okaya Batteries & Counter" loading="lazy" />
+        <img src="../images/shop_in_08.jpg" alt="Samsung Crystal UHD & Xiaomi Google TV" loading="lazy" />
+        <img src="../images/shop_in_01.jpg" alt="Electronics & Imou Camera Shelves" loading="lazy" />
+        <img src="../images/shop_in_04.jpg" alt="Air Coolers, Fans & CP Plus Stock" loading="lazy" />
+        <img src="../images/shop_in_03.jpg" alt="Microtek Amaze Inverters & Party Speakers" loading="lazy" />
+        <img src="../images/shop_in_07.jpg" alt="Tubular Batteries Close-up" loading="lazy" />
+        <img src="../images/shop_in_02.jpg" alt="Appliances & Almirahs" loading="lazy" />
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>5. Primary Ownership Transfer Steps (After Verification)</h2>
+      <ol style="font-size:0.86rem;line-height:1.65;color:var(--muted);margin:0;padding-left:18px;">
+        <li>Create &amp; verify the profile under your temporary Google account at <code>business.google.com</code>.</li>
+        <li>Open <strong>Menu (3 dots) &rarr; Business Profile settings &rarr; People and access &rarr; Add</strong>.</li>
+        <li>Enter the Shop Owner's Gmail address and set role to <strong>Owner</strong>.</li>
+        <li>Wait <strong>7 days</strong> (Google security rule for new owners), then set the Shop Owner as <strong>Primary owner</strong> and remove yourself if desired.</li>
+      </ol>
+    </section>
+  </div>
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const FIELDS = [
+      ["Business Name", "SS Enterprises Belsand"],
+      ["Primary Category", "CCTV Dealer"],
+      ["Additional Categories", "Electronics Store, Battery Store, Appliance Store, Furniture Store, Networking Equipment"],
+      ["Address", "07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar"],
+      ["Service Areas", "Belsand, Sitamarhi, Parsauni, Riga, Runnisaidpur, Bajpatti"],
+      ["Phone Number", "+919931084367"],
+      ["Hours (Daily)", "8:00 AM - 8:00 PM (Mon - Sun)"],
+      ["Website URL", "https://deepaksonids701-gif.github.io/ss-enterprises-belsand/"],
+      ["GSTIN (Verification Reference)", "10CRYPK8054K1Z8"],
+      ["Business Description", "SS Enterprises Belsand is a trusted electronics, security, and power backup dealer near Belsand Middle School, Sitamarhi (PIN 843316). We offer genuine CP Plus & Imou CCTV cameras with 2/4/8 camera installation and mobile live view, Okaya, Exide, Luminous, Microtek & Amaze inverters and tubular batteries, Samsung & Xiaomi Smart LED TVs, Dish TV & Airtel DTH setups, Wi-Fi routers, Smart Home automation, refrigerators, coolers, fans, and home appliances. Prepaid UPI (9931084367@ybl), brand warranty, and prompt local support available across Belsand & Sitamarhi."]
+    ];
+    const SERVICES = [
+      "CP Plus, Sparsh & Imou CCTV Installation (2/4/8 Camera Combos + Mobile Live View)",
+      "Inverter, Solar PCU & Tubular Battery Sales (Okaya, Exide, Luminous, Microtek, Amaze)",
+      "Smart LED TV & DTH Setup (Samsung, Xiaomi, Dish TV, Airtel Digital TV)",
+      "Home Appliances & Cooling (Refrigerators, Semi-Auto Washing Machines, Air Coolers, Fans, Geysers, Induction)",
+      "Furniture & Steel Almirahs (Steel Almirahs with Mirror, Wooden Dressing Showcase, Fabric & Velvet Sofas)",
+      "Wi-Fi Routers & Networking Setup (Dual-Band, Mesh, 4G/5G SIM Routers) & Trolley DJ Speakers"
+    ];
+    const POSTS = [
+      "24x7 Shop & Home Security in Belsand! Genuine CP Plus & Imou CCTV setups with mobile live view and clean installation. Visit near Belsand Middle School or WhatsApp +919931084367.",
+      "Beat power cuts in Belsand & Sitamarhi! Genuine Okaya, Exide, Luminous & Microtek tubular batteries and pure sine wave inverters in stock with brand warranty.",
+      "Upgrade your home with Samsung & Xiaomi Smart LED TVs, Dish TV DTH setups, Air Coolers, Fans, and Wi-Fi routers at SS Enterprises Belsand (Open daily 8 AM - 8 PM)."
+    ];
+
+    function showToast(m) {
+      const t = document.getElementById("toast");
+      t.textContent = m;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 1500);
+    }
+    window.cp = async function(val, label) {
+      await navigator.clipboard.writeText(val);
+      showToast(label + " copied!");
+    };
+
+    document.getElementById("fieldsRoot").innerHTML = FIELDS.map(([k, v]) => `
+      <div class="row">
+        <div><strong>${k}:</strong><br><span style="color:var(--muted);">${v}</span></div>
+        <button class="btn" onclick='cp(${JSON.stringify(v)}, ${JSON.stringify(k)})'>Copy</button>
+      </div>
+    `).join("");
+
+    document.getElementById("servicesRoot").innerHTML = SERVICES.map((s, i) => `
+      <div class="row">
+        <div>${i + 1}. ${s}</div>
+        <button class="btn" onclick='cp(${JSON.stringify(s)}, "Service")'>Copy</button>
+      </div>
+    `).join("");
+
+    document.getElementById("postsRoot").innerHTML = POSTS.map((p, i) => `
+      <div class="row">
+        <div><strong>Post ${i + 1}:</strong> ${p}</div>
+        <button class="btn" onclick='cp(${JSON.stringify(p)}, "Post")'>Copy</button>
+      </div>
+    `).join("");
+  </script>
+</body>
+</html>
