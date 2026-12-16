@@ -60,6 +60,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     areas = html.escape(", ".join(loc.get("target_areas", ["Belsand", "Sitamarhi"])))
     justdial = html.escape(profile.get("online_listings", {}).get("justdial_shortlink", ""))
     maps_url = html.escape((loc.get("google_maps_url") or "").strip())
+    gbp_raw = (profile.get("online_listings", {}).get("google_business_profile") or "").strip()
+    google_shop_url = html.escape(gbp_raw if (gbp_raw and "[FILL" not in gbp_raw) else (loc.get("google_maps_url") or "").strip())
     site_verif = html.escape((profile.get("online_listings", {}).get("google_site_verification") or "").strip())
     wa_raw = (profile.get("contact", {}).get("whatsapp_number") or "").strip()
     wa_display = html.escape(wa_raw) if wa_raw and "[FILL" not in wa_raw else ""
@@ -227,7 +229,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer / Manager Login</button>
         <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Open Dealer Dashboard (Ops)</a>
         {f'<span class="pill">GSTIN: {gstin}</span>' if gstin else ''}
-        {f'<a class="pill" style="color:#bae6fd;text-decoration:none;font-weight:600;" href="{maps_url}" target="_blank" rel="noopener">Shop Map Location</a>' if maps_url else ''}
+        {f'<a class="pill" style="background:#1a73e8;color:#fff;text-decoration:none;font-weight:700;" href="{google_shop_url}" target="_blank" rel="noopener">Google Shop &amp; Map</a>' if google_shop_url else ''}
         {f'<a class="pill" style="color:#fff;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial Listing</a>' if justdial else ''}
       </div>
     </div>
@@ -369,6 +371,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
           <strong>Visit, Directions &amp; Support</strong>
           <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
             {f'<a class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#16a34a;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp Support</a>' if wa_digits else ''}
+            {f'<a class="btn" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;background:#1a73e8;" href="{google_shop_url}" target="_blank" rel="noopener">Google Shop</a>' if google_shop_url else ''}
             {f'<a class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;" href="{maps_url}" target="_blank" rel="noopener">Get Directions</a>' if maps_url else ''}
             {f'<a class="btn btn-outline" style="padding:5px 10px;font-size:0.75rem;text-decoration:none;" href="{justdial}" target="_blank" rel="noopener">Justdial</a>' if justdial else ''}
           </div>
@@ -407,6 +410,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <ul>
           <li>Call / WhatsApp: {wa_display or "+919931084367"}</li>
           <li>Hours: {hours_display or "8:00 AM - 8:00 PM Daily"}</li>
+          {f'<li><a href="{google_shop_url}" target="_blank" rel="noopener">Google Shop (Maps &amp; Reviews)</a></li>' if google_shop_url else ''}
+          {f'<li><a href="{justdial}" target="_blank" rel="noopener">Justdial Store Listing</a></li>' if justdial else ''}
           <li><a href="./ops/">Staff &amp; Dealer Ops Portal</a></li>
           <li><a href="./whatsapp/">WhatsApp Catalog Helper</a></li>
         </ul>
