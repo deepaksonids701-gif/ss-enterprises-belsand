@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SS Enterprises Belsand — Setup Checklist</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.14);
+      --blue: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 64px;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+    }
+    h1 { margin: 0 0 6px; font-size: 1.45rem; }
+    .subtitle { color: var(--muted); font-size: 0.92rem; margin: 0 0 16px; }
+    .progress-wrap {
+      background: #0b1220;
+      border-radius: 999px;
+      height: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8);
+      transition: width 0.25s ease;
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    button, .filter-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    button:hover { background: var(--surface-hover); border-color: var(--blue); }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: #86efac; }
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    .add-row input, .add-row select {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+    }
+    .add-row input { flex: 1; }
+    .phase {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      margin-bottom: 16px;
+    }
+    .phase-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .phase h2 { margin: 0; font-size: 1.05rem; color: var(--blue); }
+    .phase-count { font-size: 0.82rem; color: var(--muted); }
+    .task {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s;
+      user-select: none;
+    }
+    .task:hover { background: var(--surface-hover); }
+    .task input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .task-label { flex: 1; font-size: 0.94rem; }
+    .task.done .task-label {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #16a34a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>SS Enterprises Belsand — Setup & Automation Checklist</h1>
+      <p class="subtitle">Click any item to tick it off. Progress saves automatically in your browser.</p>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="stats-row">
+        <span id="statsText">0 / 0 tasks completed (0%)</span>
+        <span id="lastSaved" style="color: var(--muted); font-size: 0.82rem;"></span>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="pending">Pending</button>
+      <button class="filter-btn" data-filter="done">Completed</button>
+      <button id="copyProgressBtn" style="margin-left:auto;">Copy Progress Summary</button>
+      <button id="exportJsonBtn">Export JSON</button>
+      <button id="resetBtn">Reset Ticks</button>
+    </div>
+
+    <form class="add-row" id="addTaskForm">
+      <select id="newPhaseSelect" aria-label="Phase"></select>
+      <input id="newTaskInput" type="text" placeholder="Add a custom task..." required />
+      <button type="submit">+ Add</button>
+    </form>
+
+    <main id="checklistRoot"></main>
+  </div>
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    const STORAGE_KEY = "ss_enterprises_belsand_checklist_v1";
+
+    const DEFAULT_PHASES = [
+      {
+        id: "p1",
+        title: "Phase 1: Business Identity & Prerequisites",
+        tasks: [
+          { id: "p1_1", text: "Collect Belsand shop full address and landmark (PIN 843316)" },
+          { id: "p1_2", text: "Collect WhatsApp Business number and calling phone number" },
+          { id: "p1_3", text: "Confirm shop opening and closing hours" },
+          { id: "p1_4", text: "Collect GSTIN (if registered) and UPI ID / bank details" },
+          { id: "p1_5", text: "Fill all [FILL: ...] fields in config/business_profile.json" },
+          { id: "p1_6", text: "Gather product photos and shop logo / banner assets" }
+        ]
+      },
+      {
+        id: "p2",
+        title: "Phase 2: Inventory & Digital Catalog (Google Sheets)",
+        tasks: [
+          { id: "p2_1", text: "Prepare product list (Master SKU, Item Name, Category, Stock Qty, Cost Price, MRP, Selling Price, HSN Code, GST %)" },
+          { id: "p2_2", text: "Fill 01_inventory/inventory_catalog_template.csv for all 4 categories" },
+          { id: "p2_3", text: "Import CSV into Google Sheets as Master Digital Catalog" },
+          { id: "p2_4", text: "Set minimum reorder buffer stock (1-2 pieces) per item" },
+          { id: "p2_5", text: "Start daily counter sales & online order stock in/out tracking" },
+          { id: "p2_6", text: "Run python 05_automation/setup_audit.py to verify readiness" }
+        ]
+      },
+      {
+        id: "p3",
+        title: "Phase 3: WhatsApp Business & Catalog Setup",
+        tasks: [
+          { id: "p3_1", text: "Complete WhatsApp Business profile (location, hours, contact, website link)" },
+          { id: "p3_2", text: "Create Collection 1: CCTV & Security Kits (CP Plus 2/4/8 camera combos + installation)" },
+          { id: "p3_3", text: "Create Collection 2: Wi-Fi Routers & Internet Setup" },
+          { id: "p3_4", text: "Create Collection 3: Smart Home Automation" },
+          { id: "p3_5", text: "Create Collection 4: Power Backup & Home Appliances" },
+          { id: "p3_6", text: "Set Greeting Message & Quick Replies (/cctv, /wifi, /cod, /feedback)" },
+          { id: "p3_7", text: "Create CRM labels: New Order, Site Survey / Installation, Installation Scheduled, Out for Delivery, Paid, Pending" }
+        ]
+      },
+      {
+        id: "p4",
+        title: "Phase 4: Local SEO, Social Pages & Website",
+        tasks: [
+          { id: "p4_1", text: "List shop on Google Business Profile (CCTV Dealer, Electronics Store, Networking Equipment)" },
+          { id: "p4_2", text: "Create Facebook & Instagram pages named 'SS Enterprises Belsand' with clear bio" },
+          { id: "p4_3", text: "Set up mobile-friendly e-commerce store (Shopify / WooCommerce) with custom domain" },
+          { id: "p4_4", text: "Enable UPI (Razorpay / Cashfree), local COD (Belsand & Sitamarhi), and GST invoicing" }
+        ]
+      },
+      {
+        id: "p5",
+        title: "Phase 5: Geo-Targeted Ads & Creative Production",
+        tasks: [
+          { id: "p5_1", text: "Generate lifestyle backgrounds with 'no random text' and negative space" },
+          { id: "p5_2", text: "Prepare 1:1 (Feed), 9:16 (Reels/Stories), and high-res WhatsApp Status creatives" },
+          { id: "p5_3", text: "Add price, combo offer, shop name, and WhatsApp number overlays in Canva / Figma" },
+          { id: "p5_4", text: "Create Hindi / Bhojpuri / Maithili ad variants & 30s Reels with voiceover + WhatsApp CTA" },
+          { id: "p5_5", text: "Launch Click-to-WhatsApp ads targeting Belsand (843316) + 10-20 km radius" }
+        ]
+      },
+      {
+        id: "p6",
+        title: "Phase 6: Conversion Funnel & Retention Automation",
+        tasks: [
+          { id: "p6_1", text: "Test Click-to-WhatsApp ad -> Greeting -> Catalog -> COD/UPI order flow" },
+          { id: "p6_2", text: "Track daily orders with CRM labels and sync stock in Google Sheets" },
+          { id: "p6_3", text: "Collect post-delivery feedback, save customer numbers, and run WhatsApp Broadcast loops" }
+        ]
+      }
+    ];
+
+    let state = loadState();
+    let currentFilter = "all";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.checked === "object") {
+            return {
+              checked: parsed.checked || {},
+              customTasks: Array.isArray(parsed.customTasks) ? parsed.customTasks : [],
+              updatedAt: parsed.updatedAt || ""
+            };
+          }
+        }
+      } catch (e) {}
+      return { checked: {}, customTasks: [], updatedAt: "" };
+    }
+
+    function saveState() {
+      state.updatedAt = new Date().toLocaleString();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    function getAllPhases() {
+      return DEFAULT_PHASES.map(phase => ({
+        ...phase,
+        tasks: [
+          ...phase.tasks,
+          ...state.customTasks.filter(t => t.phaseId === phase.id)
+        ]
+      }));
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function render() {
+      const phases = getAllPhases();
+      const root = document.getElementById("checklistRoot");
+      root.innerHTML = "";
+
+      let total = 0;
+      let done = 0;
+
+      phases.forEach(phase => {
+        const phaseTotal = phase.tasks.length;
+        const phaseDone = phase.tasks.filter(t => !!state.checked[t.id]).length;
+        total += phaseTotal;
+        done += phaseDone;
+
+        const visibleTasks = phase.tasks.filter(t => {
+          const isDone = !!state.checked[t.id];
+          if (currentFilter === "pending") return !isDone;
+          if (currentFilter === "done") return isDone;
+          return true;
+        });
+
+        if (visibleTasks.length === 0 && currentFilter !== "all") return;
+
+        const section = document.createElement("section");
+        section.className = "phase";
+
+        const header = document.createElement("div");
+        header.className = "phase-header";
+        header.innerHTML = `<h2>${phase.title}</h2><span class="phase-count">${phaseDone} / ${phaseTotal} done</span>`;
+        section.appendChild(header);
+
+        visibleTasks.forEach(task => {
+          const isDone = !!state.checked[task.id];
+          const label = document.createElement("label");
+          label.className = "task" + (isDone ? " done" : "");
+
+          const checkbox = document.createElement("input");
+          checkbox.type = "checkbox";
+          checkbox.checked = isDone;
+          checkbox.addEventListener("change", () => {
+            state.checked[task.id] = checkbox.checked;
+            saveState();
+          });
+
+          const span = document.createElement("span");
+          span.className = "task-label";
+          span.textContent = task.text;
+
+          label.appendChild(checkbox);
+          label.appendChild(span);
+          section.appendChild(label);
+        });
+
+        root.appendChild(section);
+      });
+
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("progressBar").style.width = pct + "%";
+      document.getElementById("statsText").textContent = `${done} / ${total} tasks completed (${pct}%)`;
+      document.getElementById("lastSaved").textContent = state.updatedAt ? `Saved: ${state.updatedAt}` : "Ready";
+    }
+
+    function initPhaseDropdown() {
+      const select = document.getElementById("newPhaseSelect");
+      DEFAULT_PHASES.forEach(p => {
+        const opt = document.createElement("option");
+        opt.value = p.id;
+        opt.textContent = p.title.split(":")[0];
+        select.appendChild(opt);
+      });
+    }
+
+    document.querySelectorAll(".filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+
+    document.getElementById("addTaskForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const input = document.getElementById("newTaskInput");
+      const phaseId = document.getElementById("newPhaseSelect").value;
+      const text = input.value.trim();
+      if (!text) return;
+      state.customTasks.push({ id: "c_" + Date.now(), phaseId, text });
+      input.value = "";
+      saveState();
+    });
+
+    document.getElementById("copyProgressBtn").addEventListener("click", async () => {
+      const phases = getAllPhases();
+      const lines = ["# SS Enterprises Belsand — Progress Update"];
+      phases.forEach(p => {
+        lines.push(`\n## ${p.title}`);
+        p.tasks.forEach(t => {
+          lines.push(`- [${state.checked[t.id] ? "x" : " "}] ${t.text}`);
+        });
+      });
+      await navigator.clipboard.writeText(lines.join("\n"));
+      showToast("Progress copied in Markdown for AI!");
+    });
+
+    document.getElementById("exportJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ss_enterprises_checklist_backup.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      if (confirm("Reset all ticks?")) {
+        state.checked = {};
+        saveState();
+      }
+    });
+
+    initPhaseDropdown();
+    render();
+  </script>
+</body>
+</html>

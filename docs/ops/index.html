@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0284c7" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <title>SS Enterprises Belsand — Ops Management App</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --content: #0b1220; --border: #334155;
+      --text: #f1f5f9; --muted: #94a3b8; --primary: #38bdf8; --green: #22c55e; --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding: 14px 12px 64px; }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    header { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 1.2rem; }
+    .sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+    .role-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+    .role-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; font-size: 0.84rem; font-weight: 600; }
+    .role-btn.active { background: var(--primary); color: #0f172a; border-color: var(--primary); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .kpi-label { font-size: 0.76rem; color: var(--muted); }
+    .kpi-val { font-size: 1.3rem; font-weight: 700; margin-top: 4px; }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; }
+    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .panel h2 { margin: 0; font-size: 1rem; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn { padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 0.84rem; }
+    .tab-btn.active { background: #0284c7; border-color: #0284c7; color: #fff; }
+    input, select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--content); color: var(--text); font-size: 0.85rem; }
+    .btn { padding: 8px 12px; border-radius: 8px; border: 0; background: #0284c7; color: #fff; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+    .btn-green { background: #16a34a; }
+    .btn-outline { background: var(--content); border: 1px solid var(--border); color: var(--text); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 680px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--content); border: 1px solid var(--border); }
+    .low { color: #fbbf24; border-color: #f59e0b; }
+    .ok { color: #4ade80; border-color: #22c55e; }
+    .qty-btn { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; }
+    .num-in { width: 74px; padding: 4px 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>SS Enterprises Belsand — Multi-Role Ops App</h1>
+        <p class="sub" id="roleSubtitle">Demo Mode (Local PWA Persistence • Syncs to Cloud in Step 6)</p>
+      </div>
+      <div class="role-bar" role="group" aria-label="Select Role">
+        <button class="role-btn active" data-role="owner">Owner</button>
+        <button class="role-btn" data-role="manager">Manager</button>
+        <button class="role-btn" data-role="staff">Staff</button>
+      </div>
+    </header>
+
+    <section class="kpis" id="kpiGrid"></section>
+
+    <div class="tabs" id="tabBar">
+      <button class="tab-btn active" data-tab="orders">Orders &amp; Quick Sale</button>
+      <button class="tab-btn" data-tab="inventory">Inventory &amp; Rates</button>
+      <button class="tab-btn" data-tab="alerts">Low-Stock &amp; CRM</button>
+    </div>
+
+    <section class="panel" id="ordersPanel">
+      <div class="panel-head">
+        <h2>Log Counter / WhatsApp Order</h2>
+        <button class="btn btn-outline" id="exportOrdersBtn">Export Orders CSV</button>
+      </div>
+      <form id="orderForm" class="form-grid" style="margin-bottom:14px;">
+        <select id="ordSku" required></select>
+        <input id="ordQty" type="number" min="1" value="1" placeholder="Qty" required />
+        <input id="ordCust" type="text" placeholder="Customer Name" required />
+        <input id="ordArea" type="text" placeholder="Area (Belsand, Sitamarhi...)" required />
+        <select id="ordPay"><option value="COD">COD</option><option value="UPI">UPI</option></select>
+        <select id="ordStatus">
+          <option value="New Order">New Order</option>
+          <option value="Site Survey / Installation">Site Survey / Installation</option>
+          <option value="Installation Scheduled">Installation Scheduled</option>
+          <option value="Out for Delivery">Out for Delivery</option>
+          <option value="Paid">Paid</option>
+          <option value="Pending">Pending</option>
+        </select>
+        <button class="btn btn-green" type="submit">+ Log Order</button>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Item</th><th>Qty</th><th>Customer &amp; Area</th><th>Payment</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="inventoryPanel" style="display:none;">
+      <div class="panel-head">
+        <h2>Inventory &amp; Rate Manager</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="invSearch" type="search" placeholder="Search SKU, item, brand..." />
+          <button class="btn btn-outline" id="exportInvBtn">Export Inventory CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead id="invHead"></thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="alertsPanel" style="display:none;">
+      <div class="panel-head">
+        <h2>Low-Stock Reorder Alerts (Buffer &lt;= 2 pcs)</h2>
+        <button class="btn btn-outline" id="resetDemoBtn">Reset Demo Data</button>
+      </div>
+      <div id="alertsList"></div>
+    </section>
+  </div>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+
+    const STORAGE_KEY = "ss_enterprises_ops_app_v1";
+    const BUFFER_MAX = 2;
+    const DEFAULT_ITEMS = [{"Master SKU": "SS-SEC-001", "Item Name": "CP Plus HD Dome Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Indoor HD Dome camera for shops and homes with night vision and crisp clarity.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1150", "MRP": "1650", "Discount %": "15", "Selling Price": "1402", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-002", "Item Name": "CP Plus HD Bullet Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Weather-resistant outdoor HD Bullet camera for entrance and perimeter security.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1250", "MRP": "1800", "Discount %": "15", "Selling Price": "1530", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-003", "Item Name": "CP Plus IP Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "High-definition network IP camera with remote mobile app monitoring.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "2350", "MRP": "3400", "Discount %": "15", "Selling Price": "2890", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-004", "Item Name": "CP Plus Wi-Fi Camera", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Wireless Wi-Fi smart security camera with easy mobile view setup.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "1850", "MRP": "2799", "Discount %": "15", "Selling Price": "2379", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-005", "Item Name": "CP Plus 4-Channel DVR/NVR Kit", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "Complete 4-channel recording unit for multi-camera CCTV setups.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "4400", "MRP": "6500", "Discount %": "15", "Selling Price": "5525", "HSN Code": "8521", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-006", "Item Name": "Surveillance Hard Disk (1TB)", "Brand": "Generic / OEM", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "24x7 continuous recording surveillance-grade 1TB hard drive for DVR/NVR.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "3600", "MRP": "4999", "Discount %": "12", "Selling Price": "4399", "HSN Code": "8471", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-007", "Item Name": "CCTV Power Supply & BNC/DC Cable Kit", "Brand": "Generic / OEM", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "SMPS power supply and BNC/DC connectors for clean CCTV wiring.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "6", "Buffer Qty": "2", "Cost Price": "650", "MRP": "999", "Discount %": "15", "Selling Price": "849", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-SEC-008", "Item Name": "Complete 2/4/8 Camera Installation Package", "Brand": "CP Plus", "Category": "Security & Surveillance", "WhatsApp Collection": "Collection 1 — CCTV & Security Kits (CP Plus)", "Customer Description": "End-to-end 2/4/8 CP Plus camera combo with wiring and mobile live view setup.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "9200", "MRP": "12500", "Discount %": "12", "Selling Price": "11000", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/cctv_security.jpg"}, {"Master SKU": "SS-NET-001", "Item Name": "Dual-Band Wi-Fi Router", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "High-speed 2.4GHz + 5GHz dual-band router for home and office coverage.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1650", "MRP": "2499", "Discount %": "16", "Selling Price": "2099", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-002", "Item Name": "Mesh Wi-Fi System", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Seamless whole-home/multi-floor Wi-Fi mesh kit to eliminate dead zones.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "5400", "MRP": "7999", "Discount %": "15", "Selling Price": "6799", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-003", "Item Name": "4G/5G SIM Router", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Plug-and-play SIM-based Wi-Fi router ideal for shops and rural internet.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "2750", "MRP": "3999", "Discount %": "15", "Selling Price": "3399", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-004", "Item Name": "Wi-Fi Range Extender", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Signal booster to extend existing Wi-Fi coverage to distant rooms.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1150", "MRP": "1799", "Discount %": "15", "Selling Price": "1529", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-005", "Item Name": "Ethernet Switch", "Brand": "Multi-Brand", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "Multi-port LAN switch for office networks and IP CCTV systems.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "950", "MRP": "1499", "Discount %": "15", "Selling Price": "1274", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg"}, {"Master SKU": "SS-NET-006", "Item Name": "LAN Cable & Fiber Accessories Pack", "Brand": "Generic / OEM", "Category": "Networking & Internet Devices", "WhatsApp Collection": "Collection 2 — Wi-Fi Routers & Internet Setup", "Customer Description": "RJ45 patch cords and fiber networking accessories.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "10", "Buffer Qty": "2", "Cost Price": "450", "MRP": "750", "Discount %": "20", "Selling Price": "600", "HSN Code": "8544", "GST %": "18", "Data Mode": "DEMO", "Image": "images/wifi_networking.jpg"}, {"Master SKU": "SS-SMT-001", "Item Name": "Smart Wi-Fi Plug", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "App-controlled smart plug with scheduling and energy monitoring.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "6", "Buffer Qty": "2", "Cost Price": "650", "MRP": "999", "Discount %": "15", "Selling Price": "849", "HSN Code": "8536", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-002", "Item Name": "Smart Wi-Fi Switch", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Remote-controlled smart wall switch compatible with mobile apps.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1450", "MRP": "2199", "Discount %": "15", "Selling Price": "1869", "HSN Code": "8536", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-003", "Item Name": "Smart LED Bulb", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Wi-Fi dimmable and color-tunable smart LED bulb.", "Installation Available": "No", "COD Eligible": "Yes", "Stock Qty": "8", "Buffer Qty": "2", "Cost Price": "480", "MRP": "799", "Discount %": "15", "Selling Price": "679", "HSN Code": "8539", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-004", "Item Name": "Video Doorbell", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Smart doorbell with live camera feed and smartphone alerts.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "3600", "MRP": "5499", "Discount %": "15", "Selling Price": "4674", "HSN Code": "8525", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-005", "Item Name": "Smart Biometric Door Lock", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Keyless fingerprint and PIN smart door lock for home and office security.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "6800", "MRP": "9999", "Discount %": "15", "Selling Price": "8499", "HSN Code": "8301", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg"}, {"Master SKU": "SS-SMT-006", "Item Name": "Voice-Controlled Home Kit", "Brand": "Multi-Brand", "Category": "Smart Home Automation", "WhatsApp Collection": "Collection 3 — Smart Home Automation", "Customer Description": "Voice-assistant compatible smart home starter kit.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "3100", "MRP": "4599", "Discount %": "15", "Selling Price": "3909", "HSN Code": "8517", "GST %": "18", "Data Mode": "DEMO", "Image": "images/smart_home.jpg"}, {"Master SKU": "SS-APP-001", "Item Name": "Pure Sine Wave Inverter", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Safe pure sine wave inverter for smooth backup of home appliances.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "4900", "MRP": "6990", "Discount %": "12", "Selling Price": "6151", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-002", "Item Name": "Tubular Battery", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Long-backup tubular inverter battery with brand warranty.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "11800", "MRP": "15990", "Discount %": "12", "Selling Price": "14071", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-003", "Item Name": "Inverter-Battery Combo", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Matched inverter and tubular battery combo with installation support.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "16500", "MRP": "22980", "Discount %": "14", "Selling Price": "19763", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-004", "Item Name": "Refrigerator (Single Door)", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Energy-efficient single door refrigerator for home kitchens.", "Installation Available": "No", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12400", "MRP": "16490", "Discount %": "12", "Selling Price": "14511", "HSN Code": "8418", "GST %": "18", "Data Mode": "DEMO", "Image": "images/home_appliances.jpg"}, {"Master SKU": "SS-APP-005", "Item Name": "Refrigerator (Double Door)", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Spacious double door frost-free refrigerator for families.", "Installation Available": "No", "COD Eligible": "Yes", "Stock Qty": "2", "Buffer Qty": "2", "Cost Price": "21500", "MRP": "28990", "Discount %": "12", "Selling Price": "25511", "HSN Code": "8418", "GST %": "18", "Data Mode": "DEMO", "Image": "images/home_appliances.jpg"}, {"Master SKU": "SS-APP-006", "Item Name": "Washing Machine", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Semi/fully automatic washing machine with brand warranty.", "Installation Available": "No", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "10200", "MRP": "13990", "Discount %": "12", "Selling Price": "12311", "HSN Code": "8450", "GST %": "18", "Data Mode": "DEMO", "Image": "images/home_appliances.jpg"}, {"Master SKU": "SS-APP-007", "Item Name": "Tower / Party Speaker", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "High-bass Bluetooth tower and party speaker for events and home audio.", "Installation Available": "No", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "5200", "MRP": "7490", "Discount %": "15", "Selling Price": "6366", "HSN Code": "8518", "GST %": "18", "Data Mode": "DEMO", "Image": "images/home_appliances.jpg"}, {"Master SKU": "SS-APP-008", "Item Name": "Okaya Pure Sine Wave Inverter", "Brand": "Okaya", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Okaya pure sine wave home/shop inverter for reliable power backup.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "5100", "MRP": "7290", "Discount %": "12", "Selling Price": "6415", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-009", "Item Name": "Okaya Tubular Battery", "Brand": "Okaya", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Okaya heavy-duty tubular battery built for long power cuts.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12100", "MRP": "16500", "Discount %": "12", "Selling Price": "14520", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-010", "Item Name": "Exide Tubular Battery", "Brand": "Exide", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Genuine Exide tubular inverter battery with manufacturer warranty.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12500", "MRP": "16990", "Discount %": "12", "Selling Price": "14951", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-011", "Item Name": "Exide Inverter", "Brand": "Exide", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Exide reliable power backup inverter for residential and shop use.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "5300", "MRP": "7490", "Discount %": "12", "Selling Price": "6591", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-012", "Item Name": "Luminous Tubular Battery", "Brand": "Luminous", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Luminous long-life tubular battery for steady backup performance.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "12300", "MRP": "16750", "Discount %": "12", "Selling Price": "14740", "HSN Code": "8507", "GST %": "28", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-013", "Item Name": "Luminous Inverter", "Brand": "Luminous", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "Luminous sine wave inverter compatible with home and office loads.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "3", "Buffer Qty": "2", "Cost Price": "5200", "MRP": "7390", "Discount %": "12", "Selling Price": "6503", "HSN Code": "8504", "GST %": "18", "Data Mode": "DEMO", "Image": "images/inverter_battery.jpg"}, {"Master SKU": "SS-APP-014", "Item Name": "LED TV (HD / Smart LED TV)", "Brand": "Multi-Brand", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "HD and Smart LED TVs with crisp display and local delivery.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "4", "Buffer Qty": "2", "Cost Price": "11200", "MRP": "14990", "Discount %": "13", "Selling Price": "13041", "HSN Code": "8528", "GST %": "18", "Data Mode": "DEMO", "Image": "images/led_tv_dth.jpg"}, {"Master SKU": "SS-APP-015", "Item Name": "Dish TV DTH Connection & Setup Kit", "Brand": "Dish TV", "Category": "Home Appliances & Power Backup", "WhatsApp Collection": "Collection 4 — Power Backup & Home Appliances", "Customer Description": "New Dish TV DTH set-top box, dish antenna, and installation setup.", "Installation Available": "Yes", "COD Eligible": "Yes", "Stock Qty": "5", "Buffer Qty": "2", "Cost Price": "1350", "MRP": "1999", "Discount %": "15", "Selling Price": "1699", "HSN Code": "8528", "GST %": "18", "Data Mode": "DEMO", "Image": "images/led_tv_dth.jpg"}];
+
+    let state = loadState();
+    let activeRole = "owner";
+    let activeTab = "orders";
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.items)) return parsed;
+        }
+      } catch (e) {}
+      return {
+        items: DEFAULT_ITEMS.map(x => ({ ...x })),
+        orders: []
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      render();
+    }
+
+    function populateOrderDropdown() {
+      const sel = document.getElementById("ordSku");
+      sel.innerHTML = state.items.map(i =>
+        `<option value="${i["Master SKU"]}">${i["Item Name"]} (Rs. ${i["Selling Price"] || 0})</option>`
+      ).join("");
+    }
+
+    function renderKpis() {
+      const lowCount = state.items.filter(i => Number(i["Stock Qty"] || 0) <= BUFFER_MAX).length;
+      const pendingOrders = state.orders.filter(o => o.status !== "Paid").length;
+      const totalSales = state.orders.reduce((s, o) => s + Number(o.amount || 0), 0);
+      const totalCost = state.orders.reduce((s, o) => s + Number(o.cost || 0), 0);
+      const profit = totalSales - totalCost;
+
+      const cards = [
+        { label: "Active Role", val: activeRole.toUpperCase() },
+        { label: "Orders Logged", val: state.orders.length },
+        { label: "Pending / In-Progress", val: pendingOrders },
+        { label: "Low-Stock Alerts", val: lowCount }
+      ];
+      if (activeRole === "owner") {
+        cards.push({ label: "Logged Revenue", val: `Rs. ${totalSales}` });
+        cards.push({ label: "Est. Profit", val: `Rs. ${profit}` });
+      } else if (activeRole === "manager") {
+        cards.push({ label: "Logged Sales Total", val: `Rs. ${totalSales}` });
+      }
+
+      document.getElementById("kpiGrid").innerHTML = cards.map(c =>
+        `<div class="kpi"><div class="kpi-label">${c.label}</div><div class="kpi-val">${c.val}</div></div>`
+      ).join("");
+    }
+
+    function renderOrders() {
+      const body = document.getElementById("ordersBody");
+      if (!state.orders.length) {
+        body.innerHTML = `<tr><td colspan="7" style="color:var(--muted);">No orders logged yet. Use the form above to add a counter or WhatsApp order.</td></tr>`;
+        return;
+      }
+      body.innerHTML = state.orders.map((o, idx) => `
+        <tr>
+          <td>${o.date}</td>
+          <td><strong>${o.item}</strong><br><small style="color:var(--muted);">${o.sku}</small></td>
+          <td>${o.qty}</td>
+          <td>${o.cust}<br><small style="color:var(--muted);">${o.area}</small></td>
+          <td>${o.pay}</td>
+          <td>Rs. ${o.amount}</td>
+          <td>
+            <select onchange="updateOrderStatus(${idx}, this.value)">
+              ${["New Order","Site Survey / Installation","Installation Scheduled","Out for Delivery","Paid","Pending"].map(st =>
+                `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`
+              ).join("")}
+            </select>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderInventory() {
+      const q = (document.getElementById("invSearch").value || "").trim().toLowerCase();
+      const canEditStock = activeRole === "owner" || activeRole === "manager";
+      const canSeeCost = activeRole === "owner";
+
+      document.getElementById("invHead").innerHTML = `<tr>
+        <th>SKU</th><th>Product</th><th>Brand</th><th>Stock</th>
+        ${canSeeCost ? "<th>Cost</th>" : ""}
+        <th>MRP</th><th>Disc %</th><th>Selling</th><th>Status</th>
+      </tr>`;
+
+      const filtered = state.items.filter(i =>
+        !q || (i["Master SKU"] + " " + i["Item Name"] + " " + i.Brand + " " + i.Category).toLowerCase().includes(q)
+      );
+
+      document.getElementById("invBody").innerHTML = filtered.map(i => {
+        const qty = Number(i["Stock Qty"] || 0);
+        const isLow = qty <= BUFFER_MAX;
+        const sku = i["Master SKU"];
+        const stockCell = canEditStock
+          ? `<button class="qty-btn" onclick="adjStock('${sku}', -1)">-</button> <strong style="margin:0 4px;">${qty}</strong> <button class="qty-btn" onclick="adjStock('${sku}', 1)">+</button>`
+          : `<strong>${qty}</strong>`;
+        const costCell = canSeeCost
+          ? `<td><input class="num-in" type="number" value="${i["Cost Price"] || 0}" onchange="editField('${sku}','Cost Price',this.value)" /></td>`
+          : "";
+        const mrpCell = canSeeCost
+          ? `<input class="num-in" type="number" value="${i["MRP"] || 0}" onchange="editPrice('${sku}','MRP',this.value)" />`
+          : `Rs. ${i["MRP"] || 0}`;
+        const discCell = canSeeCost
+          ? `<input class="num-in" type="number" value="${i["Discount %"] || 0}" onchange="editPrice('${sku}','Discount %',this.value)" />`
+          : `${i["Discount %"] || 0}%`;
+
+        return `<tr>
+          <td>${sku}</td>
+          <td><strong>${i["Item Name"]}</strong><br><small style="color:var(--muted);">${i.Category}</small></td>
+          <td>${i.Brand}</td>
+          <td>${stockCell}</td>
+          ${costCell}
+          <td>${mrpCell}</td>
+          <td>${discCell}</td>
+          <td><strong>Rs. ${i["Selling Price"] || 0}</strong></td>
+          <td><span class="badge ${isLow ? "low" : "ok"}">${isLow ? "Low Stock" : "OK"}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderAlerts() {
+      const low = state.items.filter(i => Number(i["Stock Qty"] || 0) <= BUFFER_MAX);
+      const el = document.getElementById("alertsList");
+      if (!low.length) {
+        el.innerHTML = `<p style="color:var(--muted);font-size:0.9rem;">All items are above the reorder buffer (&gt; ${BUFFER_MAX} pcs).</p>`;
+        return;
+      }
+      el.innerHTML = low.map(i => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.88rem;">
+          <div><strong>${i["Item Name"]}</strong> (${i["Master SKU"]}) — <span style="color:var(--muted);">${i.Brand}</span></div>
+          <span class="badge low">${i["Stock Qty"]} left</span>
+        </div>
+      `).join("");
+    }
+
+    window.adjStock = function(sku, delta) {
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      item["Stock Qty"] = String(Math.max(0, Number(item["Stock Qty"] || 0) + delta));
+      saveState();
+    };
+
+    window.editField = function(sku, field, val) {
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      item[field] = String(Math.max(0, Number(val || 0)));
+      saveState();
+    };
+
+    window.editPrice = function(sku, field, val) {
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      item[field] = String(Math.max(0, Number(val || 0)));
+      const mrp = Number(item["MRP"] || 0);
+      const disc = Number(item["Discount %"] || 0);
+      if (mrp > 0) item["Selling Price"] = String(Math.round(mrp * (1 - disc / 100)));
+      saveState();
+    };
+
+    window.updateOrderStatus = function(idx, newStatus) {
+      if (!state.orders[idx]) return;
+      state.orders[idx].status = newStatus;
+      saveState();
+    };
+
+    function downloadCsv(filename, headers, rows) {
+      const esc = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const csv = [headers.join(","), ...rows.map(r => headers.map(h => esc(r[h])).join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    document.getElementById("orderForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const sku = document.getElementById("ordSku").value;
+      const qty = Math.max(1, Number(document.getElementById("ordQty").value || 1));
+      const cust = document.getElementById("ordCust").value.trim();
+      const area = document.getElementById("ordArea").value.trim();
+      const pay = document.getElementById("ordPay").value;
+      const status = document.getElementById("ordStatus").value;
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+
+      const sell = Number(item["Selling Price"] || 0);
+      const cost = Number(item["Cost Price"] || 0);
+      item["Stock Qty"] = String(Math.max(0, Number(item["Stock Qty"] || 0) - qty));
+
+      state.orders.unshift({
+        date: new Date().toISOString().slice(0, 10),
+        sku,
+        item: item["Item Name"],
+        qty,
+        cust,
+        area,
+        pay,
+        amount: sell * qty,
+        cost: cost * qty,
+        status
+      });
+      e.target.reset();
+      document.getElementById("ordQty").value = "1";
+      saveState();
+    });
+
+    document.querySelectorAll(".role-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".role-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeRole = btn.dataset.role;
+        const notes = {
+          owner: "Owner Mode — Full Profit, Cost, Pricing, Stock & Order Control",
+          manager: "Manager Mode — Stock, Reorder, Orders & Installations (Cost/Profit Hidden)",
+          staff: "Staff Mode — Quick Counter Sale, Rate Lookup & Delivery Updates Only"
+        };
+        document.getElementById("roleSubtitle").textContent = notes[activeRole];
+        render();
+      });
+    });
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTab = btn.dataset.tab;
+        document.getElementById("ordersPanel").style.display = activeTab === "orders" ? "" : "none";
+        document.getElementById("inventoryPanel").style.display = activeTab === "inventory" ? "" : "none";
+        document.getElementById("alertsPanel").style.display = activeTab === "alerts" ? "" : "none";
+      });
+    });
+
+    document.getElementById("invSearch").addEventListener("input", renderInventory);
+    document.getElementById("exportInvBtn").addEventListener("click", () => {
+      const headers = Object.keys(state.items[0] || {});
+      downloadCsv("catalog_details_updated.csv", headers, state.items);
+    });
+    document.getElementById("exportOrdersBtn").addEventListener("click", () => {
+      const headers = ["date", "sku", "item", "qty", "cust", "area", "pay", "amount", "status"];
+      downloadCsv("daily_sales_export.csv", headers, state.orders);
+    });
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      if (confirm("Reset local demo orders and stock edits?")) {
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        saveState();
+      }
+    });
+
+    function render() {
+      const hideExports = activeRole === "staff";
+      document.getElementById("exportInvBtn").style.display = hideExports ? "none" : "";
+      document.getElementById("exportOrdersBtn").style.display = hideExports ? "none" : "";
+      populateOrderDropdown();
+      renderKpis();
+      renderOrders();
+      renderInventory();
+      renderAlerts();
+    }
+
+    render();
+  </script>
+</body>
+</html>
