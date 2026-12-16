@@ -13,11 +13,12 @@
     h1 { margin:0 0 4px; font-size:1.35rem; }
     h2 { margin:0 0 10px; font-size:1.05rem; color:var(--blue); }
     .sub { margin:0; color:var(--muted); font-size:0.88rem; }
-    .row { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font-size:0.88rem; }
+    .row { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font-size:0.86rem; }
+    .row > div { min-width:0; flex:1; overflow-wrap:anywhere; word-break:break-word; }
     .row:last-child { border-bottom:0; }
-    .btn { padding:6px 11px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; font-size:0.78rem; font-weight:600; cursor:pointer; flex-shrink:0; }
+    .btn { padding:8px 12px; border-radius:7px; border:1px solid #cbd5e1; background:#f8fafc; font-size:0.78rem; font-weight:600; cursor:pointer; flex-shrink:0; white-space:nowrap; }
     .btn:hover { background:#e0f2fe; border-color:var(--blue); }
-    .photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; }
+    .photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
     .photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; border:1px solid var(--border); }
     .toast { position:fixed; bottom:18px; right:18px; background:var(--green); color:#fff; padding:9px 14px; border-radius:8px; font-size:0.84rem; opacity:0; transition:opacity 0.2s; pointer-events:none; }
     .toast.show { opacity:1; }
@@ -46,7 +47,7 @@
     </section>
 
     <section class="card">
-      <h2>4. 8 Real Shop Interior Photos Ready for Upload</h2>
+      <h2>4. Store Banners &amp; Real Shop Photos Ready for Upload (10 Photos)</h2>
       <p class="sub" style="margin-bottom:10px;">Saved in workspace: <code>04_website_and_seo/gbp_photos/</code>. Add 1-2 exterior signboard photos on-site during verification.</p>
       <div class="photos">
         <img src="../images/banner_ss_enterprises.jpg" alt="SS Enterprises Belsand Official Banner" loading="lazy" />

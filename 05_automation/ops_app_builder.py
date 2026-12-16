@@ -86,21 +86,32 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     .panel-head {{ display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }}
     .panel h2 {{ margin: 0; font-size: 1rem; }}
     .tabs {{ display: flex; flex-wrap: wrap; gap: 6px; }}
-    .tab-btn {{ padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 0.84rem; }}
+    .tab-btn {{ padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); cursor: pointer; font-size: 0.84rem; white-space: nowrap; flex: 0 0 auto; }}
     .tab-btn.active {{ background: #0284c7; border-color: #0284c7; color: #fff; }}
-    input, select {{ padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--content); color: var(--text); font-size: 0.85rem; }}
-    .btn {{ padding: 9px 13px; border-radius: 8px; border: 0; background: #0284c7; color: #fff; font-size: 0.84rem; font-weight: 600; cursor: pointer; }}
+    input, select {{ padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--content); color: var(--text); font-size: 0.85rem; min-width: 0; max-width: 100%; }}
+    .btn {{ padding: 9px 13px; border-radius: 8px; border: 0; background: #0284c7; color: #fff; font-size: 0.84rem; font-weight: 600; cursor: pointer; white-space: nowrap; }}
     .btn-green {{ background: #16a34a; }}
     .btn-outline {{ background: var(--content); border: 1px solid var(--border); color: var(--text); }}
-    .form-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }}
-    .table-wrap {{ overflow-x: auto; }}
+    .form-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }}
+    .table-wrap {{ overflow-x: auto; -webkit-overflow-scrolling: touch; }}
     table {{ width: 100%; border-collapse: collapse; font-size: 0.83rem; min-width: 680px; }}
     th, td {{ text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }}
     th {{ color: var(--muted); font-weight: 600; }}
     .badge {{ padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; background: var(--content); border: 1px solid var(--border); }}
     .low {{ color: #fbbf24; border-color: #f59e0b; }}
     .ok {{ color: #4ade80; border-color: #22c55e; }}
-    .qty-btn {{ width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; }}
+    .qty-btn {{ width: 32px; height: 32px; border-radius: 7px; border: 1px solid var(--border); background: var(--content); color: var(--text); cursor: pointer; font-weight: 700; }}
+    @media (max-width: 640px) {{
+      body {{ padding: 10px 10px 48px; }}
+      header {{ padding: 12px; gap: 8px; }}
+      .kpis {{ grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }}
+      .kpi {{ padding: 10px 11px; }}
+      .kpi-val {{ font-size: 1.08rem; }}
+      .tabs {{ flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 4px; }}
+      .tabs::-webkit-scrollbar {{ display: none; }}
+      .panel {{ padding: 12px; }}
+      .form-grid {{ grid-template-columns: 1fr; }}
+    }}
     .num-in {{ width: 74px; padding: 4px 6px; }}
     .status-banner {{ padding: 10px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; display: none; }}
     .status-banner.ok {{ display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #86efac; }}

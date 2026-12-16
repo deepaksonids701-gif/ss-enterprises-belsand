@@ -60,25 +60,28 @@
     .controls {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       gap: 8px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
     button, .filter-btn {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 0.85rem;
+      padding: 8px 12px;
+      font-size: 0.82rem;
       cursor: pointer;
+      white-space: nowrap;
       transition: background 0.15s, border-color 0.15s;
     }
     button:hover { background: var(--surface-hover); border-color: var(--blue); }
     button.active { background: var(--accent-soft); border-color: var(--accent); color: #86efac; }
     .add-row {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
     .add-row input, .add-row select {
       background: var(--surface);
@@ -86,24 +89,27 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 9px 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
+      min-width: 0;
+      max-width: 100%;
     }
-    .add-row input { flex: 1; }
+    .add-row input { flex: 1 1 180px; }
     .phase {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px 20px;
-      margin-bottom: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
     }
     .phase-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
       margin-bottom: 10px;
     }
-    .phase h2 { margin: 0; font-size: 1.05rem; color: var(--blue); }
-    .phase-count { font-size: 0.82rem; color: var(--muted); }
+    .phase h2 { margin: 0; font-size: 1.02rem; color: var(--blue); min-width: 0; }
+    .phase-count { font-size: 0.8rem; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
     .task {
       display: flex;
       align-items: flex-start;
@@ -123,10 +129,17 @@
       cursor: pointer;
       flex-shrink: 0;
     }
-    .task-label { flex: 1; font-size: 0.94rem; }
+    .task-label { flex: 1; min-width: 0; font-size: 0.92rem; overflow-wrap: anywhere; word-break: break-word; }
     .task.done .task-label {
       text-decoration: line-through;
       color: var(--muted);
+    }
+    @media (max-width: 600px) {
+      body { padding: 14px 12px 56px; }
+      header { padding: 16px; }
+      h1 { font-size: 1.25rem; }
+      .add-row select { flex: 1 1 110px; }
+      .add-row button { flex: 0 0 auto; }
     }
     .toast {
       position: fixed;
