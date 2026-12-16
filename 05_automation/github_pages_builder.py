@@ -9,6 +9,7 @@ Builds a clean, zero-cost, mobile-optimized static deployment folder at docs/:
 - docs/.nojekyll               (Bypass Jekyll processing on GitHub Pages)
 """
 
+import csv
 import shutil
 from pathlib import Path
 from PIL import Image
@@ -49,6 +50,60 @@ def copy_optimized_images(src_dir: Path, dst_dir: Path) -> tuple[int, int]:
         count += 1
         total_bytes += target.stat().st_size
     return count, total_bytes
+
+
+def build_merchant_feed(rows: list[dict], profile: dict, out_path: Path) -> int:
+    """Write a Google Merchant Center TSV feed for priced, image-backed products."""
+    base_url = (profile.get("contact", {}).get("website_url") or "https://deepaksonids701-gif.github.io/ss-enterprises-belsand/").strip()
+    if not base_url.endswith("/"):
+        base_url += "/"
+    headers = [
+        "id", "title", "description", "link", "image_link",
+        "additional_image_link", "availability", "price", "brand",
+        "condition", "identifier_exists", "product_type",
+    ]
+    def clean(val: str) -> str:
+        return " ".join(str(val or "").replace("\t", " ").split())
+
+    feed_rows = []
+    for r in rows:
+        sku = clean(r.get("Master SKU", ""))
+        img = clean(r.get("Image", ""))
+        try:
+            price = float(str(r.get("Selling Price") or "").strip() or 0)
+        except ValueError:
+            price = 0.0
+        if not sku or not img or price <= 0:
+            continue
+        try:
+            qty = int(float(str(r.get("Stock Qty") or "0").strip() or 0))
+        except ValueError:
+            qty = 0
+        gal = [clean(x) for x in str(r.get("Gallery") or "").split("|") if clean(x) and clean(x) != img][:10]
+        extra_imgs = ",".join(base_url + g.lstrip("/") for g in gal)
+        brand = clean(r.get("Brand") or "SS Enterprises")
+        if brand.lower() in {"generic / oem", "multi-brand", ""}:
+            brand = "SS Enterprises Belsand"
+        feed_rows.append([
+            sku,
+            clean(r.get("Item Name", ""))[:150],
+            clean(r.get("Customer Description") or r.get("Item Name", ""))[:4900],
+            f"{base_url}?sku={sku}",
+            base_url + img.lstrip("/"),
+            extra_imgs,
+            "in_stock" if qty > 0 else "out_of_stock",
+            f"{price:.2f} INR",
+            brand[:70],
+            "new",
+            "false",
+            clean(r.get("Category") or "Electronics"),
+        ])
+
+    with out_path.open("w", encoding="utf-8", newline="") as handle:
+        writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
+        writer.writerow(headers)
+        writer.writerows(feed_rows)
+    return len(feed_rows)
 
 
 def main() -> int:
@@ -102,8 +157,12 @@ def main() -> int:
         encoding="utf-8",
     )
 
+    # 7. Google Merchant Center TSV Product Feed -> docs/merchant_feed.tsv
+    feed_count = build_merchant_feed(wa_rows, wa_prof, DOCS_DIR / "merchant_feed.tsv")
+
     print(f"GitHub Pages bundle built at: {DOCS_DIR}")
     print(f"Optimized images: {img_count} file(s), total {img_bytes / 1024:.1f} KB")
+    print(f"Merchant Center TSV feed: {feed_count} priced items -> {DOCS_DIR / 'merchant_feed.tsv'}")
     print("URLs once published on GitHub Pages:")
     print("  Storefront: https://<username>.github.io/<repo>/")
     print("  Mobile Ops PWA: https://<username>.github.io/<repo>/ops/")
