@@ -136,6 +136,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     .qty-ctrl button {{ width: 26px; height: 26px; border: 1px solid var(--border); background: var(--bg); border-radius: 6px; cursor: pointer; }}
     .field {{ width: 100%; margin-top: 8px; }}
     .actions {{ display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }}
+    .order-card {{ border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #f8fafc; margin-bottom: 10px; font-size: 0.85rem; }}
+    .track-steps {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 8px; }}
+    .track-step {{ text-align: center; padding: 4px 2px; border-radius: 6px; font-size: 0.7rem; font-weight: 600; background: #e2e8f0; color: #475569; }}
+    .track-step.done {{ background: #dcfce7; color: #166534; border: 1px solid #86efac; }}
+    .track-step.cancelled {{ background: #fee2e2; color: #991b1b; }}
   </style>
 </head>
 <body>
@@ -150,6 +155,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <span class="pill">Service Areas: {areas}</span>
         {f'<a class="pill" style="color:#86efac;text-decoration:none;font-weight:600;" href="https://wa.me/{wa_digits}" target="_blank" rel="noopener">WhatsApp / Call: {wa_display}</a>' if wa_digits and wa_display else ''}
         <button type="button" class="pill" id="heroPayBtn" style="border:0;color:#fff;background:#16a34a;font-weight:700;cursor:pointer;">Pay UPI / WhatsApp Order</button>
+        <button type="button" class="pill" id="custLoginOpenBtn" style="border:1px solid rgba(255,255,255,0.4);color:#fff;background:#0284c7;font-weight:700;cursor:pointer;">Customer Login &amp; Track Order</button>
         <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer / Manager Login</button>
         <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Open Dealer Dashboard (Ops)</a>
         {f'<span class="pill">GSTIN: {gstin}</span>' if gstin else ''}
@@ -223,7 +229,9 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
           <button type="button" class="btn" id="waPayShareBtn" style="padding:5px 10px;font-size:0.78rem;background:#16a34a;">Send Payment Details on WhatsApp</button>
         </div>
       </div>
+      <p id="cartCustStatus" style="font-size:0.78rem;color:#0369a1;margin:0 0 6px;font-weight:600;"></p>
       <input id="custName" class="field" type="text" placeholder="Your Name" />
+      <input id="custPhone" class="field" type="tel" placeholder="Your Mobile Number (Optional)" />
       <input id="custArea" class="field" type="text" placeholder="Village / Area (e.g. Belsand, Sitamarhi, Riga)" />
       <select id="payMode" class="field">
         <option value="Prepaid UPI (Pay Before Dispatch)">Payment: Prepaid UPI (Pay Before Dispatch)</option>
@@ -293,10 +301,42 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     </div>
   </div>
 
+  <div class="modal-bg" id="customerModal">
+    <div class="modal" style="max-width:540px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.12rem;">Customer Account &amp; Order Tracking</h2>
+          <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted);">{shop_name} — Track live order &amp; delivery status</p>
+        </div>
+        <button class="btn btn-outline" id="closeCustModalBtn" type="button">Close</button>
+      </div>
+      <div id="custSignedOutBox">
+        <button type="button" id="custGoogleBtn" class="btn" style="width:100%;margin-bottom:10px;">Sign in with Google to Track Orders</button>
+        <form id="custEmailForm" style="display:flex;flex-direction:column;gap:8px;">
+          <input id="custEmailIn" type="email" placeholder="Your Email Address" required />
+          <input id="custPassIn" type="password" minlength="6" placeholder="Password (min 6 characters)" required />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" id="custSignInBtn" class="btn" style="flex:1;background:#0284c7;">Sign In</button>
+            <button type="button" id="custSignUpBtn" class="btn" style="flex:1;background:#16a34a;">Create Free Account</button>
+          </div>
+        </form>
+      </div>
+      <div id="custSignedInBox" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#e0f2fe;border-radius:10px;margin-bottom:12px;">
+          <div style="font-size:0.84rem;">Signed in: <strong id="custUserEmail">-</strong></div>
+          <button type="button" id="custLogoutBtn" class="btn btn-outline" style="padding:5px 10px;font-size:0.78rem;">Sign Out</button>
+        </div>
+        <h3 style="margin:0 0 8px;font-size:0.96rem;">My Orders &amp; Live Status</h3>
+        <div id="custOrdersList"></div>
+      </div>
+      <p id="custErr" style="color:#dc2626;font-size:0.8rem;margin:8px 0 0;min-height:16px;"></p>
+    </div>
+  </div>
+
   <script type="module">
     import {{ initializeApp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import {{ getFirestore, collection, doc, getDoc, setDoc, onSnapshot, addDoc, serverTimestamp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-    import {{ getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signInWithEmailAndPassword, onAuthStateChanged, signOut }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import {{ getFirestore, collection, doc, getDoc, setDoc, onSnapshot, addDoc, query, where, serverTimestamp }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import {{ getAuth, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, onAuthStateChanged, signOut }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
 
     const STATIC_ITEMS = {items_json};
     let ITEMS = STATIC_ITEMS.map(x => ({{ ...x }}));
@@ -307,6 +347,10 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     const cart = {{}};
     let fbDb = null;
     let fbAuth = null;
+    let currentAuthUser = null;
+    let custUnsubs = [];
+    let custOrdersUid = [];
+    let custOrdersEmail = [];
     let visitorGeo = {{
       ip: "", city: "", region: "", country: "", postal: "",
       lat: null, lng: null, source: "ip-geo"
@@ -357,19 +401,103 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       fbDb = db;
       fbAuth = getAuth(fbApp);
       getRedirectResult(fbAuth).catch(() => {{}});
+      function stopCustListeners() {{
+        custUnsubs.forEach(u => {{ try {{ u(); }} catch (e) {{}} }});
+        custUnsubs = [];
+        custOrdersUid = [];
+        custOrdersEmail = [];
+      }}
+
+      function renderCustomerOrders() {{
+        const el = document.getElementById("custOrdersList");
+        if (!el) return;
+        const merged = new Map();
+        [...custOrdersUid, ...custOrdersEmail].forEach(o => merged.set(o.id, o));
+        const list = Array.from(merged.values()).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+        if (!list.length) {{
+          el.innerHTML = `<p style="color:var(--muted);font-size:0.86rem;">No online orders found yet. Add products to cart and submit an order to track it live here!</p>`;
+          return;
+        }}
+        el.innerHTML = list.map(o => {{
+          const st = String(o.status || "New Order");
+          const isCancelled = st === "Rejected / Cancelled";
+          const step1 = true;
+          const step2 = ["Paid", "Paid / Confirmed", "Site Survey / Installation", "Installation Scheduled", "Out for Delivery", "Delivered / Sold"].includes(st);
+          const step3 = ["Site Survey / Installation", "Installation Scheduled", "Out for Delivery", "Delivered / Sold"].includes(st);
+          const step4 = st === "Delivered / Sold";
+          const stepsHtml = isCancelled
+            ? `<div class="track-step cancelled" style="margin-top:8px;">Order Rejected / Cancelled</div>`
+            : `<div class="track-steps">
+                <div class="track-step ${{step1 ? "done" : ""}}">1. Ordered</div>
+                <div class="track-step ${{step2 ? "done" : ""}}">2. Confirmed</div>
+                <div class="track-step ${{step3 ? "done" : ""}}">3. Delivery / Setup</div>
+                <div class="track-step ${{step4 ? "done" : ""}}">4. Delivered</div>
+              </div>`;
+          return `<div class="order-card">
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <strong>${{o.item}} (x${{o.qty}})</strong>
+              <strong>Rs. ${{o.amount || 0}}</strong>
+            </div>
+            <div style="font-size:0.76rem;color:var(--muted);margin-top:2px;">
+              ${{o.trackingCode ? `Track ID: <strong>${{o.trackingCode}}</strong> • ` : ""}}${{o.date || ""}} • ${{o.pay || "UPI"}}${{o.payRef ? " (Ref: " + o.payRef + ")" : ""}}
+            </div>
+            <div style="margin-top:4px;font-size:0.8rem;">Status: <strong style="color:${{isCancelled ? "#dc2626" : "#0369a1"}};">${{st}}</strong></div>
+            ${{stepsHtml}}
+          </div>`;
+        }}).join("");
+      }}
+
+      function startCustomerOrderSync(user) {{
+        stopCustListeners();
+        if (!user) return;
+        custUnsubs.push(onSnapshot(
+          query(collection(db, "orders"), where("customerUid", "==", user.uid)),
+          (snap) => {{ custOrdersUid = snap.docs.map(d => ({{ id: d.id, ...d.data() }})); renderCustomerOrders(); }},
+          () => {{}}
+        ));
+        if (user.email) {{
+          custUnsubs.push(onSnapshot(
+            query(collection(db, "orders"), where("customerEmail", "==", user.email.toLowerCase())),
+            (snap) => {{ custOrdersEmail = snap.docs.map(d => ({{ id: d.id, ...d.data() }})); renderCustomerOrders(); }},
+            () => {{}}
+          ));
+        }}
+      }}
+
       onAuthStateChanged(fbAuth, async (user) => {{
+        currentAuthUser = user || null;
         const openBtn = document.getElementById("dealerLoginOpenBtn");
         const opsPill = document.getElementById("dealerOpsLinkPill");
         const outBox = document.getElementById("dlSignedOutBox");
         const inBox = document.getElementById("dlSignedInBox");
         const errEl = document.getElementById("dlErr");
+        const custBtn = document.getElementById("custLoginOpenBtn");
+        const custOut = document.getElementById("custSignedOutBox");
+        const custIn = document.getElementById("custSignedInBox");
+        const custEmailEl = document.getElementById("custUserEmail");
+        const cartCustEl = document.getElementById("cartCustStatus");
         if (!user) {{
+          stopCustListeners();
           if (openBtn) openBtn.textContent = "Dealer / Manager Login";
           if (opsPill) opsPill.style.display = "none";
           if (outBox) outBox.style.display = "";
           if (inBox) inBox.style.display = "none";
+          if (custBtn) custBtn.textContent = "Customer Login & Track Order";
+          if (custOut) custOut.style.display = "";
+          if (custIn) custIn.style.display = "none";
+          if (cartCustEl) cartCustEl.textContent = "Tip: Log in via 'Customer Login' above to track your order status live!";
+          renderCustomerOrders();
           return;
         }}
+        if (custBtn) custBtn.textContent = "My Orders (Track)";
+        if (custOut) custOut.style.display = "none";
+        if (custIn) custIn.style.display = "block";
+        if (custEmailEl) custEmailEl.textContent = user.email || user.uid;
+        if (cartCustEl) cartCustEl.textContent = `Logged in as ${{user.email || user.displayName}} — order saves automatically to My Orders!`;
+        const nameIn = document.getElementById("custName");
+        if (nameIn && !nameIn.value.trim() && user.displayName) nameIn.value = user.displayName;
+        startCustomerOrderSync(user);
+
         try {{
           const roleRef = doc(db, "roles", user.uid);
           let roleSnap = await getDoc(roleRef);
@@ -378,8 +506,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
             roleSnap = await getDoc(roleRef);
           }}
           if (!roleSnap.exists()) {{
-            if (errEl) errEl.textContent = "No role assigned for " + (user.email || user.uid) + ". Ask Owner to add your email in Team & PINs.";
-            await signOut(fbAuth);
+            if (openBtn) openBtn.textContent = "Dealer / Manager Login";
+            if (opsPill) opsPill.style.display = "none";
+            if (outBox) outBox.style.display = "";
+            if (inBox) inBox.style.display = "none";
+            if (errEl) errEl.textContent = "Currently signed in as Customer (" + (user.email || user.uid) + "). Only Owner-approved accounts in Team & PINs can open Ops Dashboard.";
             return;
           }}
           const roleName = String(roleSnap.data().role || "staff").toUpperCase();
@@ -806,22 +937,121 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         document.getElementById("orderHint").textContent = "UPI ID copied: " + UPI_ID;
       }});
     }}
+    async function submitStorefrontOrderToCloud() {{
+      const entries = Object.entries(cart);
+      if (!fbDb || !currentAuthUser || !entries.length) return "";
+      const trackingCode = "ORD-" + String(Date.now()).slice(-6);
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const cust = document.getElementById("custName").value.trim() || currentAuthUser.displayName || "Customer";
+      const customerPhone = (document.getElementById("custPhone")?.value || "").trim().slice(0, 20);
+      const area = document.getElementById("custArea").value.trim() || "Belsand";
+      const payRef = document.getElementById("payRef").value.trim().slice(0, 80);
+      try {{
+        for (const [sku, q] of entries) {{
+          const item = ITEMS.find(x => x["Master SKU"] === sku);
+          if (!item) continue;
+          const sell = Number(item["Selling Price"] || 0);
+          await addDoc(collection(fbDb, "orders"), {{
+            date: dateStr,
+            sku: String(sku).slice(0, 40),
+            item: String(item["Item Name"] || sku).slice(0, 150),
+            qty: parseInt(q, 10),
+            cust: cust.slice(0, 120),
+            area: area.slice(0, 120),
+            customerUid: currentAuthUser.uid,
+            customerEmail: String(currentAuthUser.email || "").toLowerCase(),
+            customerPhone,
+            trackingCode,
+            saleChannel: "Online",
+            pay: "Online / UPI",
+            payRef,
+            amount: Math.max(0, Math.round(sell * parseInt(q, 10))),
+            status: "New Order",
+            createdBy: currentAuthUser.uid,
+            updatedAt: serverTimestamp()
+          }});
+        }}
+        document.getElementById("orderHint").textContent = `Order saved to My Orders! Tracking ID: ${{trackingCode}}`;
+        return trackingCode;
+      }} catch (err) {{
+        return "";
+      }}
+    }}
+
     const waPayShareBtn = document.getElementById("waPayShareBtn");
     if (waPayShareBtn) {{
-      waPayShareBtn.addEventListener("click", () => {{
-        openWhatsAppMsg(buildOrderMessage(true));
+      waPayShareBtn.addEventListener("click", async () => {{
+        const tc = await submitStorefrontOrderToCloud();
+        let msg = buildOrderMessage(true);
+        if (tc) msg += `\\nTracking ID: ${{tc}}`;
+        openWhatsAppMsg(msg);
       }});
     }}
-    document.getElementById("waOrderBtn").addEventListener("click", () => {{
-      const msg = buildOrderMessage(false);
-      if (!msg) {{ document.getElementById("orderHint").textContent = "Please add at least one product first."; return; }}
-      openWhatsAppMsg(msg);
+    document.getElementById("waOrderBtn").addEventListener("click", async () => {{
+      const baseMsg = buildOrderMessage(false);
+      if (!baseMsg) {{ document.getElementById("orderHint").textContent = "Please add at least one product first."; return; }}
+      const tc = await submitStorefrontOrderToCloud();
+      openWhatsAppMsg(tc ? `${{baseMsg}}\\nTracking ID: ${{tc}}` : baseMsg);
     }});
     document.getElementById("copyOrderBtn").addEventListener("click", async () => {{
       const msg = buildOrderMessage();
       if (!msg) {{ document.getElementById("orderHint").textContent = "Please add at least one product first."; return; }}
       await navigator.clipboard.writeText(msg);
       document.getElementById("orderHint").textContent = "Order summary copied!";
+    }});
+
+    document.getElementById("custLoginOpenBtn").addEventListener("click", () => {{
+      document.getElementById("customerModal").classList.add("open");
+    }});
+    document.getElementById("closeCustModalBtn").addEventListener("click", () => {{
+      document.getElementById("customerModal").classList.remove("open");
+    }});
+    document.getElementById("custGoogleBtn").addEventListener("click", async () => {{
+      const errEl = document.getElementById("custErr");
+      errEl.textContent = "";
+      if (!fbAuth) {{ errEl.textContent = "Firebase loading..."; return; }}
+      const provider = new GoogleAuthProvider();
+      try {{
+        await signInWithPopup(fbAuth, provider);
+      }} catch (err) {{
+        if (err.code === "auth/popup-blocked") {{
+          await signInWithRedirect(fbAuth, provider);
+        }} else if (err.code === "auth/unauthorized-domain") {{
+          errEl.textContent = "Add '" + location.hostname + "' in Firebase Console -> Authentication -> Settings -> Authorized domains.";
+        }} else {{
+          errEl.textContent = err.message;
+        }}
+      }}
+    }});
+    document.getElementById("custEmailForm").addEventListener("submit", async (e) => {{
+      e.preventDefault();
+      const errEl = document.getElementById("custErr");
+      errEl.textContent = "";
+      if (!fbAuth) return;
+      try {{
+        await signInWithEmailAndPassword(fbAuth, document.getElementById("custEmailIn").value.trim(), document.getElementById("custPassIn").value);
+      }} catch (err) {{
+        errEl.textContent = err.message;
+      }}
+    }});
+    document.getElementById("custSignUpBtn").addEventListener("click", async () => {{
+      const errEl = document.getElementById("custErr");
+      errEl.textContent = "";
+      if (!fbAuth) return;
+      const email = document.getElementById("custEmailIn").value.trim();
+      const pass = document.getElementById("custPassIn").value;
+      if (!email || pass.length < 6) {{
+        errEl.textContent = "Enter a valid email and password (at least 6 characters).";
+        return;
+      }}
+      try {{
+        await createUserWithEmailAndPassword(fbAuth, email, pass);
+      }} catch (err) {{
+        errEl.textContent = err.message;
+      }}
+    }});
+    document.getElementById("custLogoutBtn").addEventListener("click", async () => {{
+      if (fbAuth) await signOut(fbAuth);
     }});
 
     document.getElementById("dealerLoginOpenBtn").addEventListener("click", () => {{

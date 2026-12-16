@@ -40,7 +40,7 @@ service cloud.firestore {
     //
     // Collection: orders
     // Document ID: {orderId}
-    // Fields (counter & WhatsApp orders; NO cost field):
+    // Fields (counter, WhatsApp & authenticated Storefront online orders; NO cost field):
     //   - date: string (required, YYYY-MM-DD format)
     //   - sku: string (required, 1..40 chars)
     //   - item: string (required, 1..150 chars)
@@ -50,10 +50,14 @@ service cloud.firestore {
     //   - pay: string (required, enum: 'COD' | 'UPI' | 'Cash' | 'Online / UPI' | 'Split (2-Part)')
     //   - amount: number (required, 0..100000000)
     //   - status: string (required, enum: 'New Order' | 'Paid' | 'Paid / Confirmed' | 'Site Survey / Installation' | 'Installation Scheduled' | 'Out for Delivery' | 'Delivered / Sold' | 'Pending' | 'Rejected / Cancelled')
-    //   - saleChannel: string (optional, enum: 'Online' | 'Offline')
+    //   - saleChannel: string (optional, required 'Online' for customer create, enum: 'Online' | 'Offline')
     //   - cashAmount: number (optional, 0..100000000)
     //   - onlineAmount: number (optional, 0..100000000)
     //   - payRef: string (optional, 0..80 chars)
+    //   - customerUid: string (optional for team orders, required == auth uid for customer create, immutable if present, 0..128 chars)
+    //   - customerEmail: string (optional, '' or valid email 3..150 chars; if non-empty on customer create must match auth token email)
+    //   - customerPhone: string (optional, 0..20 chars)
+    //   - trackingCode: string (optional, 0..40 chars)
     //   - createdBy: string (required, immutable, matches creator auth uid or verified email on create)
     //   - updatedAt: timestamp (required)
     //
@@ -244,7 +248,8 @@ service cloud.firestore {
              hasOnlyAllowedFields([
                'date', 'sku', 'item', 'qty', 'cust', 'area',
                'pay', 'amount', 'status', 'createdBy', 'updatedAt',
-               'saleChannel', 'cashAmount', 'onlineAmount', 'payRef'
+               'saleChannel', 'cashAmount', 'onlineAmount', 'payRef',
+               'customerUid', 'customerEmail', 'customerPhone', 'trackingCode'
              ]) &&
              isValidIsoDateOnly(data.date) &&
              isValidString(data.sku, 1, 40) &&
@@ -269,8 +274,33 @@ service cloud.firestore {
              (!('cashAmount' in data) || (data.cashAmount is number && data.cashAmount >= 0 && data.cashAmount <= 100000000)) &&
              (!('onlineAmount' in data) || (data.onlineAmount is number && data.onlineAmount >= 0 && data.onlineAmount <= 100000000)) &&
              (!('payRef' in data) || isValidString(data.payRef, 0, 80)) &&
+             (!('customerUid' in data) || isValidString(data.customerUid, 0, 128)) &&
+             (!('customerEmail' in data) || data.customerEmail == '' || isValidEmail(data.customerEmail)) &&
+             (!('customerPhone' in data) || isValidString(data.customerPhone, 0, 20)) &&
+             (!('trackingCode' in data) || isValidString(data.trackingCode, 0, 40)) &&
              isValidString(data.createdBy, 1, 150) &&
              data.updatedAt is timestamp;
+    }
+
+    function isValidCustomerOrderCreate(data) {
+      return isAuthenticated() &&
+             isValidOrder(data) &&
+             isValidOrderCreator(data) &&
+             'customerUid' in data &&
+             data.customerUid == request.auth.uid &&
+             (
+               !('customerEmail' in data) ||
+               data.customerEmail == '' ||
+               (
+                 'email' in request.auth.token &&
+                 request.auth.token.email != null &&
+                 data.customerEmail == request.auth.token.email
+               )
+             ) &&
+             data.status == 'New Order' &&
+             data.pay in ['UPI', 'Online / UPI'] &&
+             'saleChannel' in data &&
+             data.saleChannel == 'Online';
     }
 
     function isValidSettings(data, docId) {
@@ -401,21 +431,35 @@ service cloud.firestore {
       allow delete: if isOwnerRole();
     }
 
-    // 4. Counter & WhatsApp orders
+    // 4. Counter, WhatsApp & authenticated Storefront online orders
     match /orders/{orderId} {
-      allow read: if isTeamMember();
-      allow create: if isTeamMember() &&
-                       isValidOrder(request.resource.data) &&
-                       isValidOrderCreator(request.resource.data);
+      allow read: if isTeamMember() ||
+                     (
+                       isAuthenticated() &&
+                       (
+                         ('customerUid' in resource.data && resource.data.customerUid == request.auth.uid) ||
+                         (
+                           'email' in request.auth.token &&
+                           request.auth.token.email != null &&
+                           request.auth.token.email != '' &&
+                           'customerEmail' in resource.data &&
+                           resource.data.customerEmail == request.auth.token.email
+                         )
+                       )
+                     );
+      allow create: if (isTeamMember() && isValidOrder(request.resource.data) && isValidOrderCreator(request.resource.data)) ||
+                       isValidCustomerOrderCreate(request.resource.data);
       allow update: if isValidOrder(request.resource.data) &&
                        areImmutableFieldsUnchanged(['createdBy']) &&
+                       (!('customerUid' in resource.data) || ('customerUid' in request.resource.data && request.resource.data.customerUid == resource.data.customerUid)) &&
                        (
                          isOwnerRole() ||
                          (
                            isManagerRole() &&
                            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
                              'status', 'updatedAt', 'pay', 'cust', 'area',
-                             'saleChannel', 'cashAmount', 'onlineAmount', 'payRef'
+                             'saleChannel', 'cashAmount', 'onlineAmount', 'payRef',
+                             'customerEmail', 'customerPhone'
                            ])
                          ) ||
                          (

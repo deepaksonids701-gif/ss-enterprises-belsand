@@ -180,6 +180,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         <select id="ordSku" required></select>
         <input id="ordQty" type="number" min="1" value="1" placeholder="Qty" required />
         <input id="ordCust" type="text" placeholder="Customer Name" required />
+        <input id="ordCustPhone" type="tel" placeholder="Customer Mobile (Optional)" />
+        <input id="ordCustEmail" type="email" placeholder="Customer Email (For Order Tracking)" />
         <input id="ordArea" type="text" placeholder="Area (Belsand, Sitamarhi...)" required />
         <select id="ordChannel">
           <option value="Offline">Sale: Offline (Counter / Shop)</option>
@@ -800,13 +802,14 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         const splitSub = o.pay === "Split (2-Part)"
           ? `<br><small style="color:#38bdf8;">Cash: Rs. ${{split.cash}} + Online: Rs. ${{split.online}}</small>`
           : (o.payRef ? `<br><small style="color:var(--muted);">Ref: ${{o.payRef}}</small>` : "");
+        const contactSub = [o.customerPhone, o.customerEmail, o.trackingCode].filter(Boolean).join(" • ");
         return `
         <tr>
           <td>${{o.date}}</td>
           <td><span class="badge ${{ch === "Online" ? "ok" : "low"}}">${{ch}}</span></td>
           <td><strong>${{o.item}}</strong><br><small style="color:var(--muted);">${{o.sku}}</small></td>
           <td>${{o.qty}}</td>
-          <td>${{o.cust}}<br><small style="color:var(--muted);">${{o.area}}</small></td>
+          <td>${{o.cust}}<br><small style="color:var(--muted);">${{o.area}}${{contactSub ? " | " + contactSub : ""}}</small></td>
           <td>${{o.pay}}${{splitSub}}</td>
           <td>Rs. ${{o.amount}}</td>
           <td>
@@ -1083,6 +1086,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       const sku = document.getElementById("ordSku").value;
       const qty = Math.max(1, parseInt(document.getElementById("ordQty").value || "1", 10));
       const cust = document.getElementById("ordCust").value.trim();
+      const customerPhone = document.getElementById("ordCustPhone").value.trim();
+      const customerEmail = document.getElementById("ordCustEmail").value.trim().toLowerCase();
       const area = document.getElementById("ordArea").value.trim();
       const saleChannel = document.getElementById("ordChannel").value;
       const pay = document.getElementById("ordPay").value;
@@ -1103,10 +1108,12 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         onlineAmount = amount;
       }}
       const dateStr = new Date().toISOString().slice(0, 10);
+      const trackingCode = "ORD-" + String(Date.now()).slice(-6);
 
       if (mode === "cloud") {{
         await addDoc(collection(db, "orders"), {{
           date: dateStr, sku, item: item["Item Name"], qty, cust, area,
+          customerPhone, customerEmail, trackingCode,
           saleChannel, pay, cashAmount, onlineAmount, payRef,
           amount, status,
           createdBy: currentUser.uid,
@@ -1119,7 +1126,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       }} else {{
         const cost = Number(item["Cost Price"] || 0);
         item["Stock Qty"] = String(Math.max(0, Number(item["Stock Qty"] || 0) - qty));
-        state.orders.unshift({{ date: dateStr, sku, item: item["Item Name"], qty, cust, area, saleChannel, pay, cashAmount, onlineAmount, payRef, amount, cost: cost * qty, status }});
+        state.orders.unshift({{ date: dateStr, sku, item: item["Item Name"], qty, cust, area, customerPhone, customerEmail, trackingCode, saleChannel, pay, cashAmount, onlineAmount, payRef, amount, cost: cost * qty, status }});
         saveLocalState();
       }}
       e.target.reset();
@@ -1343,6 +1350,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       document.getElementById("billDateIn").value = o.date || new Date().toISOString().slice(0, 10);
       document.getElementById("billChannel").value = o.saleChannel || "Online";
       document.getElementById("billCustIn").value = o.cust || "";
+      document.getElementById("billPhoneIn").value = o.customerPhone || "";
       document.getElementById("billAreaIn").value = o.area || "";
       document.getElementById("billPayMode").value = (o.pay === "Cash" || o.pay === "Split (2-Part)") ? o.pay : "Online / UPI";
       document.getElementById("billCashIn").value = split.cash;
