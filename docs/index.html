@@ -59,6 +59,7 @@
         <span class="pill">Hours: 8:00 AM - 8:00 PM (Daily)</span>
         <span class="pill">Service Areas: Belsand, Sitamarhi, Parsauni, Riga, Runnisaidpur, Bajpatti</span>
         <a class="pill" style="color:#86efac;text-decoration:none;font-weight:600;" href="https://wa.me/919931084367" target="_blank" rel="noopener">WhatsApp / Call: +919931084367</a>
+        <button type="button" class="pill" id="heroPayBtn" style="border:0;color:#fff;background:#16a34a;font-weight:700;cursor:pointer;">Pay UPI / WhatsApp Order</button>
         <span class="pill">GSTIN: 10CRYPK8054K1Z8</span>
         <a class="pill" style="color:#fff;text-decoration:none;" href="https://jsdl.in/DT-99KITAD18VQ" target="_blank" rel="noopener">Justdial Listing</a>
       </div>
@@ -94,7 +95,10 @@
         <strong id="cartCount">0 items</strong>
         <span id="cartTotal" style="margin-left:8px;color:#86efac;font-size:0.88rem;"></span>
       </div>
-      <button class="btn" id="openCartBtn">View Cart &amp; Order</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn" id="barWaBtn" style="background:#16a34a;">Order on WhatsApp</button>
+        <button class="btn" id="openCartBtn">View Cart &amp; Pay</button>
+      </div>
     </div>
   </div>
 
@@ -108,10 +112,11 @@
       <div id="upiPayBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;margin:8px 0;text-align:center;display:block;">
         <div style="font-size:0.84rem;font-weight:700;margin-bottom:6px;">Step 1: Pay Prepaid via UPI</div>
         <img src="images/upi_qr.png" alt="UPI QR Code" style="width:150px;height:150px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#fff;margin:0 auto 6px;display:block;" />
-        <div style="font-size:0.84rem;margin-bottom:6px;">UPI ID: <strong>9931084367@ybl</strong></div>
-        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
+        <div style="font-size:0.84rem;margin-bottom:4px;">UPI ID: <strong>9931084367@ybl</strong> | <span id="upiPayTotal" style="color:#166534;font-weight:700;">Payable: Cart Total</span></div>
+        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px;">
           <button type="button" class="btn btn-outline" id="copyUpiBtn" style="padding:5px 10px;font-size:0.78rem;">Copy UPI ID</button>
           <a id="upiDeepLink" class="btn" style="padding:5px 10px;font-size:0.78rem;text-decoration:none;" href="#">Open UPI App to Pay</a>
+          <button type="button" class="btn" id="waPayShareBtn" style="padding:5px 10px;font-size:0.78rem;background:#16a34a;">Send Payment Details on WhatsApp</button>
         </div>
       </div>
       <input id="custName" class="field" type="text" placeholder="Your Name" />
@@ -265,6 +270,7 @@
         const imgHtml = i.Image
           ? `<div class="thumb-wrap"><img src="${i.Image}" alt="${i["Item Name"]}" loading="lazy" /></div>`
           : "";
+        const waIconSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.22-3.76.99 1-3.66-.24-.38a9.87 9.87 0 0 1-1.51-5.25c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.88 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
         return `<article class="card">
           ${imgHtml}
           <div class="meta-row"><span>${i["Master SKU"]}</span><span class="brand-tag">${i.Brand}</span></div>
@@ -272,7 +278,10 @@
           <p>${i["Customer Description"]}</p>
           <div class="card-foot">
             ${formatPriceHtml(i)}
-            <button class="btn" onclick="addToCart('${i["Master SKU"]}')">${qty ? `Added (${qty})` : "+ Add"}</button>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button class="btn" title="Chat &amp; Order this item on WhatsApp" style="padding:7px 9px;font-size:0.78rem;background:#25D366;color:#fff;display:inline-flex;align-items:center;gap:4px;" onclick="quickWaOrder('${i["Master SKU"]}')">${waIconSvg}<span>Ask</span></button>
+              <button class="btn" onclick="addToCart('${i["Master SKU"]}')">${qty ? `Added (${qty})` : "+ Add"}</button>
+            </div>
           </div>
         </article>`;
       }).join("");
@@ -328,6 +337,8 @@
           </div>
         </div>`;
       }).join("");
+      const totalEl = document.getElementById("upiPayTotal");
+      if (totalEl) totalEl.textContent = estTotal > 0 ? `Payable: Rs. ${estTotal}` : "Payable: Enter Amount in UPI App";
       const upiLink = document.getElementById("upiDeepLink");
       if (upiLink && UPI_ID) {
         const amtParam = estTotal > 0 ? `&am=${estTotal}` : "";
@@ -335,29 +346,78 @@
       }
     }
 
-    function buildOrderMessage() {
+    function buildOrderMessage(isPaymentShare = false) {
       const entries = Object.entries(cart);
-      if (!entries.length) return "";
       const name = document.getElementById("custName").value.trim() || "Customer";
       const area = document.getElementById("custArea").value.trim() || "Belsand";
       const pay = document.getElementById("payMode").value;
-      const payRef = document.getElementById("payRef").value.trim() || "Pending (Will share payment screenshot)";
+      const payRef = document.getElementById("payRef").value.trim() || "Attaching payment screenshot on WhatsApp";
+      let estTotal = 0;
+      const itemLines = [];
+      entries.forEach(([sku, q]) => {
+        const item = ITEMS.find(x => x["Master SKU"] === sku);
+        if (!item) return;
+        const p = Number(item["Selling Price"] || 0);
+        estTotal += p * q;
+        itemLines.push(`- ${item["Item Name"]} (${sku}) x ${q}${p > 0 ? " = Rs. " + (p * q) : ""}`);
+      });
+      if (!entries.length && !isPaymentShare) return "";
       const lines = [
-        "Hello SS Enterprises Belsand, I want to place a Prepaid order:",
+        isPaymentShare
+          ? `Hello ${SHOP_NAME}, I am sharing my Prepaid UPI Payment & Order details:`
+          : `Hello ${SHOP_NAME}, I want to place a Prepaid order:`,
         `Name: ${name}`,
         `Area: ${area}`,
         `Payment Mode: ${pay}`,
-        `Payment Ref / UTR: ${payRef}`,
-        "",
-        "Items:"
+        `UPI ID: ${UPI_ID || "-"}`,
+        `Total Payable: ${estTotal > 0 ? "Rs. " + estTotal : "Direct Payment / Enquiry"}`,
+        `Payment Ref / UTR: ${payRef}`
       ];
-      entries.forEach(([sku, q]) => {
-        const item = ITEMS.find(x => x["Master SKU"] === sku);
-        lines.push(`- ${item["Item Name"]} (${sku}) x ${q}`);
-      });
+      if (itemLines.length) {
+        lines.push("", "Items:", ...itemLines);
+      }
       return lines.join("\n");
     }
 
+    function openWhatsAppMsg(msg) {
+      if (!WA_NUMBER) {
+        document.getElementById("orderHint").textContent = "WhatsApp number is not configured yet. Use Copy Summary.";
+        return;
+      }
+      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    }
+
+    window.quickWaOrder = function(sku) {
+      const item = ITEMS.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      const priceStr = formatPrice(item);
+      const mrp = Number(item["MRP"] || 0);
+      const msg = [
+        `Hello ${SHOP_NAME}, I am enquiring from your website about this product:`,
+        `Product: ${item["Item Name"]}`,
+        `Brand: ${item.Brand || "-"} | Category: ${item.Category || "-"}`,
+        `SKU: ${sku}`,
+        `Website Price: ${priceStr}${mrp > 0 ? " (MRP: Rs. " + mrp + ")" : ""}`,
+        `UPI ID (Prepaid): ${UPI_ID || "-"}`,
+        `Please share availability, installation details & payment confirmation.`
+      ].join("\n");
+      openWhatsAppMsg(msg);
+    };
+
+    document.getElementById("heroPayBtn").addEventListener("click", () => {
+      renderCartModal();
+      document.getElementById("cartModal").classList.add("open");
+    });
+    document.getElementById("barWaBtn").addEventListener("click", () => {
+      const msg = buildOrderMessage(false);
+      if (msg) {
+        openWhatsAppMsg(msg);
+      } else {
+        renderCartModal();
+        document.getElementById("cartModal").classList.add("open");
+        document.getElementById("orderHint").textContent = "Select products or use 'Send Payment Details on WhatsApp' above.";
+      }
+    });
     document.getElementById("openCartBtn").addEventListener("click", () => {
       renderCartModal();
       document.getElementById("cartModal").classList.add("open");
@@ -372,14 +432,16 @@
         document.getElementById("orderHint").textContent = "UPI ID copied: " + UPI_ID;
       });
     }
+    const waPayShareBtn = document.getElementById("waPayShareBtn");
+    if (waPayShareBtn) {
+      waPayShareBtn.addEventListener("click", () => {
+        openWhatsAppMsg(buildOrderMessage(true));
+      });
+    }
     document.getElementById("waOrderBtn").addEventListener("click", () => {
-      const msg = buildOrderMessage();
+      const msg = buildOrderMessage(false);
       if (!msg) { document.getElementById("orderHint").textContent = "Please add at least one product first."; return; }
-      if (!WA_NUMBER) {
-        document.getElementById("orderHint").textContent = "WhatsApp number will be linked in Stage 6. Use 'Copy Summary' for now.";
-        return;
-      }
-      window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      openWhatsAppMsg(msg);
     });
     document.getElementById("copyOrderBtn").addEventListener("click", async () => {
       const msg = buildOrderMessage();
