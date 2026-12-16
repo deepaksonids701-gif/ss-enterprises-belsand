@@ -131,6 +131,23 @@
           <button class="btn btn-outline" id="exportInvBtn">Export Inventory CSV</button>
         </div>
       </div>
+      <form id="addProductForm" class="form-grid" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--content);">
+        <input id="newSku" type="text" placeholder="SKU (e.g. SS-NEW-001)" required />
+        <input id="newName" type="text" placeholder="Product Name" required />
+        <input id="newBrand" type="text" placeholder="Brand (e.g. CP Plus)" required />
+        <select id="newCat">
+          <option value="Security &amp; Surveillance">Security &amp; Surveillance</option>
+          <option value="Networking &amp; Internet Devices">Networking &amp; Internet Devices</option>
+          <option value="Smart Home Automation">Smart Home Automation</option>
+          <option value="Home Appliances &amp; Power Backup">Home Appliances &amp; Power Backup</option>
+        </select>
+        <input id="newCost" type="number" min="0" placeholder="Cost Price" required />
+        <input id="newMrp" type="number" min="0" placeholder="MRP" required />
+        <input id="newDisc" type="number" min="0" max="100" value="12" placeholder="Disc %" required />
+        <input id="newQty" type="number" min="0" value="5" placeholder="Stock Qty" required />
+        <input id="newImgFile" type="file" accept="image/*" title="Optional Product Photo" />
+        <button class="btn btn-green" type="submit">+ Add Product</button>
+      </form>
       <div class="table-wrap">
         <table>
           <thead id="invHead"></thead>
@@ -329,6 +346,7 @@
           hsnCode: String(row["HSN Code"] || "0000"),
           gstPct: Number(row["GST %"] || 0),
           dataMode: row["Data Mode"] === "LIVE" || row["Data Mode"] === "ACTUAL" ? row["Data Mode"] : "DEMO",
+          imageUrl: String(row["Image"] || ""),
           updatedAt: serverTimestamp()
         }, { merge: !force });
         batch.set(doc(db, "inventory_private", sku), {
@@ -369,6 +387,7 @@
             "HSN Code": v.hsnCode,
             "GST %": v.gstPct,
             "Data Mode": v.dataMode,
+            "Image": v.imageUrl || "",
             "Cost Price": cloudPrivateCosts[v.sku] ?? 0
           };
         }).sort((a, b) => a["Master SKU"].localeCompare(b["Master SKU"]));
@@ -500,7 +519,7 @@
       const isOwner = activeRole === "owner";
 
       document.getElementById("invHead").innerHTML = `<tr>
-        <th>SKU</th><th>Product</th><th>Brand</th><th>Stock</th>
+        <th>Photo</th><th>SKU</th><th>Product</th><th>Brand</th><th>Stock</th>
         ${isOwner ? "<th>Cost</th>" : ""}
         <th>MRP</th><th>Disc %</th><th>Selling</th><th>Status</th>
       </tr>`;
@@ -513,6 +532,14 @@
         const qty = Number(i["Stock Qty"] || 0);
         const isLow = qty <= BUFFER_MAX;
         const sku = i["Master SKU"];
+        const rawImg = i["Image"] || "";
+        const imgSrc = rawImg.startsWith("data:") || rawImg.startsWith("http") || rawImg.startsWith("../")
+          ? rawImg
+          : (rawImg ? "../" + rawImg : "");
+        const photoCell = `<td>
+          ${imgSrc ? `<img src="${imgSrc}" alt="${sku}" style="width:48px;height:36px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px;border:1px solid var(--border);" />` : ""}
+          ${isOwner ? `<label class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;display:inline-block;cursor:pointer;">Change<input type="file" accept="image/*" style="display:none;" onchange="uploadProductPhoto('${sku}', this)" /></label>` : ""}
+        </td>`;
         const stockCell = canEditStock
           ? `<button class="qty-btn" onclick="adjStock('${sku}', -1)">-</button> <strong style="margin:0 4px;">${qty}</strong> <button class="qty-btn" onclick="adjStock('${sku}', 1)">+</button>`
           : `<strong>${qty}</strong>`;
@@ -527,6 +554,7 @@
           : `${i["Discount %"] || 0}%`;
 
         return `<tr>
+          ${photoCell}
           <td>${sku}</td>
           <td><strong>${i["Item Name"]}</strong><br><small style="color:var(--muted);">${i.Category}</small></td>
           <td>${i.Brand}</td>
@@ -555,6 +583,75 @@
         `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:0.82rem;"><span><strong>${r.name}</strong> (${r.email})</span><span class="badge">${r.role.toUpperCase()}</span></div>`
       ).join("");
     }
+
+    function compressImageToDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Could not read image"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image"));
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(420 / img.width, 280 / img.height, 1);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.72));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    window.uploadProductPhoto = async function(sku, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const dataUrl = await compressImageToDataUrl(file);
+      if (mode === "cloud") {
+        await updateDoc(doc(db, "inventory", sku), { imageUrl: dataUrl, updatedAt: serverTimestamp() });
+      } else {
+        const item = state.items.find(x => x["Master SKU"] === sku);
+        if (item) { item["Image"] = dataUrl; saveLocalState(); }
+      }
+    };
+
+    document.getElementById("addProductForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (activeRole !== "owner") return;
+      const sku = document.getElementById("newSku").value.trim();
+      const name = document.getElementById("newName").value.trim();
+      const brand = document.getElementById("newBrand").value.trim();
+      const category = document.getElementById("newCat").value;
+      const cost = Math.max(0, Number(document.getElementById("newCost").value || 0));
+      const mrp = Math.max(0, Number(document.getElementById("newMrp").value || 0));
+      const disc = Math.min(100, Math.max(0, Number(document.getElementById("newDisc").value || 0)));
+      const qty = Math.max(0, parseInt(document.getElementById("newQty").value || "0", 10));
+      const selling = mrp > 0 ? Math.round(mrp * (1 - disc / 100)) : 0;
+      const fileInput = document.getElementById("newImgFile");
+      let imgUrl = "";
+      if (fileInput.files && fileInput.files[0]) {
+        imgUrl = await compressImageToDataUrl(fileInput.files[0]);
+      }
+      if (mode === "cloud") {
+        await setDoc(doc(db, "inventory", sku), {
+          sku, name, brand, category, mrp, discountPct: disc, sellingPrice: selling,
+          stockQty: qty, bufferQty: BUFFER_MAX, hsnCode: "0000", gstPct: 18, dataMode: "LIVE",
+          imageUrl: imgUrl, updatedAt: serverTimestamp()
+        });
+        await setDoc(doc(db, "inventory_private", sku), { sku, costPrice: cost, updatedAt: serverTimestamp() });
+      } else {
+        state.items.unshift({
+          "Master SKU": sku, "Item Name": name, "Brand": brand, "Category": category,
+          "Cost Price": String(cost), "MRP": String(mrp), "Discount %": String(disc),
+          "Selling Price": String(selling), "Stock Qty": String(qty), "Buffer Qty": String(BUFFER_MAX),
+          "HSN Code": "0000", "GST %": "18", "Data Mode": "LIVE", "Image": imgUrl
+        });
+        saveLocalState();
+      }
+      e.target.reset();
+    });
 
     window.adjStock = async function(sku, delta) {
       const item = state.items.find(x => x["Master SKU"] === sku);
@@ -723,6 +820,7 @@
       document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
       document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
       document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
+      document.getElementById("addProductForm").style.display = activeRole === "owner" ? "grid" : "none";
       document.getElementById("exportInvBtn").style.display = activeRole === "staff" ? "none" : "";
       document.getElementById("exportOrdersBtn").style.display = activeRole === "staff" ? "none" : "";
       document.getElementById("resetDemoBtn").style.display = (mode === "local" && activeRole === "owner") ? "" : "none";
