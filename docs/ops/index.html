@@ -50,6 +50,15 @@
     .status-banner.ok { display: block; background: rgba(34,197,94,0.16); border: 1px solid #22c55e; color: #86efac; }
     .status-banner.err { display: block; background: rgba(239,68,68,0.16); border: 1px solid #ef4444; color: #fca5a5; }
     .status-banner.info { display: block; background: rgba(56,189,248,0.16); border: 1px solid #38bdf8; color: #bae6fd; }
+    .invoice-sheet { background: #ffffff; color: #0f172a; border-radius: 12px; padding: 20px; border: 1px solid #cbd5e1; margin-top: 14px; }
+    .invoice-sheet table { color: #0f172a; min-width: 100%; }
+    .invoice-sheet th, .invoice-sheet td { border-bottom: 1px solid #e2e8f0; color: #0f172a; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      header, .kpis, .tabs, #ordersPanel, #inventoryPanel, #alertsPanel, #teamPanel, .no-print { display: none !important; }
+      #billbookPanel { display: block !important; background: #fff; border: 0; padding: 0; }
+      .invoice-sheet { border: 0; margin: 0; padding: 0; }
+    }
   </style>
 </head>
 <body>
@@ -91,6 +100,7 @@
 
     <div class="tabs" id="tabBar">
       <button class="tab-btn active" data-tab="orders">Orders &amp; Quick Sale</button>
+      <button class="tab-btn" id="billTabBtn" data-tab="billbook" style="display:none;">Bill Book / GST Invoice</button>
       <button class="tab-btn" data-tab="inventory">Inventory &amp; Rates</button>
       <button class="tab-btn" data-tab="alerts">Low-Stock Alerts</button>
       <button class="tab-btn" id="teamTabBtn" data-tab="team" style="display:none;">Team &amp; PINs</button>
@@ -170,6 +180,77 @@
       <div id="alertsList"></div>
     </section>
 
+    <section class="panel" id="billbookPanel" style="display:none;">
+      <div class="no-print">
+        <div class="panel-head">
+          <h2>Bill Book &amp; GST Tax Invoice</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-outline" id="exportBillsBtn" type="button">Export Bill Book CSV</button>
+          </div>
+        </div>
+        <div id="billBanner" class="status-banner"></div>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <input id="billNoIn" type="text" placeholder="Bill No (e.g. SSE-2026-001)" required />
+          <input id="billDateIn" type="date" required />
+          <input id="billCustIn" type="text" placeholder="Customer Name" required />
+          <input id="billPhoneIn" type="tel" placeholder="Customer Mobile" />
+          <input id="billAreaIn" type="text" placeholder="Village / Address" />
+          <input id="billGstinIn" type="text" placeholder="Customer GSTIN (Optional)" />
+          <select id="billTaxMode"><option value="INCLUSIVE">GST Mode: Inclusive in Price</option><option value="EXCLUSIVE">GST Mode: Add GST Extra</option></select>
+          <select id="billPayStatus"><option value="Paid">Payment: Paid (Prepaid UPI)</option><option value="Pending">Payment: Pending</option></select>
+          <input id="billRefIn" type="text" placeholder="UPI Ref / UTR (Optional)" />
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <select id="billSkuSelect" style="flex:1;min-width:220px;"></select>
+          <input id="billQtyIn" type="number" min="1" value="1" style="width:76px;" />
+          <button id="billAddLineBtn" class="btn" type="button">+ Add Item to Bill</button>
+          <button id="billSaveBtn" class="btn btn-green" type="button">Save Bill</button>
+          <button id="billPrintBtn" class="btn btn-outline" type="button">Print / Save PDF</button>
+          <button id="billWaBtn" class="btn btn-outline" type="button">Share on WhatsApp</button>
+        </div>
+      </div>
+
+      <div class="invoice-sheet" id="invoicePreview">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:10px;">
+          <div>
+            <div style="font-size:1.2rem;font-weight:800;">SS Enterprises Belsand</div>
+            <div style="font-size:0.8rem;color:#334155;">07, Nagarpanchayat Belsand, Middle School, Belsand Middle School, Belsand, Sitamarhi-843316, Bihar</div>
+            <div style="font-size:0.8rem;color:#334155;">Phone/WhatsApp: +919931084367 | GSTIN: <strong>10CRYPK8054K1Z8</strong> | UPI: 9931084367@ybl</div>
+          </div>
+          <div style="text-align:right;font-size:0.84rem;">
+            <div style="font-weight:800;font-size:1rem;">TAX INVOICE / BILL</div>
+            <div>Bill No: <strong id="pvBillNo">-</strong></div>
+            <div>Date: <strong id="pvBillDate">-</strong></div>
+            <div>Status: <strong id="pvPayStatus">-</strong></div>
+          </div>
+        </div>
+        <div style="padding:8px 0;font-size:0.84rem;border-bottom:1px solid #cbd5e1;">
+          <strong>Billed To:</strong> <span id="pvCust">-</span> | <strong>Mobile:</strong> <span id="pvPhone">-</span> | <strong>Address:</strong> <span id="pvArea">-</span> <span id="pvCustGstin"></span>
+        </div>
+        <table style="margin-top:8px;">
+          <thead><tr><th>#</th><th>Item &amp; HSN</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Tax</th><th>Total</th><th class="no-print"></th></tr></thead>
+          <tbody id="billLinesBody"></tbody>
+        </table>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px;font-size:0.88rem;">
+          <div style="min-width:240px;line-height:1.7;">
+            <div style="display:flex;justify-content:space-between;"><span>Taxable Value:</span><strong id="pvSub">Rs. 0</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span>CGST + SGST:</span><strong id="pvTax">Rs. 0</strong></div>
+            <div style="display:flex;justify-content:space-between;font-size:1.05rem;border-top:2px solid #0f172a;padding-top:4px;"><span>Grand Total:</span><strong id="pvGrand">Rs. 0</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="no-print" style="margin-top:16px;">
+        <h3 style="margin:0 0 8px;font-size:0.95rem;">Saved Bill Book History</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Bill No</th><th>Date</th><th>Customer</th><th>Items</th><th>Grand Total</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="billsHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <section class="panel" id="teamPanel" style="display:none;">
       <div id="cloudTeamBox" style="margin-bottom:18px;display:none;">
         <div class="panel-head"><h2>Create Staff / Manager Cloud Account (Owner Only)</h2></div>
@@ -237,6 +318,7 @@
     let unsubs = [];
     let cloudRoles = [];
     let cloudPrivateCosts = {};
+    let draftBillLines = [];
     let state = loadLocalState();
 
     function loadLocalState() {
@@ -253,7 +335,12 @@
           }
         }
       } catch (e) {}
-      return { items: DEFAULT_ITEMS.map(x => ({ ...x })), orders: [], pins: { ...DEFAULT_PINS } };
+      return {
+        items: DEFAULT_ITEMS.map(x => ({ ...x })),
+        orders: [],
+        bills: [],
+        pins: { ...DEFAULT_PINS }
+      };
     }
 
     function saveLocalState() {
@@ -406,6 +493,14 @@
         render();
       }));
 
+      if (activeRole === "owner" || activeRole === "manager") {
+        unsubs.push(onSnapshot(collection(db, "invoices"), (snap) => {
+          state.bills = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => String(b.billNo).localeCompare(String(a.billNo)));
+          renderBillBook();
+        }));
+      }
+
       if (activeRole === "owner") {
         unsubs.push(onSnapshot(collection(db, "inventory_private"), (snap) => {
           cloudPrivateCosts = {};
@@ -514,6 +609,7 @@
                 `<option value="${st}" ${o.status === st ? "selected" : ""}>${st}</option>`
               ).join("")}
             </select>
+            ${(activeRole === "owner" || activeRole === "manager") ? `<button type="button" class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;margin-left:4px;" onclick="billFromOrder(${idx})">Bill</button>` : ""}
           </td>
         </tr>
       `).join("");
@@ -828,10 +924,225 @@
     function renderTabs() {
       document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
       document.getElementById("ordersPanel").style.display = activeTab === "orders" ? "" : "none";
+      document.getElementById("billbookPanel").style.display = (activeTab === "billbook" && (activeRole === "owner" || activeRole === "manager")) ? "" : "none";
       document.getElementById("inventoryPanel").style.display = activeTab === "inventory" ? "" : "none";
       document.getElementById("alertsPanel").style.display = activeTab === "alerts" ? "" : "none";
       document.getElementById("teamPanel").style.display = (activeTab === "team" && activeRole === "owner") ? "" : "none";
     }
+
+    // Bill Book & GST Invoice Logic
+    function nextBillNumber() {
+      const year = new Date().getFullYear();
+      const count = (state.bills || []).length + 1;
+      return `SSE-${year}-${String(count).padStart(3, "0")}`;
+    }
+
+    function computeBillTotals() {
+      const taxMode = document.getElementById("billTaxMode").value;
+      let subtotal = 0, taxTotal = 0, grandTotal = 0;
+      const computed = draftBillLines.map(line => {
+        const rate = Number(line.rate || 0);
+        const qty = Number(line.qty || 1);
+        const gst = Number(line.gstPct || 0);
+        const lineGross = rate * qty;
+        let taxable, tax, total;
+        if (taxMode === "INCLUSIVE") {
+          taxable = gst > 0 ? lineGross / (1 + gst / 100) : lineGross;
+          tax = lineGross - taxable;
+          total = lineGross;
+        } else {
+          taxable = lineGross;
+          tax = lineGross * (gst / 100);
+          total = taxable + tax;
+        }
+        subtotal += taxable;
+        taxTotal += tax;
+        grandTotal += total;
+        return { ...line, taxable: Math.round(taxable * 100) / 100, tax: Math.round(tax * 100) / 100, total: Math.round(total * 100) / 100 };
+      });
+      return {
+        computed,
+        subtotal: Math.round(subtotal * 100) / 100,
+        taxTotal: Math.round(taxTotal * 100) / 100,
+        grandTotal: Math.round(grandTotal)
+      };
+    }
+
+    function renderBillBook() {
+      if (activeRole !== "owner" && activeRole !== "manager") return;
+      const sel = document.getElementById("billSkuSelect");
+      if (sel) {
+        sel.innerHTML = state.items.map(i =>
+          `<option value="${i["Master SKU"]}">${i["Item Name"]} — Rs. ${i["Selling Price"] || 0} (GST ${i["GST %"] || 18}%)</option>`
+        ).join("");
+      }
+      if (!document.getElementById("billNoIn").value) document.getElementById("billNoIn").value = nextBillNumber();
+      if (!document.getElementById("billDateIn").value) document.getElementById("billDateIn").value = new Date().toISOString().slice(0, 10);
+
+      document.getElementById("pvBillNo").textContent = document.getElementById("billNoIn").value || "-";
+      document.getElementById("pvBillDate").textContent = document.getElementById("billDateIn").value || "-";
+      document.getElementById("pvPayStatus").textContent = document.getElementById("billPayStatus").value;
+      document.getElementById("pvCust").textContent = document.getElementById("billCustIn").value || "-";
+      document.getElementById("pvPhone").textContent = document.getElementById("billPhoneIn").value || "-";
+      document.getElementById("pvArea").textContent = document.getElementById("billAreaIn").value || "-";
+      const cgstin = document.getElementById("billGstinIn").value.trim();
+      document.getElementById("pvCustGstin").textContent = cgstin ? `| Customer GSTIN: ${cgstin}` : "";
+
+      const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      document.getElementById("billLinesBody").innerHTML = computed.length
+        ? computed.map((l, idx) => `<tr>
+            <td>${idx + 1}</td>
+            <td><strong>${l.name}</strong><br><small>SKU: ${l.sku} | HSN: ${l.hsnCode}</small></td>
+            <td>${l.qty}</td>
+            <td>Rs. ${l.rate}</td>
+            <td>${l.gstPct}%</td>
+            <td>Rs. ${l.tax.toFixed(2)}</td>
+            <td><strong>Rs. ${l.total.toFixed(2)}</strong></td>
+            <td class="no-print"><button type="button" class="qty-btn" onclick="removeBillLine(${idx})">x</button></td>
+          </tr>`).join("")
+        : `<tr><td colspan="8" style="color:#64748b;">Add items above or click 'Bill' on any order.</td></tr>`;
+
+      document.getElementById("pvSub").textContent = `Rs. ${subtotal.toFixed(2)}`;
+      document.getElementById("pvTax").textContent = `Rs. ${taxTotal.toFixed(2)}`;
+      document.getElementById("pvGrand").textContent = `Rs. ${grandTotal}`;
+
+      const hBody = document.getElementById("billsHistoryBody");
+      hBody.innerHTML = (state.bills || []).length
+        ? state.bills.map((b, idx) => `<tr>
+            <td><strong>${b.billNo}</strong></td>
+            <td>${b.date}</td>
+            <td>${b.custName}<br><small style="color:var(--muted);">${b.custArea || ""}</small></td>
+            <td>${(b.items || []).length}</td>
+            <td><strong>Rs. ${b.grandTotal}</strong></td>
+            <td>${b.payStatus}</td>
+            <td><button type="button" class="btn btn-outline" style="padding:3px 8px;font-size:0.75rem;" onclick="loadBillToPreview(${idx})">View / Print</button></td>
+          </tr>`).join("")
+        : `<tr><td colspan="7" style="color:var(--muted);">No bills saved yet.</td></tr>`;
+    }
+
+    window.removeBillLine = function(idx) {
+      draftBillLines.splice(idx, 1);
+      renderBillBook();
+    };
+
+    window.loadBillToPreview = function(idx) {
+      const b = (state.bills || [])[idx];
+      if (!b) return;
+      document.getElementById("billNoIn").value = b.billNo || "";
+      document.getElementById("billDateIn").value = b.date || "";
+      document.getElementById("billCustIn").value = b.custName || "";
+      document.getElementById("billPhoneIn").value = b.custPhone || "";
+      document.getElementById("billAreaIn").value = b.custArea || "";
+      document.getElementById("billGstinIn").value = b.custGstin || "";
+      document.getElementById("billPayStatus").value = b.payStatus || "Paid";
+      document.getElementById("billRefIn").value = b.payRef || "";
+      document.getElementById("billTaxMode").value = b.taxMode || "INCLUSIVE";
+      draftBillLines = (b.items || []).map(x => ({ ...x }));
+      renderBillBook();
+    };
+
+    window.billFromOrder = function(idx) {
+      const o = state.orders[idx];
+      if (!o) return;
+      const item = state.items.find(x => x["Master SKU"] === o.sku) || {};
+      document.getElementById("billNoIn").value = nextBillNumber();
+      document.getElementById("billDateIn").value = o.date || new Date().toISOString().slice(0, 10);
+      document.getElementById("billCustIn").value = o.cust || "";
+      document.getElementById("billAreaIn").value = o.area || "";
+      document.getElementById("billPayStatus").value = (o.status || "").includes("Paid") ? "Paid" : "Pending";
+      draftBillLines = [{
+        sku: o.sku,
+        name: o.item,
+        hsnCode: String(item["HSN Code"] || "0000"),
+        qty: Number(o.qty || 1),
+        rate: Number(o.qty ? (o.amount / o.qty) : (item["Selling Price"] || 0)),
+        gstPct: Number(item["GST %"] || 18)
+      }];
+      activeTab = "billbook";
+      renderTabs();
+      renderBillBook();
+    };
+
+    document.getElementById("billAddLineBtn").addEventListener("click", () => {
+      const sku = document.getElementById("billSkuSelect").value;
+      const qty = Math.max(1, parseInt(document.getElementById("billQtyIn").value || "1", 10));
+      const item = state.items.find(x => x["Master SKU"] === sku);
+      if (!item) return;
+      draftBillLines.push({
+        sku,
+        name: item["Item Name"],
+        hsnCode: String(item["HSN Code"] || "0000"),
+        qty,
+        rate: Number(item["Selling Price"] || 0),
+        gstPct: Number(item["GST %"] || 18)
+      });
+      renderBillBook();
+    });
+
+    ["billNoIn","billDateIn","billCustIn","billPhoneIn","billAreaIn","billGstinIn","billTaxMode","billPayStatus","billRefIn"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderBillBook);
+    });
+
+    document.getElementById("billSaveBtn").addEventListener("click", async () => {
+      const banner = document.getElementById("billBanner");
+      const billNo = document.getElementById("billNoIn").value.trim().replace(/[/\s]+/g, "-");
+      const custName = document.getElementById("billCustIn").value.trim();
+      if (!billNo || !custName || !draftBillLines.length) {
+        banner.className = "status-banner err";
+        banner.textContent = "Enter Bill No, Customer Name, and at least 1 item.";
+        return;
+      }
+      const { computed, subtotal, taxTotal, grandTotal } = computeBillTotals();
+      const payload = {
+        billNo,
+        date: document.getElementById("billDateIn").value || new Date().toISOString().slice(0, 10),
+        custName,
+        custPhone: document.getElementById("billPhoneIn").value.trim(),
+        custArea: document.getElementById("billAreaIn").value.trim(),
+        custGstin: document.getElementById("billGstinIn").value.trim(),
+        payMode: "Prepaid UPI",
+        payRef: document.getElementById("billRefIn").value.trim(),
+        payStatus: document.getElementById("billPayStatus").value,
+        taxMode: document.getElementById("billTaxMode").value,
+        items: computed,
+        subtotal,
+        taxTotal,
+        grandTotal,
+        createdBy: mode === "cloud" ? currentUser.uid : activeRole,
+      };
+      try {
+        if (mode === "cloud") {
+          await setDoc(doc(db, "invoices", billNo), { ...payload, updatedAt: serverTimestamp() });
+        } else {
+          state.bills = state.bills || [];
+          const existing = state.bills.findIndex(b => b.billNo === billNo);
+          if (existing >= 0) state.bills[existing] = payload;
+          else state.bills.unshift(payload);
+          saveLocalState();
+        }
+        banner.className = "status-banner ok";
+        banner.textContent = `Successful! Bill ${billNo} (Rs. ${grandTotal}) saved to Bill Book.`;
+      } catch (err) {
+        banner.className = "status-banner err";
+        banner.textContent = "Save bill failed: " + err.message;
+      }
+    });
+
+    document.getElementById("billPrintBtn").addEventListener("click", () => window.print());
+    document.getElementById("billWaBtn").addEventListener("click", () => {
+      const billNo = document.getElementById("billNoIn").value || "-";
+      const cust = document.getElementById("billCustIn").value || "Customer";
+      const { computed, grandTotal } = computeBillTotals();
+      const itemsText = computed.map(l => `- ${l.name} x ${l.qty} = Rs. ${l.total.toFixed(0)}`).join("\n");
+      const msg = `*${ "SS Enterprises Belsand" } - Tax Invoice*\nBill No: ${billNo}\nCustomer: ${cust}\n${itemsText}\n*Grand Total: Rs. ${grandTotal}*\nGSTIN: 10CRYPK8054K1Z8 | UPI: 9931084367@ybl`;
+      const ph = document.getElementById("billPhoneIn").value.replace(/\D/g, "");
+      const target = ph.length === 10 ? "91" + ph : ph;
+      window.open(`https://wa.me/${target}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+    });
+    document.getElementById("exportBillsBtn").addEventListener("click", () => {
+      const headers = ["billNo", "date", "custName", "custPhone", "custArea", "subtotal", "taxTotal", "grandTotal", "payStatus"];
+      downloadCsv("ss_bill_book_export.csv", headers, state.bills || []);
+    });
 
     document.getElementById("invSearch").addEventListener("input", renderInventory);
     document.getElementById("exportInvBtn").addEventListener("click", () => {
@@ -857,6 +1168,7 @@
       document.getElementById("roleSubtitle").textContent =
         (mode === "cloud" ? `Cloud Live (${currentUser.email})` : "Local Offline Demo") + " • +919931084367 • GSTIN: 10CRYPK8054K1Z8";
       document.getElementById("teamTabBtn").style.display = activeRole === "owner" ? "" : "none";
+      document.getElementById("billTabBtn").style.display = (activeRole === "owner" || activeRole === "manager") ? "" : "none";
       document.getElementById("cloudTeamBox").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
       document.getElementById("seedCloudBtn").style.display = (mode === "cloud" && activeRole === "owner") ? "" : "none";
       document.getElementById("addProductForm").style.display = activeRole === "owner" ? "grid" : "none";
@@ -872,6 +1184,7 @@
       populateOrderDropdown();
       renderKpis();
       renderOrders();
+      renderBillBook();
       renderInventory();
       renderAlerts();
     }

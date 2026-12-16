@@ -1,4 +1,4 @@
-const CACHE_NAME = "ss-enterprises-ops-v4";
+const CACHE_NAME = "ss-enterprises-ops-v5";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
