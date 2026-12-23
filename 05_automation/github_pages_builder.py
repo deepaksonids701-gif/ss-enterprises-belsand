@@ -174,12 +174,16 @@ def main() -> int:
 
     # 1. Storefront -> docs/
     shutil.copy2(STOREFRONT_DIR / "index.html", DOCS_DIR / "index.html")
+    for fname in ("favicon.ico", "icon-192.png", "icon-512.png", "manifest.webmanifest"):
+        src = STOREFRONT_DIR / fname
+        if src.exists():
+            shutil.copy2(src, DOCS_DIR / fname)
     img_count, img_bytes = copy_optimized_images(STOREFRONT_DIR / "images", DOCS_DIR / "images")
 
     # 2. Multi-Role PWA Ops App -> docs/ops/
     ops_dst = DOCS_DIR / "ops"
     ops_dst.mkdir(parents=True, exist_ok=True)
-    for fname in ("index.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):
+    for fname in ("index.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png", "favicon.ico"):
         src = OPS_DIR / fname
         if src.exists():
             shutil.copy2(src, ops_dst / fname)
@@ -211,7 +215,7 @@ def main() -> int:
     login_dst = DOCS_DIR / "login"
     login_dst.mkdir(parents=True, exist_ok=True)
     (login_dst / "index.html").write_text(
-        '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=../?login=1"><title>Dealer Login — SS Enterprises Belsand</title></head><body><script>location.replace("../?login=1");</script><p>Redirecting to <a href="../?login=1">Dealer Login</a>...</p></body></html>\n',
+        '<!DOCTYPE html><html><head><meta charset="UTF-8"><link rel="icon" type="image/x-icon" href="../favicon.ico"><meta http-equiv="refresh" content="0;url=../?login=1"><title>Dealer Login — SS Enterprises Belsand</title></head><body><script>location.replace("../?login=1");</script><p>Redirecting to <a href="../?login=1">Dealer Login</a>...</p></body></html>\n',
         encoding="utf-8",
     )
 

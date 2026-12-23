@@ -52,6 +52,8 @@ def build_whatsapp_html(rows: list[dict], profile: dict, image_prefix: str = "..
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png" />
   <title>{shop_name} — WhatsApp Catalog Design</title>
   <style>
     :root {{

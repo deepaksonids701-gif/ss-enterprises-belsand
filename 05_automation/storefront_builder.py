@@ -145,6 +145,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   {f'<meta name="google-site-verification" content="{site_verif}" />' if site_verif else ''}
   <title>{shop_name} — Online Store & Catalog</title>
   <script type="application/ld+json">{structured_data_json}</script>

@@ -1,0 +1,24 @@
+{
+  "name": "SS Enterprises Belsand — Online Store",
+  "short_name": "SS Store",
+  "description": "Official Online Store & Catalog for CCTV, Inverter Battery, Fiber Wi-Fi & Home Appliances in Belsand, Sitamarhi.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
