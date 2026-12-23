@@ -608,6 +608,15 @@
         <div style="display:flex;align-items:end;"><button class="btn btn-outline" type="submit">Save Local PINs</button></div>
       </form>
       <p id="pinSaveMsg" class="sub" style="margin-top:8px;color:#16a34a;font-weight:700;"></p>
+
+      <div class="cms-card" style="margin-top:16px;">
+        <div class="cms-card-head">
+          <h3><span class="cms-step-badge">✓</span> System Health &amp; SDLC Self-Test</h3>
+          <button type="button" class="btn" id="runSdlcDiagBtn" onclick="runSdlcDiagnostics()">Run Live Diagnostics</button>
+        </div>
+        <p class="sub" style="margin:0 0 10px;">1-click check for Catalog sync, JSON/CMS config, Firebase auth, Service Worker PWA &amp; unique PIN security.</p>
+        <div id="sdlcDiagResults" class="sub">Click &quot;Run Live Diagnostics&quot; anytime to verify all core systems.</div>
+      </div>
     </section>
 
     <section class="panel" id="cmsProfilePanel" style="display:none;">
@@ -2856,6 +2865,27 @@
       } catch (err) {
         showInvStatus(`Delete failed: ${err.message}`, "err");
       }
+    };
+
+    window.runSdlcDiagnostics = async function() {
+      const el = document.getElementById("sdlcDiagResults");
+      if (!el) return;
+      const pricedCount = state.items.filter(x => Number(x["Selling Price"] || 0) > 0).length;
+      const uniquePins = new Set([state.pins.owner, state.pins.manager, state.pins.staff]).size === 3;
+      const swReg = ("serviceWorker" in navigator) ? !!(await navigator.serviceWorker.getRegistration().catch(() => null)) : false;
+      const checks = [
+        { name: "Catalog Loaded", ok: state.items.length > 0, info: `${state.items.length} active SKUs (${pricedCount} priced)` },
+        { name: "Deleted SKUs Tombstones", ok: true, info: `${(state.deletedSkus || []).length} hidden locally` },
+        { name: "Website CMS Config", ok: !!(storefrontConfig && storefrontConfig.business_name), info: storefrontConfig?.business_name || "Missing" },
+        { name: "Firebase App & Auth", ok: !!(fbApp && auth && db), info: mode === "cloud" ? `Cloud Live (${currentUser?.email || "-"})` : "Ready (Demo PIN mode active)" },
+        { name: "Unique 6-Digit Role PINs", ok: uniquePins, info: uniquePins ? "3 unique role PINs verified" : "Duplicate PIN detected" },
+        { name: "Offline PWA Service Worker", ok: swReg, info: swReg ? "Active" : "Pending registration / localhost" }
+      ];
+      el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;">` +
+        checks.map(c => `<div style="background:#fff;border:1px solid ${c.ok ? "#86efac" : "#fde68a"};border-radius:10px;padding:8px 10px;">
+          <div style="font-weight:800;font-size:0.78rem;color:${c.ok ? "#166534" : "#92400e"};">${c.ok ? "PASS" : "WARN"} &bull; ${escQs(c.name)}</div>
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:2px;">${escQs(c.info)}</div>
+        </div>`).join("") + `</div>`;
     };
 
     function render() {

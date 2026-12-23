@@ -75,6 +75,70 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     upi_qr = html.escape((profile.get("tax_and_payments", {}).get("upi_qr_image") or "").strip())
 
     items_json = json.dumps(rows, ensure_ascii=False)
+    site_url = (profile.get("contact", {}).get("website_url") or "https://deepaksonids701-gif.github.io/ss-enterprises-belsand/").strip().rstrip("/") + "/"
+    coords = loc.get("coordinates", {})
+    product_list_elements = []
+    for pos, r in enumerate([x for x in rows if str(x.get("Selling Price") or "").strip().isdigit() and int(x.get("Selling Price") or 0) > 0], start=1):
+        sku_val = str(r.get("Master SKU") or "").strip()
+        img_rel = str(r.get("Image") or "").strip()
+        img_abs = img_rel if img_rel.startswith("http") else (site_url + img_rel.lstrip("/") if img_rel else "")
+        stock_ok = int(float(r.get("Stock Qty") or 0)) > 0
+        product_obj = {
+            "@type": "Product",
+            "name": str(r.get("Item Name") or sku_val),
+            "sku": sku_val,
+            "category": str(r.get("Category") or "Electronics"),
+            "description": str(r.get("Customer Description") or ""),
+            "brand": {"@type": "Brand", "name": str(r.get("Brand") or "SS Enterprises")},
+            "offers": {
+                "@type": "Offer",
+                "url": f"{site_url}?sku={sku_val}",
+                "priceCurrency": "INR",
+                "price": str(int(float(r.get("Selling Price") or 0))),
+                "availability": "https://schema.org/InStock" if stock_ok else "https://schema.org/OutOfStock",
+                "itemCondition": "https://schema.org/NewCondition",
+            },
+        }
+        if img_abs:
+            product_obj["image"] = img_abs
+        product_list_elements.append({"@type": "ListItem", "position": pos, "item": product_obj})
+
+    structured_data_obj = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "ElectronicsStore",
+                "name": profile.get("business_name", "SS Enterprises Belsand"),
+                "url": site_url,
+                "telephone": wa_raw if (wa_raw and "[FILL" not in wa_raw) else "+919931084367",
+                "email": (profile.get("contact", {}).get("email") or "").strip(),
+                "priceRange": "₹₹",
+                "address": {
+                    "@type": "PostalAddress",
+                    "streetAddress": loc.get("full_address", "07, Nagarpanchayat Belsand"),
+                    "addressLocality": loc.get("town", "Belsand"),
+                    "addressRegion": loc.get("state", "Bihar"),
+                    "postalCode": str(loc.get("pin_code", "843316")),
+                    "addressCountry": "IN",
+                },
+                "geo": {
+                    "@type": "GeoCoordinates",
+                    "latitude": coords.get("lat", 26.4428061),
+                    "longitude": coords.get("lng", 85.4011794),
+                },
+                "openingHours": "Mo-Su 08:00-20:00",
+                "areaServed": loc.get("target_areas", ["Belsand", "Sitamarhi"]),
+                "sameAs": [u for u in [loc.get("google_maps_url"), profile.get("online_listings", {}).get("justdial_shortlink")] if u],
+            },
+            {
+                "@type": "ItemList",
+                "name": f"{profile.get('business_name', 'SS Enterprises Belsand')} Catalog",
+                "numberOfItems": len(product_list_elements),
+                "itemListElement": product_list_elements,
+            },
+        ],
+    }
+    structured_data_json = json.dumps(structured_data_obj, ensure_ascii=False).replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -83,6 +147,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   {f'<meta name="google-site-verification" content="{site_verif}" />' if site_verif else ''}
   <title>{shop_name} — Online Store & Catalog</title>
+  <script type="application/ld+json">{structured_data_json}</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
