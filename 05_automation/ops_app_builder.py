@@ -125,6 +125,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
   <link rel="manifest" href="./manifest.webmanifest" />
   <title>{shop_name} — Ops Management App</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     :root {{
       --bg: #0f172a; --card: #1e293b; --content: #0b1220; --border: #334155;
@@ -533,7 +534,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
               <option value="Online">Online Sales Only</option>
               <option value="Offline">Offline Counter Sales Only</option>
             </select>
-            <button class="btn btn-outline" id="exportOrdersBtn" type="button">Export Orders CSV</button>
+            <button class="btn btn-outline" id="exportOrdersBtn" type="button">Export Orders Excel (.xlsx)</button>
           </div>
         </div>
         <form id="orderForm" class="form-grid" style="margin-bottom:10px;">
@@ -590,8 +591,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           <select id="invCatFilter"><option value="">All Categories</option></select>
           <select id="invSubCatFilter"><option value="">All Sub-Categories</option></select>
           <a class="btn btn-outline" href="../index.html" target="_blank" rel="noopener">Open Storefront ↗</a>
-          <label class="btn btn-green" id="importInvLabel" style="display:none;cursor:pointer;">Import Inventory CSV<input id="importInvInput" type="file" accept=".csv,text/csv" style="display:none;" /></label>
-          <button class="btn btn-outline" id="exportInvBtn" type="button">Export Inventory CSV</button>
+          <label class="btn btn-green" id="importInvLabel" style="display:none;cursor:pointer;">Import Excel / CSV<input id="importInvInput" type="file" accept=".xlsx,.xls,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" style="display:none;" /></label>
+          <button class="btn btn-outline" id="exportInvBtn" type="button">Export Inventory Excel (.xlsx)</button>
         </div>
       </div>
       <div id="invCatChips" class="inv-chips-row"></div>
@@ -638,7 +639,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         <div class="panel-head">
           <h2>Bill Book &amp; GST Tax Invoice</h2>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-outline" id="exportBillsBtn" type="button">Export Bill Book CSV</button>
+            <button class="btn btn-outline" id="exportBillsBtn" type="button">Export Bill Book Excel (.xlsx)</button>
           </div>
         </div>
         <div id="billBanner" class="status-banner"></div>
@@ -718,7 +719,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     <section class="panel" id="visitorsPanel" style="display:none;">
       <div class="panel-head">
         <h2>Website Visitor Geo-Location &amp; IP Sync</h2>
-        <button class="btn btn-outline" id="exportVisitorsBtn" type="button">Export Visitors CSV</button>
+        <button class="btn btn-outline" id="exportVisitorsBtn" type="button">Export Visitors Excel (.xlsx)</button>
       </div>
       <p class="sub" style="margin-bottom:10px;">Shows Storefront visitors' approximate City/PIN &amp; IP (or exact GPS Map link when shared by customer).</p>
       <div class="table-wrap">
@@ -1931,11 +1932,29 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     function downloadCsv(filename, headers, rows) {{
       const esc = (v) => `"${{String(v ?? "").replace(/"/g, '""')}}"`;
       const csv = [headers.join(","), ...rows.map(r => headers.map(h => esc(r[h])).join(","))].join("\\n");
-      const blob = new Blob([csv], {{ type: "text/csv;charset=utf-8;" }});
+      const blob = new Blob(["\\uFEFF" + csv], {{ type: "text/csv;charset=utf-8;" }});
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = filename;
       a.click();
+    }}
+
+    function exportSpreadsheet(xlsxFilename, sheetName, headers, rows) {{
+      const safeHeaders = headers && headers.length ? headers : ["No Data"];
+      const normalized = (rows || []).map(r => {{
+        const obj = {{}};
+        safeHeaders.forEach(h => {{ obj[h] = r && r[h] !== undefined && r[h] !== null ? r[h] : ""; }});
+        return obj;
+      }});
+      if (typeof window.XLSX !== "undefined" && window.XLSX && window.XLSX.utils && window.XLSX.writeFile) {{
+        const ws = window.XLSX.utils.json_to_sheet(normalized, {{ header: safeHeaders }});
+        ws["!cols"] = safeHeaders.map(h => ({{ wch: Math.min(36, Math.max(12, String(h).length + 4)) }}));
+        const wb = window.XLSX.utils.book_new();
+        window.XLSX.utils.book_append_sheet(wb, ws, String(sheetName || "Sheet1").slice(0, 31));
+        window.XLSX.writeFile(wb, xlsxFilename);
+        return;
+      }}
+      downloadCsv(xlsxFilename.replace(/\\.xlsx$/i, ".csv"), safeHeaders, normalized);
     }}
 
     const TAB_TITLES = {{
@@ -2417,7 +2436,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }});
     document.getElementById("exportBillsBtn").addEventListener("click", () => {{
       const headers = ["billNo", "date", "saleChannel", "custName", "custPhone", "custArea", "payMode", "cashAmount", "onlineAmount", "payRef", "subtotal", "taxTotal", "grandTotal", "payStatus"];
-      downloadCsv("ss_bill_book_export.csv", headers, state.bills || []);
+      exportSpreadsheet("ss_bill_book_export.xlsx", "Bill Book", headers, state.bills || []);
     }});
 
     document.getElementById("invSearch").addEventListener("input", renderInventory);
@@ -2705,16 +2724,29 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       const file = input.files && input.files[0];
       if (!file) return;
       if (activeRole !== "owner") {{
-        showInvStatus("Only Owner can import Inventory CSV.", "err");
+        showInvStatus("Only Owner can import Inventory Excel / CSV.", "err");
         input.value = "";
         return;
       }}
       try {{
         showInvStatus(`Reading ${{file.name}}...`, "info");
-        const csvText = await file.text();
-        const matrix = parseCsvText(csvText);
+        let matrix = [];
+        if (/\\.(xlsx|xls)$/i.test(file.name)) {{
+          if (typeof window.XLSX === "undefined" || !window.XLSX || !window.XLSX.read) {{
+            throw new Error("Excel parser is still loading or offline. Upload a .csv file or retry online.");
+          }}
+          const buf = await file.arrayBuffer();
+          const wb = window.XLSX.read(buf, {{ type: "array" }});
+          const firstSheet = wb.SheetNames && wb.SheetNames[0];
+          if (!firstSheet) throw new Error("Excel workbook has no sheets.");
+          const rawMatrix = window.XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], {{ header: 1, defval: "" }});
+          matrix = (rawMatrix || []).filter(r => Array.isArray(r) && r.some(c => String(c || "").trim() !== ""));
+        }} else {{
+          const csvText = await file.text();
+          matrix = parseCsvText(csvText);
+        }}
         if (matrix.length < 2) {{
-          throw new Error("CSV file has no data rows.");
+          throw new Error("Spreadsheet file has no data rows.");
         }}
         const headers = matrix[0].map(h => String(h || "").trim().toLowerCase());
         const findCol = (...names) => {{
@@ -2726,11 +2758,12 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         }};
         const idxSku = findCol("master sku", "sku");
         if (idxSku === -1) {{
-          throw new Error("Missing 'Master SKU' (or 'sku') column in CSV header.");
+          throw new Error("Missing 'Master SKU' (or 'sku') column in spreadsheet header.");
         }}
         const idxName = findCol("item name", "name", "title");
         const idxBrand = findCol("brand");
         const idxCat = findCol("category");
+        const idxSubCat = findCol("sub-category", "subcategory", "sub category");
         const idxDesc = findCol("customer description", "description");
         const idxQty = findCol("stock qty", "stock", "qty");
         const idxBuf = findCol("buffer qty", "buffer");
@@ -2769,6 +2802,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
             "Item Name": getVal(idxName, base["Item Name"] || sku),
             "Brand": getVal(idxBrand, base["Brand"] || ""),
             "Category": getVal(idxCat, base["Category"] || "Electronics & Accessories"),
+            "Sub-Category": getVal(idxSubCat, base["Sub-Category"] || base.subCategory || ""),
             "Customer Description": getVal(idxDesc, base["Customer Description"] || ""),
             "Stock Qty": String(qty),
             "Buffer Qty": String(buf),
@@ -2787,7 +2821,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         }}
 
         if (!parsedRows.length) {{
-          throw new Error("No valid product rows with SKU found in CSV.");
+          throw new Error("No valid product rows with SKU found in Excel/CSV.");
         }}
 
         if (mode === "cloud") {{
@@ -2801,6 +2835,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
                 name: merged["Item Name"],
                 brand: merged["Brand"],
                 category: merged["Category"],
+                subCategory: merged["Sub-Category"] || getOpsSubCategory(merged),
                 mrp,
                 discountPct: disc,
                 sellingPrice: selling,
@@ -2829,21 +2864,31 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
         }}
 
         render();
-        showInvStatus(`Successful! Imported ${{parsedRows.length}} product(s) from CSV (${{updatedCount}} updated, ${{addedCount}} added) — ${{mode === "cloud" ? "Synced to Cloud & Live Website" : "Saved Locally"}}.`, "ok");
+        showInvStatus(`Successful! Imported ${{parsedRows.length}} product(s) from Excel/CSV (${{updatedCount}} updated, ${{addedCount}} added) — ${{mode === "cloud" ? "Synced to Cloud & Live Website" : "Saved Locally"}}.`, "ok");
       }} catch (err) {{
-        showInvStatus(`CSV Import failed: ${{err.message}}`, "err");
+        showInvStatus(`Import failed: ${{err.message}}`, "err");
       }} finally {{
         input.value = "";
       }}
     }});
 
     document.getElementById("exportInvBtn").addEventListener("click", () => {{
-      const headers = Object.keys(state.items[0] || {{}});
-      downloadCsv("catalog_details_updated.csv", headers, state.items);
+      const exportRows = (state.items || []).map(it => ({{
+        ...it,
+        "Sub-Category": getOpsSubCategory(it)
+      }}));
+      const baseKeys = Object.keys(state.items[0] || {{}});
+      const headers = [];
+      baseKeys.forEach(k => {{
+        if (!headers.includes(k)) headers.push(k);
+        if (k === "Category" && !headers.includes("Sub-Category")) headers.push("Sub-Category");
+      }});
+      if (!headers.includes("Sub-Category")) headers.push("Sub-Category");
+      exportSpreadsheet("ss_catalog_inventory.xlsx", "Catalog Inventory", headers, exportRows);
     }});
     document.getElementById("exportOrdersBtn").addEventListener("click", () => {{
       const headers = ["date", "saleChannel", "sku", "item", "qty", "cust", "area", "pay", "cashAmount", "onlineAmount", "payRef", "amount", "status"];
-      downloadCsv("daily_sales_export.csv", headers, state.orders);
+      exportSpreadsheet("ss_daily_sales_export.xlsx", "Orders", headers, state.orders);
     }});
     document.getElementById("resetDemoBtn").addEventListener("click", () => {{
       if (confirm("Reset local demo orders and stock edits?")) {{
@@ -2889,7 +2934,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
 
     document.getElementById("exportVisitorsBtn").addEventListener("click", () => {{
       const headers = ["date", "city", "postal", "region", "country", "ip", "action", "sku", "source", "lat", "lng"];
-      downloadCsv("website_visitors_geo.csv", headers, getVisitorRows());
+      exportSpreadsheet("ss_website_visitors_geo.xlsx", "Visitors Geo", headers, getVisitorRows());
     }});
 
     function compressCmsImageToDataUrl(file, maxW = 900, quality = 0.78) {{
