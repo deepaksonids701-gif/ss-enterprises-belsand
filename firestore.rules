@@ -64,12 +64,15 @@ service cloud.firestore {
     //   - updatedAt: timestamp (required)
     //
     // Collection: settings
-    // Document ID: {docId} (e.g., 'business_profile', 'storefront_config')
+    // Document ID: {docId} (e.g., 'business_profile', 'storefront_config', 'review_gate')
     // Fields:
     //   - Shop configuration fields (business_name, contact, tax_and_payments, etc.)
     //   - Public storefront customization fields in 'storefront_config' (shop name, address,
     //     landmark, hours, GSTIN, UPI ID, delivery/promo/hero text, banner URLs/data,
     //     trust cards, section visibility toggles, covered PINs, social/map links, copyright)
+    //   - Shop-visit review verification gate in 'review_gate':
+    //     - shopReviewCode: string (required, 4..20 chars)
+    //     - updatedAt: timestamp (optional)
     //   - Secrets/PINs (pins, ops_role_pins, passwords, secrets, private keys) are forbidden.
     //
     // Collection: invoices
@@ -111,6 +114,23 @@ service cloud.firestore {
     //   - source: string (required, 1..40 chars)
     //   - userAgent: string (optional, 0..180 chars)
     //   - createdAt: timestamp (required)
+    //
+    // Collection: product_reviews
+    // Document ID: {reviewId}
+    // Fields (Verified Storefront product reviews; public read if hidden == false):
+    //   - sku: string (required, immutable, 1..40 chars, must exist in inventory/{sku})
+    //   - itemName: string (required, 1..150 chars)
+    //   - rating: int (required, 1..5)
+    //   - comment: string (required, 0..1000 chars)
+    //   - reviewerName: string (required, 1..100 chars)
+    //   - verificationType: string (required, immutable, enum: 'online_delivery' | 'shop_visit')
+    //   - customerUid: string (required, immutable, 1..128 chars, matches auth uid on create)
+    //   - hidden: bool (required, must be false on create; Owner/Manager can toggle on update)
+    //   - orderId: string (optional, 0..80 chars; required & verified delivered for 'online_delivery')
+    //   - visitCode: string (optional, 0..20 chars; required & matched to review_gate for 'shop_visit')
+    //   - area: string (optional, 0..100 chars)
+    //   - createdAt: timestamp (required, immutable)
+    //   - updatedAt: timestamp (required)
     //
     // ===============================================================
 
@@ -208,6 +228,15 @@ service cloud.firestore {
       return mapData is map &&
              mapData.keys().size() <= maxKeys &&
              hasNoForbiddenSecretKeys(mapData);
+    }
+
+    function reviewGateDocPath() {
+      return /databases/$(database)/documents/settings/review_gate;
+    }
+
+    function hasConfiguredShopReviewCode() {
+      return exists(reviewGateDocPath()) &&
+             ('shopReviewCode' in get(reviewGateDocPath()).data);
     }
 
     // ===============================================================
@@ -463,6 +492,75 @@ service cloud.firestore {
              data.createdAt is timestamp;
     }
 
+    function isValidReviewGateSettings(data) {
+      return hasRequiredFields(['shopReviewCode']) &&
+             hasOnlyAllowedFields(['shopReviewCode', 'updatedAt']) &&
+             isValidString(data.shopReviewCode, 4, 20) &&
+             (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    function isValidProductReview(data) {
+      return hasRequiredFields([
+               'sku', 'itemName', 'rating', 'comment', 'reviewerName',
+               'verificationType', 'customerUid', 'hidden', 'createdAt', 'updatedAt'
+             ]) &&
+             hasOnlyAllowedFields([
+               'sku', 'itemName', 'rating', 'comment', 'reviewerName',
+               'verificationType', 'customerUid', 'hidden', 'orderId',
+               'visitCode', 'area', 'createdAt', 'updatedAt'
+             ]) &&
+             isValidString(data.sku, 1, 40) &&
+             exists(/databases/$(database)/documents/inventory/$(data.sku)) &&
+             isValidString(data.itemName, 1, 150) &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() <= 1000 &&
+             isValidString(data.reviewerName, 1, 100) &&
+             (!('area' in data) || (data.area is string && data.area.size() <= 100)) &&
+             (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 80)) &&
+             (!('visitCode' in data) || (data.visitCode is string && data.visitCode.size() <= 20)) &&
+             data.verificationType in ['online_delivery', 'shop_visit'] &&
+             isValidString(data.customerUid, 1, 128) &&
+             data.hidden is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveredOrderForReview(orderData, sku) {
+      return orderData.status == 'Delivered / Sold' &&
+             orderData.sku == sku &&
+             (
+               ('customerUid' in orderData && orderData.customerUid == request.auth.uid) ||
+               (
+                 'customerEmail' in orderData &&
+                 'email' in request.auth.token &&
+                 request.auth.token.email != null &&
+                 request.auth.token.email != '' &&
+                 orderData.customerEmail == request.auth.token.email
+               )
+             );
+    }
+
+    function isVerifiedOnlineDeliveryReview(data) {
+      return data.verificationType == 'online_delivery' &&
+             'orderId' in data &&
+             isValidString(data.orderId, 1, 80) &&
+             exists(/databases/$(database)/documents/orders/$(data.orderId)) &&
+             isValidDeliveredOrderForReview(
+               get(/databases/$(database)/documents/orders/$(data.orderId)).data,
+               data.sku
+             );
+    }
+
+    function isVerifiedShopVisitReview(data) {
+      return data.verificationType == 'shop_visit' &&
+             'visitCode' in data &&
+             isValidString(data.visitCode, 4, 20) &&
+             (
+               (hasConfiguredShopReviewCode() && data.visitCode == get(reviewGateDocPath()).data.shopReviewCode) ||
+               (!hasConfiguredShopReviewCode() && data.visitCode == 'SSB843')
+             );
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -547,10 +645,19 @@ service cloud.firestore {
       allow delete: if isOwnerRole();
     }
 
-    // 5. Shop configuration (e.g., settings/business_profile, settings/storefront_config)
+    // 5. Shop configuration (e.g., settings/business_profile, settings/storefront_config, settings/review_gate)
     match /settings/{docId} {
       allow read: if docId == 'storefront_config' || isTeamMember();
-      allow create, update: if isOwnerRole() && isValidSettings(request.resource.data, docId);
+      allow create, update: if (
+                                 docId == 'review_gate' &&
+                                 (isOwnerRole() || isManagerRole()) &&
+                                 isValidReviewGateSettings(request.resource.data)
+                               ) ||
+                               (
+                                 docId != 'review_gate' &&
+                                 isOwnerRole() &&
+                                 isValidSettings(request.resource.data, docId)
+                               );
       allow delete: if isOwnerRole();
     }
 
@@ -574,7 +681,31 @@ service cloud.firestore {
       allow delete: if isOwnerRole();
     }
 
-    // 8. Explicit catch-all deny for all other paths and subcollections
+    // 8. Verified Storefront product reviews
+    match /product_reviews/{reviewId} {
+      allow read: if resource.data.hidden == false ||
+                     isOwnerRole() ||
+                     isManagerRole() ||
+                     (isAuthenticated() && resource.data.customerUid == request.auth.uid);
+      allow create: if isAuthenticated() &&
+                       isValidProductReview(request.resource.data) &&
+                       request.resource.data.customerUid == request.auth.uid &&
+                       request.resource.data.hidden == false &&
+                       (
+                         isVerifiedOnlineDeliveryReview(request.resource.data) ||
+                         isVerifiedShopVisitReview(request.resource.data)
+                       );
+      allow update: if (isOwnerRole() || isManagerRole()) &&
+                       isValidProductReview(request.resource.data) &&
+                       request.resource.data.customerUid == resource.data.customerUid &&
+                       request.resource.data.sku == resource.data.sku &&
+                       request.resource.data.verificationType == resource.data.verificationType &&
+                       request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwnerRole() ||
+                       (isAuthenticated() && resource.data.customerUid == request.auth.uid);
+    }
+
+    // 9. Explicit catch-all deny for all other paths and subcollections
     match /{document=**} {
       allow read, write: if false;
     }

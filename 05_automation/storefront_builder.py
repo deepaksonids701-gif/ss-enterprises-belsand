@@ -280,6 +280,21 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     .brand-tag {{ background: var(--soft); color: var(--primary-dark); padding: 2px 7px; border-radius: 999px; font-weight: 600; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }}
     .card h2 {{ margin: 0; font-size: 0.9rem; line-height: 1.3; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }}
     .card p {{ margin: 0; font-size: 0.78rem; color: var(--muted); flex: 1; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }}
+    .card-rating-bar {{ display: inline-flex; align-items: center; gap: 5px; background: #fffbeb; border: 1px solid #fde68a; color: #92400e; border-radius: 7px; padding: 3px 7px; font-size: 0.71rem; font-weight: 700; cursor: pointer; align-self: flex-start; transition: background 0.15s; max-width: 100%; }}
+    .card-rating-bar:hover {{ background: #fef3c7; }}
+    .card-rating-bar.unrated {{ background: #f8fafc; border-color: var(--border); color: var(--muted); }}
+    .rev-stars {{ color: #f59e0b; letter-spacing: 0.5px; }}
+    .rev-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }}
+    .rev-card {{ background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }}
+    .rev-badge {{ display: inline-flex; align-items: center; gap: 4px; font-size: 0.69rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; width: fit-content; }}
+    .rev-badge.delivery {{ background: #dcfce7; color: #166534; border: 1px solid #86efac; }}
+    .rev-badge.shop {{ background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }}
+    .star-picker {{ display: inline-flex; gap: 6px; margin: 6px 0; }}
+    .star-btn {{ width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--border); background: #f8fafc; color: #94a3b8; font-size: 1.25rem; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }}
+    .star-btn.active {{ background: #fef3c7; border-color: #f59e0b; color: #d97706; }}
+    .rev-mode-tabs {{ display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }}
+    .rev-mode-btn {{ flex: 1; min-width: 170px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; font-weight: 700; font-size: 0.8rem; cursor: pointer; text-align: left; color: var(--text); }}
+    .rev-mode-btn.active {{ background: #e0f2fe; border-color: #0284c7; color: #0369a1; }}
     .card-foot {{ display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid var(--border); }}
     .policy-bilingual {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px dashed #cbd5e1; }}
     .policy-hi-box {{ background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 11px; padding: 11px 12px; font-size: 0.8rem; color: #14532d; line-height: 1.45; }}
@@ -566,6 +581,27 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         <div id="grid" class="grid"></div>
       </div>
     </section>
+
+    <section id="secReviews" style="margin-top:20px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.08rem;">Customer Ratings &amp; Verified Reviews</h2>
+          <p id="revSummarySub" style="margin:3px 0 0;font-size:0.82rem;color:var(--muted);">Only verified delivered online orders or Belsand showroom visitors can submit a rating.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="revSourceFilter" style="padding:6px 10px;font-size:0.8rem;">
+            <option value="">All Verified Reviews</option>
+            <option value="online_delivery">Delivered Online Orders</option>
+            <option value="shop_visit">Belsand Shop Visits</option>
+          </select>
+          <select id="revProdFilter" style="padding:6px 10px;font-size:0.8rem;max-width:210px;">
+            <option value="">All Products</option>
+          </select>
+          <button type="button" class="btn" style="background:#d97706;" onclick="openProductReviews()">★ Rate a Product</button>
+        </div>
+      </div>
+      <div id="reviewsWallGrid" class="rev-grid"></div>
+    </section>
     <section id="secShowroomDesk" style="margin-top:24px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
         <div>
@@ -763,11 +799,62 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       <p id="galDesc" style="font-size:0.86rem;color:var(--muted);margin:8px 0;"></p>
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding-top:8px;border-top:1px solid var(--border);">
         <div id="galPrice"></div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" id="galRateBtn" type="button" style="background:#d97706;">★ Rate / Reviews</button>
           <button class="btn" id="galWaBtn" type="button" style="background:#25D366;">Order / Ask on WhatsApp</button>
           <button class="btn" id="galAddBtn" type="button">+ Add to Cart</button>
         </div>
       </div>
+      <div id="galReviewsBox" style="margin-top:14px;padding-top:12px;border-top:1px dashed #cbd5e1;"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="reviewModal">
+    <div class="modal" style="max-width:540px;">
+      <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:10px;">
+        <div>
+          <h2 style="margin:0;font-size:1.12rem;">Rate &amp; Review Product</h2>
+          <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted);">Online order delivery complete hone par ya Belsand showroom visit code se rating karein</p>
+        </div>
+        <button class="btn btn-outline" id="closeReviewModalBtn" type="button">Close</button>
+      </div>
+      <label style="display:block;font-size:0.8rem;font-weight:700;margin-bottom:4px;">Select Product</label>
+      <select id="revSkuSelect" class="field" style="margin-top:0;"></select>
+      <div id="revAuthBox" style="margin-top:10px;padding:10px;border-radius:10px;background:#f8fafc;border:1px solid var(--border);font-size:0.82rem;"></div>
+      <div class="rev-mode-tabs">
+        <button type="button" class="rev-mode-btn active" id="revModeOnlineBtn" onclick="setReviewMode('online_delivery')">
+          <div>📦 Online Delivery Verified</div>
+          <div style="font-size:0.72rem;font-weight:500;color:var(--muted);margin-top:2px;">Unlocks after order status is Delivered</div>
+        </button>
+        <button type="button" class="rev-mode-btn" id="revModeShopBtn" onclick="setReviewMode('shop_visit')">
+          <div>🏪 Visited Belsand Shop</div>
+          <div style="font-size:0.72rem;font-weight:500;color:var(--muted);margin-top:2px;">Checked / bought at SS Enterprises shop</div>
+        </button>
+      </div>
+      <div id="revEligibilityBox" style="padding:10px;border-radius:10px;font-size:0.8rem;margin-bottom:10px;"></div>
+      <div id="revShopCodeRow" style="display:none;margin-bottom:10px;">
+        <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">Showroom Visit Verification Code (ask at Belsand counter)</label>
+        <input id="revVisitCodeIn" class="field" style="margin-top:0;" type="text" maxlength="20" placeholder="Enter Shop Visit Code (e.g. from counter QR)" />
+      </div>
+      <div>
+        <div style="font-size:0.8rem;font-weight:700;">Your Star Rating</div>
+        <div class="star-picker" id="revStarPicker">
+          <button type="button" class="star-btn active" data-star="1">★</button>
+          <button type="button" class="star-btn active" data-star="2">★</button>
+          <button type="button" class="star-btn active" data-star="3">★</button>
+          <button type="button" class="star-btn active" data-star="4">★</button>
+          <button type="button" class="star-btn active" data-star="5">★</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+        <input id="revNameIn" class="field" style="margin-top:0;" type="text" maxlength="100" placeholder="Your Name (e.g. Rahul Kumar)" />
+        <input id="revAreaIn" class="field" style="margin-top:0;" type="text" maxlength="100" placeholder="Village / Area (e.g. Belsand)" />
+      </div>
+      <textarea id="revCommentIn" class="field" rows="3" maxlength="1000" placeholder="Share product quality, backup, camera clarity, or showroom experience..." style="padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-family:inherit;font-size:0.86rem;"></textarea>
+      <div class="actions">
+        <button type="button" class="btn" id="revSubmitBtn" style="flex:1;background:#16a34a;">Submit Verified Review</button>
+      </div>
+      <p id="revSubmitMsg" style="font-size:0.8rem;margin:8px 0 0;min-height:18px;"></p>
     </div>
   </div>
 
@@ -917,6 +1004,16 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     let custUnsubs = [];
     let custOrdersUid = [];
     let custOrdersEmail = [];
+    let PRODUCT_REVIEWS = [];
+    const REVIEWS_CACHE_KEY = "ss_enterprises_reviews_v1";
+    let revSelectedStar = 5;
+    let revSelectedMode = "online_delivery";
+    let revActiveSku = "";
+    let revMatchedOrderId = "";
+    try {{
+      const cachedRev = JSON.parse(localStorage.getItem(REVIEWS_CACHE_KEY) || "[]");
+      if (Array.isArray(cachedRev)) PRODUCT_REVIEWS = cachedRev;
+    }} catch (e) {{}}
     let visitorGeo = {{
       ip: "", city: "", region: "", country: "", postal: "",
       lat: null, lng: null, source: "ip-geo"
@@ -1140,6 +1237,9 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
                 <div class="track-step ${{step3 ? "done" : ""}}">3. Delivery / Setup</div>
                 <div class="track-step ${{step4 ? "done" : ""}}">4. Delivered</div>
               </div>`;
+          const rateBtnHtml = step4
+            ? `<div style="margin-top:8px;"><button type="button" class="btn" style="padding:5px 10px;font-size:0.74rem;background:#d97706;" onclick="openProductReviews('${{escHtml(o.sku || "")}}')">★ Rate &amp; Review Delivered Item</button></div>`
+            : `<div style="margin-top:6px;font-size:0.74rem;color:var(--muted);">★ Rating unlocks once delivery is complete</div>`;
           return `<div class="order-card">
             <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
               <strong>${{o.item}} (x${{o.qty}})</strong>
@@ -1149,7 +1249,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
               ${{o.trackingCode ? `Track ID: <strong>${{o.trackingCode}}</strong> • ` : ""}}${{o.date || ""}} • ${{o.pay || "UPI"}}${{o.payRef ? " (Ref: " + o.payRef + ")" : ""}}
             </div>
             <div style="margin-top:4px;font-size:0.8rem;">Status: <strong style="color:${{isCancelled ? "#dc2626" : "#0369a1"}};">${{st}}</strong></div>
-            ${{stepsHtml}}
+            ${{stepsHtml}}${{rateBtnHtml}}
           </div>`;
         }}).join("");
       }}
@@ -1159,17 +1259,106 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         if (!user) return;
         custUnsubs.push(onSnapshot(
           query(collection(db, "orders"), where("customerUid", "==", user.uid)),
-          (snap) => {{ custOrdersUid = snap.docs.map(d => ({{ id: d.id, ...d.data() }})); renderCustomerOrders(); }},
+          (snap) => {{ custOrdersUid = snap.docs.map(d => ({{ id: d.id, ...d.data() }})); renderCustomerOrders(); refreshReviewEligibility(); }},
           () => {{}}
         ));
         if (user.email) {{
           custUnsubs.push(onSnapshot(
             query(collection(db, "orders"), where("customerEmail", "==", user.email.toLowerCase())),
-            (snap) => {{ custOrdersEmail = snap.docs.map(d => ({{ id: d.id, ...d.data() }})); renderCustomerOrders(); }},
+            (snap) => {{ custOrdersEmail = snap.docs.map(d => ({{ id: d.id, ...d.data() }})); renderCustomerOrders(); refreshReviewEligibility(); }},
             () => {{}}
           ));
         }}
       }}
+
+      try {{
+        onSnapshot(
+          query(collection(db, "product_reviews"), where("hidden", "==", false)),
+          (snap) => {{
+            PRODUCT_REVIEWS = snap.docs.map(d => ({{ id: d.id, ...d.data() }}))
+              .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+            try {{ localStorage.setItem(REVIEWS_CACHE_KEY, JSON.stringify(PRODUCT_REVIEWS.slice(0, 200))); }} catch (e) {{}}
+            renderGrid();
+            renderReviewsWall();
+            if (document.getElementById("galleryModal")?.classList.contains("open") && revActiveSku) {{
+              renderGalleryReviews(revActiveSku);
+            }}
+          }},
+          () => {{}}
+        );
+      }} catch (e) {{}}
+
+      window.submitVerifiedProductReview = async function() {{
+        const msgEl = document.getElementById("revSubmitMsg");
+        const btn = document.getElementById("revSubmitBtn");
+        const setMsg = (txt, ok = false) => {{
+          if (!msgEl) return;
+          msgEl.style.color = ok ? "#16a34a" : "#dc2626";
+          msgEl.textContent = txt;
+        }};
+        if (!fbDb || !currentAuthUser) {{
+          setMsg("Please sign in with Google above before submitting a rating.");
+          return;
+        }}
+        const sku = document.getElementById("revSkuSelect")?.value || revActiveSku;
+        const item = ITEMS.find(x => x["Master SKU"] === sku);
+        if (!sku || !item) {{
+          setMsg("Please choose a valid product.");
+          return;
+        }}
+        const reviewerName = (document.getElementById("revNameIn")?.value || currentAuthUser.displayName || "Customer").trim().slice(0, 100);
+        const area = (document.getElementById("revAreaIn")?.value || visitorGeo.city || "Belsand").trim().slice(0, 100);
+        const comment = (document.getElementById("revCommentIn")?.value || "").trim().slice(0, 1000);
+        if (!reviewerName) {{
+          setMsg("Please enter your name.");
+          return;
+        }}
+        const visitCode = (document.getElementById("revVisitCodeIn")?.value || "").trim().slice(0, 20);
+        const payload = {{
+          sku: String(sku).slice(0, 40),
+          itemName: String(item["Item Name"] || sku).slice(0, 150),
+          rating: parseInt(revSelectedStar || 5, 10),
+          comment,
+          reviewerName,
+          area,
+          verificationType: revSelectedMode,
+          customerUid: currentAuthUser.uid,
+          hidden: false,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        }};
+        if (revSelectedMode === "online_delivery") {{
+          if (!revMatchedOrderId) {{
+            setMsg("Delivered online order not found yet. Rating unlocks after delivery, or use Belsand Shop Visit code.");
+            return;
+          }}
+          payload.orderId = revMatchedOrderId;
+        }} else {{
+          if (visitCode.length < 4) {{
+            setMsg("Please enter the Showroom Visit Code from Belsand counter.");
+            return;
+          }}
+          payload.visitCode = visitCode;
+        }}
+        if (btn) btn.disabled = true;
+        try {{
+          setMsg("Verifying and saving rating...", true);
+          await addDoc(collection(fbDb, "product_reviews"), payload);
+          document.getElementById("revCommentIn").value = "";
+          setMsg("Thank you! Your verified review is now live.", true);
+        }} catch (err) {{
+          const m = String(err && err.message ? err.message : err);
+          if (m.toLowerCase().includes("permission")) {{
+            setMsg(revSelectedMode === "shop_visit"
+              ? "Invalid Showroom Visit Code. Ask SS Enterprises Belsand shop counter for the valid code."
+              : "Verification failed: order must be marked 'Delivered / Sold' to this Google account.");
+          }} else {{
+            setMsg("Could not submit review: " + m);
+          }}
+        }} finally {{
+          if (btn) btn.disabled = false;
+        }}
+      }};
 
       onAuthStateChanged(fbAuth, async (user) => {{
         currentAuthUser = user || null;
@@ -1224,6 +1413,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
           if (custIn) custIn.style.display = "none";
           if (cartCustEl) cartCustEl.textContent = "Tip: Log in via the top-right Profile icon to track your order live!";
           renderCustomerOrders();
+          refreshReviewEligibility();
           return;
         }}
         const firstName = String(user.displayName || user.email || "Account").split(/[@\\s]+/)[0].slice(0, 12);
@@ -1244,6 +1434,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         if (cartCustEl) cartCustEl.textContent = `Logged in as ${{user.email || user.displayName}} — order saves automatically to My Orders!`;
         const nameIn = document.getElementById("custName");
         if (nameIn && !nameIn.value.trim() && user.displayName) nameIn.value = user.displayName;
+        refreshReviewEligibility();
         startCustomerOrderSync(user);
 
         try {{
@@ -1489,9 +1680,14 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
           ? `<div class="thumb-wrap" onclick="openGallery('${{sku}}')"><img src="${{gal[0]}}" alt="${{escHtml(i["Item Name"])}}" loading="lazy" />${{badgeTl}}${{badgeTr}}${{gal.length > 1 ? `<span class="gal-badge">+${{gal.length}}</span>` : ""}}${{cartCtrlHtml}}</div>`
           : `<div class="thumb-wrap" onclick="openGallery('${{sku}}')"><span style="font-size:0.75rem;color:var(--muted);">No Photo</span>${{cartCtrlHtml}}</div>`;
         const cmpActive = compareSet.has(sku) ? "active" : "";
+        const rs = getProductRatingSummary(sku);
+        const ratingBarHtml = rs.count > 0
+          ? `<button type="button" class="card-rating-bar" onclick="event.stopPropagation(); openProductReviews('${{sku}}')"><span class="rev-stars">${{renderStarsText(rs.avg)}}</span><span>${{rs.avg.toFixed(1)}} (${{rs.count}})</span></button>`
+          : `<button type="button" class="card-rating-bar unrated" onclick="event.stopPropagation(); openProductReviews('${{sku}}')"><span>☆ Rate / Shop Review</span></button>`;
         const waIconSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.5 0 .16 5.33.16 11.9c0 2.1.55 4.15 1.6 5.95L0 24l6.33-1.66a11.86 11.86 0 0 0 5.73 1.46h.01c6.56 0 11.9-5.34 11.9-11.9 0-3.18-1.24-6.17-3.45-8.42zM12.07 21.8h-.01a9.9 9.9 0 0 1-5.05-1.38l-.36-.22-3.76.99 1-3.66-.24-.38a9.87 9.87 0 0 1-1.51-5.25c0-5.46 4.44-9.9 9.91-9.9 2.64 0 5.13 1.03 7 2.9a9.84 9.84 0 0 1 2.9 7c0 5.46-4.44 9.9-9.88 9.9zm5.43-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.48-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.22 3.08.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35z"/></svg>`;
         return `<article class="card ${{urlSku === sku ? "sku-focus" : ""}}" id="card-${{sku}}">
           ${{imgHtml}}
+          ${{ratingBarHtml}}
           ${{formatPriceHtml(i)}}
           <div class="meta-row"><span>${{sku}}</span><span class="brand-tag">${{escHtml(i.Brand)}}</span></div>
           <h2>${{escHtml(i["Item Name"])}}</h2>
@@ -1522,8 +1718,11 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       thumbsEl.innerHTML = gal.map((src, idx) =>
         `<img src="${{src}}" class="${{idx === 0 ? "active" : ""}}" onclick="setGalPhoto('${{src}}', this)" alt="Photo ${{idx + 1}}" />`
       ).join("");
+      revActiveSku = sku;
       document.getElementById("galWaBtn").onclick = () => quickWaOrder(sku);
+      document.getElementById("galRateBtn").onclick = () => openProductReviews(sku);
       document.getElementById("galAddBtn").onclick = () => {{ addToCart(sku); document.getElementById("galleryModal").classList.remove("open"); }};
+      renderGalleryReviews(sku);
       document.getElementById("galleryModal").classList.add("open");
     }};
 
@@ -2311,8 +2510,211 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       appendUserMessage(val);
       runAiFreeQuery(val);
     }});
+    function renderStarsText(val) {{
+      const n = Math.max(0, Math.min(5, Math.round(Number(val || 0))));
+      return "★".repeat(n) + "☆".repeat(5 - n);
+    }}
+
+    function getProductRatingSummary(sku) {{
+      const list = PRODUCT_REVIEWS.filter(r => r && r.sku === sku && r.hidden !== true);
+      if (!list.length) return {{ count: 0, avg: 0, list: [] }};
+      const sum = list.reduce((s, r) => s + (Number(r.rating) || 0), 0);
+      return {{ count: list.length, avg: sum / list.length, list }};
+    }}
+
+    function renderGalleryReviews(sku) {{
+      const box = document.getElementById("galReviewsBox");
+      if (!box) return;
+      const rs = getProductRatingSummary(sku);
+      const headerHtml = `<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+        <strong style="font-size:0.9rem;">Customer Reviews (${{rs.count}})${{rs.count ? ` • <span class="rev-stars">${{renderStarsText(rs.avg)}}</span> ${{rs.avg.toFixed(1)}}/5` : ""}}</strong>
+        <button type="button" class="btn btn-outline" style="padding:4px 9px;font-size:0.75rem;" onclick="openProductReviews('${{escHtml(sku)}}')">+ Write Verified Review</button>
+      </div>`;
+      if (!rs.count) {{
+        box.innerHTML = headerHtml + `<p style="margin:0;font-size:0.8rem;color:var(--muted);">No reviews yet. Delivered buyers &amp; Belsand shop visitors can be the first to rate!</p>`;
+        return;
+      }}
+      box.innerHTML = headerHtml + rs.list.slice(0, 6).map(r => {{
+        const badge = r.verificationType === "online_delivery"
+          ? `<span class="rev-badge delivery">✓ Verified Online Delivery</span>`
+          : `<span class="rev-badge shop">🏪 Verified Belsand Shop Visit</span>`;
+        return `<div class="rev-card" style="margin-bottom:8px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="rev-stars">${{renderStarsText(r.rating)}}</span>
+            ${{badge}}
+          </div>
+          ${{r.comment ? `<p style="margin:0;font-size:0.82rem;">${{escHtml(r.comment)}}</p>` : ""}}
+          <div style="font-size:0.73rem;color:var(--muted);">By <strong>${{escHtml(r.reviewerName || "Customer")}}</strong>${{r.area ? " • " + escHtml(r.area) : ""}}</div>
+        </div>`;
+      }}).join("");
+    }}
+
+    function populateReviewFilters() {{
+      const prodFilter = document.getElementById("revProdFilter");
+      const modalSel = document.getElementById("revSkuSelect");
+      const opts = ITEMS.map(it => `<option value="${{escHtml(it["Master SKU"])}}">${{escHtml(it["Item Name"])}} (${{escHtml(it["Master SKU"])}})</option>`).join("");
+      if (prodFilter) {{
+        const prev = prodFilter.value;
+        prodFilter.innerHTML = `<option value="">All Products</option>` + opts;
+        prodFilter.value = prev;
+      }}
+      if (modalSel) {{
+        const prev = modalSel.value || revActiveSku;
+        modalSel.innerHTML = opts;
+        if (prev && ITEMS.some(x => x["Master SKU"] === prev)) modalSel.value = prev;
+      }}
+    }}
+
+    function renderReviewsWall() {{
+      const wall = document.getElementById("reviewsWallGrid");
+      const sub = document.getElementById("revSummarySub");
+      if (!wall) return;
+      const srcVal = document.getElementById("revSourceFilter")?.value || "";
+      const prodVal = document.getElementById("revProdFilter")?.value || "";
+      const visible = PRODUCT_REVIEWS.filter(r => r && r.hidden !== true);
+      if (sub) {{
+        if (visible.length) {{
+          const avg = visible.reduce((s, r) => s + (Number(r.rating) || 0), 0) / visible.length;
+          sub.textContent = `★ ${{avg.toFixed(1)}} / 5 average across ${{visible.length}} verified review(s) — only delivered orders & Belsand showroom visitors.`;
+        }} else {{
+          sub.textContent = "Only verified delivered online orders or Belsand showroom visitors can submit a rating.";
+        }}
+      }}
+      const list = visible.filter(r => (!srcVal || r.verificationType === srcVal) && (!prodVal || r.sku === prodVal));
+      if (!list.length) {{
+        wall.innerHTML = `<div style="grid-column:1/-1;background:#f8fafc;border:1px dashed var(--border);border-radius:12px;padding:14px;font-size:0.84rem;color:var(--muted);">No reviews match this filter yet. Customers whose online order is marked <strong>Delivered / Sold</strong> or who visited the <strong>Belsand Shop</strong> can add the first rating!</div>`;
+        return;
+      }}
+      wall.innerHTML = list.slice(0, 12).map(r => {{
+        const badge = r.verificationType === "online_delivery"
+          ? `<span class="rev-badge delivery">✓ Online Delivery</span>`
+          : `<span class="rev-badge shop">🏪 Belsand Shop Visit</span>`;
+        const dt = r.createdAt && r.createdAt.seconds ? new Date(r.createdAt.seconds * 1000).toISOString().slice(0, 10) : "";
+        return `<article class="rev-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="rev-stars" style="font-size:0.95rem;">${{renderStarsText(r.rating)}}</span>
+            ${{badge}}
+          </div>
+          <a href="?sku=${{encodeURIComponent(r.sku)}}" onclick="event.preventDefault(); openGallery('${{escHtml(r.sku)}}')" style="font-weight:700;font-size:0.85rem;color:#0369a1;text-decoration:none;">${{escHtml(r.itemName || r.sku)}}</a>
+          ${{r.comment ? `<p style="margin:0;font-size:0.82rem;color:var(--text);line-height:1.4;">${{escHtml(r.comment)}}</p>` : `<p style="margin:0;font-size:0.78rem;color:var(--muted);font-style:italic;">Rated ${{r.rating}}/5 stars</p>`}}
+          <div style="font-size:0.74rem;color:var(--muted);margin-top:auto;"><strong>${{escHtml(r.reviewerName || "Customer")}}</strong>${{r.area ? " • " + escHtml(r.area) : ""}}${{dt ? " • " + dt : ""}}</div>
+        </article>`;
+      }}).join("");
+    }}
+
+    window.setReviewMode = function(modeVal) {{
+      revSelectedMode = modeVal === "shop_visit" ? "shop_visit" : "online_delivery";
+      document.getElementById("revModeOnlineBtn")?.classList.toggle("active", revSelectedMode === "online_delivery");
+      document.getElementById("revModeShopBtn")?.classList.toggle("active", revSelectedMode === "shop_visit");
+      const shopRow = document.getElementById("revShopCodeRow");
+      if (shopRow) shopRow.style.display = revSelectedMode === "shop_visit" ? "" : "none";
+      refreshReviewEligibility();
+    }};
+
+    function refreshReviewEligibility() {{
+      const sku = document.getElementById("revSkuSelect")?.value || revActiveSku;
+      revActiveSku = sku;
+      const authBox = document.getElementById("revAuthBox");
+      const eligBox = document.getElementById("revEligibilityBox");
+      const submitBtn = document.getElementById("revSubmitBtn");
+      if (authBox) {{
+        if (currentAuthUser) {{
+          authBox.innerHTML = `Signed in as <strong>${{escHtml(currentAuthUser.displayName || currentAuthUser.email || "Verified User")}}</strong>`;
+          const nmIn = document.getElementById("revNameIn");
+          if (nmIn && !nmIn.value.trim() && currentAuthUser.displayName) nmIn.value = currentAuthUser.displayName;
+        }} else {{
+          authBox.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>Please sign in with Google once to verify your rating:</span>
+            <button type="button" class="btn" style="padding:5px 10px;font-size:0.76rem;background:#0284c7;" onclick="document.getElementById('custGoogleBtn')?.click()">Sign in with Google</button>
+          </div>`;
+        }}
+      }}
+      const allOrders = [...custOrdersUid, ...custOrdersEmail];
+      const deliveredOrder = allOrders.find(o => o && o.sku === sku && o.status === "Delivered / Sold");
+      const pendingOrder = !deliveredOrder ? allOrders.find(o => o && o.sku === sku) : null;
+      revMatchedOrderId = deliveredOrder ? deliveredOrder.id : "";
+      if (eligBox) {{
+        if (revSelectedMode === "online_delivery") {{
+          if (!currentAuthUser) {{
+            eligBox.style.background = "#fefce8";
+            eligBox.style.border = "1px solid #fde047";
+            eligBox.style.color = "#854d0e";
+            eligBox.innerHTML = "Google se sign in karne par aapke <strong>Delivered</strong> online orders automatic verify ho jaayenge.";
+          }} else if (deliveredOrder) {{
+            eligBox.style.background = "#f0fdf4";
+            eligBox.style.border = "1px solid #86efac";
+            eligBox.style.color = "#166534";
+            eligBox.innerHTML = `✓ <strong>Delivered Online Order Verified!</strong> (Track: ${{escHtml(deliveredOrder.trackingCode || deliveredOrder.id)}}) — You can submit your rating below.`;
+          }} else if (pendingOrder) {{
+            eligBox.style.background = "#fefce8";
+            eligBox.style.border = "1px solid #fde047";
+            eligBox.style.color = "#854d0e";
+            eligBox.innerHTML = `⏳ Aapka online order abhi <strong>${{escHtml(pendingOrder.status || "Pending")}}</strong> par hai. Delivery (<strong>Delivered / Sold</strong>) complete hone ke baad rating khulegi.`;
+          }} else {{
+            eligBox.style.background = "#f8fafc";
+            eligBox.style.border = "1px solid var(--border)";
+            eligBox.style.color = "var(--muted)";
+            eligBox.innerHTML = `Is Google account par is product ka delivered online order nahi mila. Agar aapne <strong>Belsand showroom par aakar product dekha ya kharida hai</strong>, to upar <strong>&quot;Visited Belsand Shop&quot;</strong> chunein.`;
+          }}
+        }} else {{
+          eligBox.style.background = "#eff6ff";
+          eligBox.style.border = "1px solid #bfdbfe";
+          eligBox.style.color = "#1e40af";
+          eligBox.innerHTML = `🏪 <strong>Belsand Showroom Visitor Verification:</strong> Dukaan par product dekhne ya offline kharidne wale grahak counter par mila Showroom Visit Code daalkar turant rating de sakte hain.`;
+        }}
+      }}
+      if (submitBtn) {{
+        const okOnline = revSelectedMode === "online_delivery" && Boolean(currentAuthUser && revMatchedOrderId);
+        const okShop = revSelectedMode === "shop_visit" && Boolean(currentAuthUser);
+        submitBtn.disabled = !(okOnline || okShop);
+        submitBtn.style.opacity = submitBtn.disabled ? "0.6" : "1";
+      }}
+    }}
+
+    window.openProductReviews = function(sku = "") {{
+      populateReviewFilters();
+      const sel = document.getElementById("revSkuSelect");
+      if (sku && sel && ITEMS.some(x => x["Master SKU"] === sku)) sel.value = sku;
+      revActiveSku = sel?.value || sku || (ITEMS[0] ? ITEMS[0]["Master SKU"] : "");
+      const sp = new URLSearchParams(location.search).get("shop_visit");
+      if (sp) {{
+        const vcIn = document.getElementById("revVisitCodeIn");
+        if (vcIn && !vcIn.value) vcIn.value = sp;
+        setReviewMode("shop_visit");
+      }} else {{
+        setReviewMode(revSelectedMode);
+      }}
+      document.getElementById("revSubmitMsg").textContent = "";
+      document.getElementById("reviewModal").classList.add("open");
+    }};
+
+    document.getElementById("closeReviewModalBtn")?.addEventListener("click", () => {{
+      document.getElementById("reviewModal").classList.remove("open");
+    }});
+    document.getElementById("revSkuSelect")?.addEventListener("change", refreshReviewEligibility);
+    document.getElementById("revSourceFilter")?.addEventListener("change", renderReviewsWall);
+    document.getElementById("revProdFilter")?.addEventListener("change", renderReviewsWall);
+    document.querySelectorAll("#revStarPicker .star-btn").forEach(btn => {{
+      btn.addEventListener("click", () => {{
+        revSelectedStar = Number(btn.getAttribute("data-star") || 5);
+        document.querySelectorAll("#revStarPicker .star-btn").forEach(b => {{
+          b.classList.toggle("active", Number(b.getAttribute("data-star")) <= revSelectedStar);
+        }});
+      }});
+    }});
+    document.getElementById("revSubmitBtn")?.addEventListener("click", () => {{
+      if (window.submitVerifiedProductReview) window.submitVerifiedProductReview();
+    }});
+
+    populateReviewFilters();
+    renderReviewsWall();
     renderGrid();
     updateCartBar();
+    const initShopVisit = new URLSearchParams(location.search).get("shop_visit");
+    if (initShopVisit) {{
+      const skuParam = new URLSearchParams(location.search).get("review_sku") || urlSku || "";
+      setTimeout(() => openProductReviews(skuParam), 200);
+    }}
     if (new URLSearchParams(location.search).get("login") === "1") {{
       document.getElementById("dealerLoginModal").classList.add("open");
     }}

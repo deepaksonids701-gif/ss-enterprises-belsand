@@ -296,7 +296,7 @@
     }
     @media print {
       .admin-sidebar, .admin-topbar, .mobile-nav-strip, .quick-search-bar, .kpis, .ops-search-fab, .qs-modal-bg,
-      #ordersPanel, #inventoryPanel, #alertsPanel, #visitorsPanel, #teamPanel, #cmsProfilePanel, #cmsVisualsPanel, #cmsSectionsPanel, .no-print { display: none !important; }
+      #ordersPanel, #inventoryPanel, #alertsPanel, #visitorsPanel, #reviewsPanel, #teamPanel, #cmsProfilePanel, #cmsVisualsPanel, #cmsSectionsPanel, .no-print { display: none !important; }
       .admin-main { padding: 0 !important; }
       #billbookPanel { display: block !important; background: #fff; border: 0; padding: 0; box-shadow: none; }
       .invoice-sheet { border: 0; margin: 0; padding: 0; }
@@ -364,6 +364,7 @@
         <div class="side-group">
           <div class="side-group-label">Insights &amp; Access</div>
           <button class="tab-btn" type="button" id="visitorsTabBtn" data-tab="visitors" style="display:none;"><span>📍</span><span>Visitors &amp; Geo</span></button>
+          <button class="tab-btn" type="button" id="reviewsTabBtn" data-tab="reviews" style="display:none;"><span>⭐</span><span>Reviews &amp; Shop Code</span></button>
           <button class="tab-btn" type="button" id="teamTabBtn" data-tab="team" style="display:none;"><span>🔐</span><span>Team &amp; Role PINs</span></button>
         </div>
       </nav>
@@ -400,6 +401,7 @@
         <button class="mob-pill" type="button" data-tab="inventory">📦 Catalog</button>
         <button class="mob-pill" type="button" data-tab="alerts">⚠️ Alerts</button>
         <button class="mob-pill" type="button" id="mobVisitorsBtn" data-tab="visitors" style="display:none;">📍 Visitors</button>
+        <button class="mob-pill" type="button" id="mobReviewsBtn" data-tab="reviews" style="display:none;">⭐ Reviews</button>
         <button class="mob-pill" type="button" id="mobTeamBtn" data-tab="team" style="display:none;">🔐 Team</button>
       </div>
 
@@ -611,6 +613,35 @@
         <table>
           <thead><tr><th>Date</th><th>City / PIN</th><th>State &amp; Country</th><th>IP Address</th><th>Action / Product</th><th>Source &amp; GPS Map</th></tr></thead>
           <tbody id="visitorsBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" id="reviewsPanel" style="display:none;">
+      <div class="panel-head">
+        <div>
+          <h2>Customer Reviews &amp; Showroom Visit Code</h2>
+          <p class="sub" style="margin:2px 0 0;">Verified Online Delivery ratings + Walk-in Belsand Showroom visitor ratings</p>
+        </div>
+        <button class="btn btn-outline" id="exportReviewsBtn" type="button">Export Reviews Excel (.xlsx)</button>
+      </div>
+      <div class="cms-card" style="margin-bottom:14px;">
+        <div class="cms-card-head">
+          <h3><span class="cms-step-badge">★</span> Belsand Showroom Walk-in Review Code &amp; Link</h3>
+        </div>
+        <p class="sub" style="margin:0 0 10px;">Online customers can only rate after order status becomes <strong>Delivered / Sold</strong>. Customers visiting your Belsand showroom can rate any product using this Shop Visit Code or direct counter link.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="shopReviewCodeIn" type="text" minlength="4" maxlength="20" value="SSB843" placeholder="e.g. SSB843" style="width:160px;font-weight:800;letter-spacing:1px;" />
+          <button type="button" class="btn btn-green" id="saveShopReviewCodeBtn">Save Shop Code</button>
+          <button type="button" class="btn" id="copyShopReviewLinkBtn">Copy Counter Review Link</button>
+          <button type="button" class="btn btn-outline" id="shareShopReviewWaBtn">Send Link on WhatsApp</button>
+        </div>
+        <p id="shopReviewCodeMsg" class="sub" style="margin:8px 0 0;color:#4ade80;font-weight:700;"></p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Product / SKU</th><th>Rating</th><th>Reviewer</th><th>Verification</th><th>Comment</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="reviewsModBody"></tbody>
         </table>
       </div>
     </section>
@@ -838,7 +869,7 @@
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import {
       getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-      collection, doc, getDoc, setDoc, addDoc, updateDoc,
+      collection, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
       onSnapshot, serverTimestamp, writeBatch
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
@@ -903,6 +934,8 @@
     let unsubs = [];
     let cloudRoles = [];
     let cloudVisitors = [];
+    let cloudReviews = [];
+    let shopReviewCode = "SSB843";
     let cloudPrivateCosts = {};
     let draftBillLines = [];
     let storefrontConfig = loadLocalStorefrontConfig();
@@ -1158,6 +1191,18 @@
             .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
           renderVisitors();
         }));
+        unsubs.push(onSnapshot(doc(db, "settings", "review_gate"), (snap) => {
+          if (snap.exists() && snap.data().shopReviewCode) {
+            shopReviewCode = String(snap.data().shopReviewCode).trim();
+            const inp = document.getElementById("shopReviewCodeIn");
+            if (inp) inp.value = shopReviewCode;
+          }
+        }, () => {}));
+        unsubs.push(onSnapshot(collection(db, "product_reviews"), (snap) => {
+          cloudReviews = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+            .sort((a, b) => ((b.createdAt && b.createdAt.seconds) || 0) - ((a.createdAt && a.createdAt.seconds) || 0));
+          renderReviewsPanel();
+        }, () => {}));
       }
 
       if (activeRole === "owner") {
@@ -1379,12 +1424,14 @@
       if (catSel) catSel.value = cat;
       if (subSel) subSel.value = "";
       renderInventory();
+      renderReviewsPanel();
     };
 
     window.setInvSubCat = function(sub) {
       const subSel = document.getElementById("invSubCatFilter");
       if (subSel) subSel.value = sub;
       renderInventory();
+      renderReviewsPanel();
     };
 
     function renderInventory() {
@@ -1631,6 +1678,7 @@
         e.target.reset();
         document.getElementById("invSearch").value = sku;
         renderInventory();
+      renderReviewsPanel();
         showInvStatus(`Successful! Product ${sku} (${name}) added & synced (${mode === "cloud" ? "Cloud + Storefront" : "Local Demo"}).`, "ok");
       } catch (err) {
         showInvStatus(`Add product failed: ${err.message}`, "err");
@@ -1848,6 +1896,7 @@
       inventory: "Product Catalog, Rates & Stock",
       alerts: "Low-Stock Reorder Alerts",
       visitors: "Storefront Visitors & Geo Logs",
+      reviews: "Customer Reviews & Showroom Visit Code",
       team: "Team Accounts & Role PINs",
       cms_profile: "Shop Profile, Address, UPI & GSTIN",
       cms_visuals: "Banners, Trust Strip & Social Links",
@@ -1888,6 +1937,7 @@
       document.getElementById("inventoryPanel").style.display = activeTab === "inventory" ? "" : "none";
       document.getElementById("alertsPanel").style.display = activeTab === "alerts" ? "" : "none";
       document.getElementById("visitorsPanel").style.display = (activeTab === "visitors" && canMgr) ? "" : "none";
+      document.getElementById("reviewsPanel").style.display = (activeTab === "reviews" && canMgr) ? "" : "none";
       document.getElementById("teamPanel").style.display = (activeTab === "team" && isOwn) ? "" : "none";
       document.getElementById("cmsProfilePanel").style.display = (activeTab === "cms_profile" && isOwn) ? "" : "none";
       document.getElementById("cmsVisualsPanel").style.display = (activeTab === "cms_visuals" && isOwn) ? "" : "none";
@@ -2329,6 +2379,7 @@
       const subSel = document.getElementById("invSubCatFilter");
       if (subSel) subSel.value = "";
       renderInventory();
+      renderReviewsPanel();
     });
     document.getElementById("invSubCatFilter")?.addEventListener("change", renderInventory);
 
@@ -2548,6 +2599,7 @@
       if (invIn) {
         invIn.value = sku;
         renderInventory();
+      renderReviewsPanel();
       }
     };
 
@@ -2819,6 +2871,107 @@
     document.getElementById("exportVisitorsBtn").addEventListener("click", () => {
       const headers = ["date", "city", "postal", "region", "country", "ip", "action", "sku", "source", "lat", "lng"];
       exportSpreadsheet("ss_website_visitors_geo.xlsx", "Visitors Geo", headers, getVisitorRows());
+    });
+
+    function getShopReviewShareUrl() {
+      const code = (document.getElementById("shopReviewCodeIn")?.value || shopReviewCode || "SSB843").trim();
+      return `https://deepaksonids701-gif.github.io/ss-enterprises-belsand/?shop_visit=${encodeURIComponent(code)}`;
+    }
+
+    function renderReviewsPanel() {
+      const body = document.getElementById("reviewsModBody");
+      const inp = document.getElementById("shopReviewCodeIn");
+      if (inp && !inp.value) inp.value = shopReviewCode;
+      if (!body) return;
+      if (!cloudReviews.length) {
+        body.innerHTML = `<tr><td colspan="8" style="color:var(--muted);">No customer product reviews yet. Customers can rate after Online Delivery or via your Showroom Visit Code.</td></tr>`;
+        return;
+      }
+      body.innerHTML = cloudReviews.map(r => {
+        const dt = r.createdAt && r.createdAt.seconds ? new Date(r.createdAt.seconds * 1000).toISOString().slice(0, 10) : "-";
+        const verLabel = r.verificationType === "online_delivery"
+          ? `<span class="badge ok">Online Delivery</span>`
+          : `<span class="badge">Shop Visit (${escQs(r.visitCode || "SSB843")})</span>`;
+        const visLabel = r.hidden ? `<span class="badge warn">Hidden</span>` : `<span class="badge ok">Visible</span>`;
+        const toggleBtn = mode === "cloud"
+          ? `<button type="button" class="btn btn-outline" style="padding:3px 7px;font-size:0.72rem;" onclick="toggleReviewHidden('${escQs(r.id)}', ${!r.hidden})">${r.hidden ? "Unhide" : "Hide"}</button>`
+          : "";
+        const delBtn = mode === "cloud" && activeRole === "owner"
+          ? `<button type="button" class="btn btn-red" style="padding:3px 7px;font-size:0.72rem;margin-left:4px;" onclick="deleteReviewDoc('${escQs(r.id)}')">Del</button>`
+          : "";
+        return `<tr>
+          <td>${dt}</td>
+          <td><strong>${escQs(r.itemName || r.sku)}</strong><br><span style="font-size:0.72rem;color:var(--muted);">${escQs(r.sku)}</span></td>
+          <td style="color:#f59e0b;font-weight:800;">${"★".repeat(Number(r.rating || 5))} (${Number(r.rating || 5)}/5)</td>
+          <td>${escQs(r.reviewerName || "-")}<br><span style="font-size:0.72rem;color:var(--muted);">${escQs(r.area || "")}</span></td>
+          <td>${verLabel}</td>
+          <td style="max-width:240px;">${escQs(r.comment || "-")}</td>
+          <td>${visLabel}</td>
+          <td style="white-space:nowrap;">${toggleBtn}${delBtn}</td>
+        </tr>`;
+      }).join("");
+    }
+
+    window.toggleReviewHidden = async function(id, nextHidden) {
+      if (mode !== "cloud" || !id) return;
+      try {
+        await updateDoc(doc(db, "product_reviews", id), { hidden: !!nextHidden, updatedAt: serverTimestamp() });
+      } catch (err) {
+        alert("Review update failed: " + err.message);
+      }
+    };
+
+    window.deleteReviewDoc = async function(id) {
+      if (mode !== "cloud" || activeRole !== "owner" || !id) return;
+      if (!confirm("Delete this customer review permanently?")) return;
+      try {
+        await deleteDoc(doc(db, "product_reviews", id));
+      } catch (err) {
+        alert("Delete failed: " + err.message);
+      }
+    };
+
+    document.getElementById("saveShopReviewCodeBtn")?.addEventListener("click", async () => {
+      const msgEl = document.getElementById("shopReviewCodeMsg");
+      const raw = (document.getElementById("shopReviewCodeIn")?.value || "").trim().slice(0, 20);
+      if (raw.length < 4) {
+        if (msgEl) { msgEl.style.color = "#ef4444"; msgEl.textContent = "Code must be 4-20 characters."; }
+        return;
+      }
+      shopReviewCode = raw;
+      if (mode === "cloud") {
+        try {
+          await setDoc(doc(db, "settings", "review_gate"), { shopReviewCode: raw, updatedAt: serverTimestamp() }, { merge: true });
+          if (msgEl) { msgEl.style.color = "#4ade80"; msgEl.textContent = `Live Showroom Review Code saved: ${raw}`; }
+        } catch (err) {
+          if (msgEl) { msgEl.style.color = "#ef4444"; msgEl.textContent = "Save failed: " + err.message; }
+        }
+      } else if (msgEl) {
+        msgEl.style.color = "#38bdf8";
+        msgEl.textContent = `Demo Mode: Default live Showroom Code is SSB843 (sign in via Google Cloud Sync to customize to "${raw}").`;
+      }
+    });
+
+    document.getElementById("copyShopReviewLinkBtn")?.addEventListener("click", async () => {
+      const url = getShopReviewShareUrl();
+      const msgEl = document.getElementById("shopReviewCodeMsg");
+      try {
+        await navigator.clipboard.writeText(url);
+        if (msgEl) { msgEl.style.color = "#4ade80"; msgEl.textContent = "Copied Counter Review Link: " + url; }
+      } catch (e) {
+        if (msgEl) msgEl.textContent = url;
+      }
+    });
+
+    document.getElementById("shareShopReviewWaBtn")?.addEventListener("click", () => {
+      const url = getShopReviewShareUrl();
+      const txt = `SS Enterprises Belsand me visit karne ke liye dhanyavaad! Aap hamare product ko yahan 1-click me rate & review kar sakte hain: ${url}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener");
+    });
+
+    document.getElementById("exportReviewsBtn")?.addEventListener("click", () => {
+      const headers = ["sku", "itemName", "rating", "reviewerName", "area", "verificationType", "orderId", "visitCode", "comment", "hidden"];
+      exportSpreadsheet("ss_customer_reviews.xlsx", "Customer Reviews", headers, cloudReviews || []);
     });
 
     function compressCmsImageToDataUrl(file, maxW = 900, quality = 0.78) {
@@ -3108,9 +3261,11 @@
       document.getElementById("teamTabBtn").style.display = isOwn ? "" : "none";
       document.getElementById("billTabBtn").style.display = canMgr ? "" : "none";
       document.getElementById("visitorsTabBtn").style.display = canMgr ? "" : "none";
+      document.getElementById("reviewsTabBtn").style.display = canMgr ? "" : "none";
       document.getElementById("cmsNavGroup").style.display = isOwn ? "" : "none";
       document.getElementById("mobBillBtn").style.display = canMgr ? "" : "none";
       document.getElementById("mobVisitorsBtn").style.display = canMgr ? "" : "none";
+      document.getElementById("mobReviewsBtn").style.display = canMgr ? "" : "none";
       document.getElementById("mobTeamBtn").style.display = isOwn ? "" : "none";
       document.getElementById("mobCmsProfileBtn").style.display = isOwn ? "" : "none";
       document.getElementById("mobCmsVisualsBtn").style.display = isOwn ? "" : "none";
@@ -3140,6 +3295,7 @@
       renderOrders();
       renderBillBook();
       renderInventory();
+      renderReviewsPanel();
       renderAlerts();
       renderVisitors();
     }
