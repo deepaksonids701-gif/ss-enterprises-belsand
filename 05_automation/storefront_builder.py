@@ -94,13 +94,62 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     }}
     * {{ box-sizing: border-box; }}
     body {{ margin: 0; font-family: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, Segoe UI, sans-serif; background: var(--bg); color: var(--text); padding-bottom: 112px; }}
-    .hero {{ background: linear-gradient(135deg, #090d16 0%, #0f172a 48%, #0369a1 100%); color: #fff; padding: 16px 16px; border-bottom: 3px solid #38bdf8; }}
+    .hero {{ background: linear-gradient(135deg, #090d16 0%, #0f172a 60%, #0c4a6e 100%); color: #fff; padding: 10px 14px; border-bottom: 2px solid #38bdf8; position: sticky; top: 0; z-index: 35; box-shadow: 0 4px 16px rgba(15,23,42,0.16); }}
     .wrap {{ max-width: 1140px; margin: 0 auto; }}
-    .hero h1 {{ margin: 0 0 4px; font-size: 1.45rem; letter-spacing: -0.02em; }}
-    .hero p {{ margin: 0 0 8px; color: #cbd5e1; font-size: 0.86rem; line-height: 1.4; }}
-    .hero-meta {{ font-size: 0.76rem; color: #94a3b8; margin-bottom: 10px; }}
-    .pills {{ display: flex; flex-wrap: wrap; gap: 7px; font-size: 0.78rem; }}
-    .pill {{ background: rgba(255,255,255,0.12); backdrop-filter: blur(6px); padding: 6px 11px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.18); white-space: nowrap; flex: 0 0 auto; }}
+    .header-bar {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; }}
+    .brand-left {{ min-width: 0; display: flex; flex-direction: column; gap: 1px; }}
+    .hero h1 {{ margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .hero-sub {{ margin: 0; color: #94a3b8; font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }}
+    .header-right {{ display: flex; align-items: center; gap: 8px; flex: 0 0 auto; position: relative; }}
+    .hdr-icon-btn {{
+      display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.1);
+      color: #fff; border: 1px solid rgba(255,255,255,0.2); border-radius: 999px;
+      padding: 6px 11px; font-size: 0.76rem; font-weight: 700; cursor: pointer; white-space: nowrap;
+      transition: background 0.16s, border-color 0.16s;
+    }}
+    .hdr-icon-btn:hover {{ background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.4); }}
+    .hdr-ai-btn {{ background: rgba(16,185,129,0.2); border-color: rgba(74,222,128,0.45); color: #dcfce7; }}
+    .profile-trigger {{
+      display: inline-flex; align-items: center; gap: 7px; background: #ffffff; color: #0f172a;
+      border: 0; border-radius: 999px; padding: 4px 10px 4px 4px; font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }}
+    .avatar-circle {{
+      width: 28px; height: 28px; border-radius: 50%; background: #e0f2fe; color: #0369a1;
+      display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: 0 0 28px;
+      font-size: 0.76rem; font-weight: 800;
+    }}
+    .avatar-circle img {{ width: 100%; height: 100%; object-fit: cover; display: block; }}
+    .acct-menu {{
+      position: absolute; right: 0; top: calc(100% + 8px); width: 292px; max-width: calc(100vw - 20px);
+      background: #fff; color: var(--text); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: 0 18px 42px rgba(15,23,42,0.24); padding: 12px; display: none; z-index: 60;
+      flex-direction: column; gap: 8px;
+    }}
+    .acct-menu.open {{ display: flex; }}
+    .acct-head {{ display: flex; align-items: center; gap: 10px; padding-bottom: 9px; border-bottom: 1px solid var(--border); }}
+    .acct-item {{
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #f8fafc; color: #0f172a; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 0.8rem; font-weight: 700; cursor: pointer; text-decoration: none; text-align: left;
+    }}
+    .acct-item:hover {{ background: #f1f5f9; border-color: #94a3b8; }}
+    .acct-google-btn {{
+      width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      background: #fff; color: #0f172a; border: 1px solid #cbd5e1; border-radius: 10px;
+      padding: 9px 12px; font-size: 0.82rem; font-weight: 700; cursor: pointer; box-shadow: 0 1px 3px rgba(15,23,42,0.06);
+    }}
+    .acct-google-btn:hover {{ background: #f8fafc; border-color: #94a3b8; }}
+    .acct-links {{ display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }}
+    .acct-chip-link {{
+      font-size: 0.72rem; font-weight: 700; color: #0369a1; background: #e0f2fe; border-radius: 999px;
+      padding: 4px 9px; text-decoration: none;
+    }}
+    .cust-profile-card {{
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 12px; background: linear-gradient(135deg, #eff6ff, #f8fafc); border: 1px solid #bfdbfe;
+      border-radius: 12px; margin-bottom: 12px;
+    }}
     .main {{ padding: 14px 16px; }}
     .banner-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; margin-bottom: 14px; }}
     .banner-grid img {{ width: 100%; height: auto; aspect-ratio: 16 / 7; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); display: block; background: #0f172a; }}
@@ -248,14 +297,13 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     .cmp-table th {{ background: #f8fafc; width: 110px; color: var(--muted); }}
     @media (max-width: 640px) {{
       body {{ padding-bottom: 124px; }}
-      .top-strip {{ padding: 6px 12px; font-size: 0.7rem; }}
-      .top-strip-inner {{ gap: 4px; }}
-      .hero {{ padding: 12px 12px; }}
-      .hero h1 {{ font-size: 1.25rem; }}
-      .hero p {{ font-size: 0.78rem; margin-bottom: 4px; }}
-      .hero-meta {{ font-size: 0.71rem; margin-bottom: 8px; }}
-      .pills {{ flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 3px; gap: 6px; }}
-      .pills::-webkit-scrollbar, .cat-chips::-webkit-scrollbar, .sort-tabs::-webkit-scrollbar {{ display: none; }}
+      .hero {{ padding: 9px 10px; }}
+      .hero h1 {{ font-size: 0.98rem; }}
+      .hero-sub {{ font-size: 0.67rem; }}
+      .hdr-icon-btn {{ padding: 5px 8px; font-size: 0.72rem; }}
+      .hdr-ai-label {{ display: none; }}
+      .profile-trigger {{ padding: 3px 8px 3px 3px; font-size: 0.72rem; gap: 5px; }}
+      .avatar-circle {{ width: 25px; height: 25px; flex: 0 0 25px; }}
       .main {{ padding: 8px 8px; }}
       .catalog-layout {{ gap: 8px; align-items: flex-start; }}
       .side-cat-rail {{
@@ -308,26 +356,73 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
   </style>
 </head>
 <body>
-  <div class="top-strip" id="secTopStrip">
-    <div class="top-strip-inner">
-      <span id="topBarMainText">Delivering within <strong>20 km of Belsand (PIN 843316)</strong> within 48 hours &bull; Open Daily: {hours_display or "8:00 AM - 8:00 PM"}</span>
-      <span id="topBarRightText">100% Genuine Brand Warranty &bull; Official GST Billing{f" ({gstin})" if gstin else ""} &bull; Prepaid UPI Only</span>
-    </div>
-  </div>
   <header class="hero">
-    <div class="wrap">
-      <h1 id="heroShopName">{shop_name}</h1>
-      <p id="heroShopAddress">{address}</p>
-      <div class="hero-meta" id="heroShopMeta">Hours: {hours_display or "8:00 AM - 8:00 PM"} &bull; Service: {areas}{f" &bull; GSTIN: {gstin}" if gstin else ""}</div>
-      <div class="pills">
-        <button type="button" class="pill" id="heroPayBtn" style="border:0;color:#fff;background:#16a34a;font-weight:700;cursor:pointer;">Pay UPI / Order</button>
-        <button type="button" class="pill" id="heroAiOpenBtn" style="border:1px solid #4ade80;color:#fff;background:#0f766e;font-weight:700;cursor:pointer;">Ask AI Advisor</button>
-        <button type="button" class="pill" id="custLoginOpenBtn" style="border:1px solid rgba(255,255,255,0.4);color:#fff;background:#0284c7;font-weight:700;cursor:pointer;">Track Order</button>
-        <button type="button" class="pill" id="dealerLoginOpenBtn" style="border:0;color:#0f172a;background:#fbbf24;font-weight:700;cursor:pointer;">Dealer Login</button>
-        <a id="dealerOpsLinkPill" class="pill" href="./ops/" style="display:none;background:#38bdf8;color:#0f172a;text-decoration:none;font-weight:700;">Ops Dashboard</a>
-        <a id="heroGoogleShopPill" class="pill" style="background:#1a73e8;color:#fff;text-decoration:none;font-weight:700;{'' if google_shop_url else 'display:none;'}" href="{google_shop_url or '#'}" target="_blank" rel="noopener">Google Shop &amp; Map</a>
-        <a id="heroWaPill" class="pill" style="color:#86efac;text-decoration:none;font-weight:600;{'' if (wa_digits and wa_display) else 'display:none;'}" href="https://wa.me/{wa_digits or ''}" target="_blank" rel="noopener">WhatsApp: {wa_display}</a>
-        <a id="heroJustdialPill" class="pill" style="color:#fff;text-decoration:none;{'' if justdial else 'display:none;'}" href="{justdial or '#'}" target="_blank" rel="noopener">Justdial</a>
+    <div class="wrap header-bar">
+      <div class="brand-left">
+        <h1 id="heroShopName">{shop_name}</h1>
+        <p class="hero-sub">Electronics &bull; CCTV &bull; Inverters &amp; Solar</p>
+      </div>
+      <div class="header-right">
+        <button type="button" class="hdr-icon-btn hdr-ai-btn" id="heroAiOpenBtn" title="Open AI Tech Advisor" aria-label="Open AI Tech Advisor">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M12 2v6"/><circle cx="9" cy="14" r="1.5" fill="currentColor"/><circle cx="15" cy="14" r="1.5" fill="currentColor"/></svg>
+          <span class="hdr-ai-label">AI Advisor</span>
+        </button>
+        <button type="button" class="profile-trigger" id="accountMenuBtn" aria-expanded="false" aria-haspopup="true" title="Customer Profile, Order Tracker & Dealer Portal">
+          <span class="avatar-circle" id="hdrAvatarCircle">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span id="hdrAccountLabel">Login</span>
+          <span style="font-size:0.65rem;color:#475569;">▾</span>
+        </button>
+
+        <div class="acct-menu" id="accountDropdown" role="menu">
+          <div id="acctSignedOutView" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:0.78rem;font-weight:800;color:#0f172a;">Customer Profile &amp; Order Tracker</div>
+            <button type="button" class="acct-google-btn" id="ddGoogleBtn">
+              <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C36.9 39.3 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+              <span>Continue with Google</span>
+            </button>
+            <button type="button" class="acct-item" id="custLoginOpenBtn">
+              <span>📦 Customer Login &amp; Track Orders</span>
+              <span style="color:#64748b;">›</span>
+            </button>
+          </div>
+
+          <div id="acctSignedInView" style="display:none;flex-direction:column;gap:8px;">
+            <div class="acct-head">
+              <span class="avatar-circle" id="ddAvatarCircle" style="width:36px;height:36px;flex:0 0 36px;"></span>
+              <div style="min-width:0;flex:1;">
+                <div id="ddUserName" style="font-weight:800;font-size:0.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Customer</div>
+                <div id="ddUserEmail" style="font-size:0.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+                <span id="ddRoleBadge" style="display:inline-block;margin-top:2px;font-size:0.65rem;font-weight:800;padding:1px 7px;border-radius:999px;background:#dcfce7;color:#166534;">Customer Profile</span>
+              </div>
+            </div>
+            <button type="button" class="acct-item" id="ddTrackOrdersBtn">
+              <span>📦 My Profile &amp; Order Tracker</span>
+              <span style="color:#0284c7;">View ›</span>
+            </button>
+            <a id="dealerOpsLinkPill" class="acct-item" href="./ops/" style="display:none;background:#e0f2fe;border-color:#bae6fd;color:#0369a1;">
+              <span>🛠️ Open Ops Dashboard</span>
+              <span>↗</span>
+            </a>
+            <button type="button" class="acct-item" id="ddLogoutBtn" style="color:#dc2626;">
+              <span>Sign Out</span>
+              <span>⎋</span>
+            </button>
+          </div>
+
+          <div style="border-top:1px solid var(--border);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+            <button type="button" class="acct-item" id="dealerLoginOpenBtn" style="padding:7px 10px;font-size:0.76rem;color:#334155;">
+              <span>🔐 Dealer / Manager / Staff Portal</span>
+              <span>›</span>
+            </button>
+            <div class="acct-links">
+              <a id="heroGoogleShopPill" class="acct-chip-link" style="{'' if google_shop_url else 'display:none;'}" href="{google_shop_url or '#'}" target="_blank" rel="noopener">Google Shop &amp; Map</a>
+              <a id="heroWaPill" class="acct-chip-link" style="background:#dcfce7;color:#166534;{'' if (wa_digits and wa_display) else 'display:none;'}" href="https://wa.me/{wa_digits or ''}" target="_blank" rel="noopener">WhatsApp</a>
+              <a id="heroJustdialPill" class="acct-chip-link" style="background:#fef3c7;color:#92400e;{'' if justdial else 'display:none;'}" href="{justdial or '#'}" target="_blank" rel="noopener">Justdial</a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -642,13 +737,16 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
     <div class="modal" style="max-width:540px;">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
-          <h2 style="margin:0;font-size:1.12rem;">Customer Account &amp; Order Tracking</h2>
-          <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted);">{shop_name} — Track live order &amp; delivery status</p>
+          <h2 style="margin:0;font-size:1.12rem;">Customer Profile &amp; Order Tracker</h2>
+          <p style="margin:2px 0 0;font-size:0.78rem;color:var(--muted);">{shop_name} — Manage profile &amp; track live order status</p>
         </div>
         <button class="btn btn-outline" id="closeCustModalBtn" type="button">Close</button>
       </div>
       <div id="custSignedOutBox">
-        <button type="button" id="custGoogleBtn" class="btn" style="width:100%;margin-bottom:10px;">Sign in with Google to Track Orders</button>
+        <button type="button" id="custGoogleBtn" class="acct-google-btn" style="margin-bottom:10px;">
+          <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.6 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2A12 12 0 0 1 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3a12 12 0 0 1-4.1 5.6l6.2 5.2C36.9 39.3 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>
+          <span>Continue with Google (Profile &amp; Orders)</span>
+        </button>
         <form id="custEmailForm" style="display:flex;flex-direction:column;gap:8px;">
           <input id="custEmailIn" type="email" placeholder="Your Email Address" required />
           <input id="custPassIn" type="password" minlength="6" placeholder="Password (min 6 characters)" required />
@@ -659,11 +757,18 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         </form>
       </div>
       <div id="custSignedInBox" style="display:none;">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px;background:#e0f2fe;border-radius:10px;margin-bottom:12px;">
-          <div style="font-size:0.84rem;">Signed in: <strong id="custUserEmail">-</strong></div>
+        <div class="cust-profile-card">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+            <span class="avatar-circle" id="custModalAvatar" style="width:42px;height:42px;flex:0 0 42px;font-size:1rem;"></span>
+            <div style="min-width:0;">
+              <div id="custProfName" style="font-weight:800;font-size:0.94rem;color:#0f172a;">Customer Profile</div>
+              <div style="font-size:0.78rem;color:var(--muted);word-break:break-all;"><strong id="custUserEmail">-</strong></div>
+              <span style="display:inline-block;margin-top:2px;font-size:0.68rem;font-weight:700;background:#dcfce7;color:#166534;padding:1px 8px;border-radius:999px;">Verified Account</span>
+            </div>
+          </div>
           <button type="button" id="custLogoutBtn" class="btn btn-outline" style="padding:5px 10px;font-size:0.78rem;">Sign Out</button>
         </div>
-        <h3 style="margin:0 0 8px;font-size:0.96rem;">My Orders &amp; Live Status</h3>
+        <h3 style="margin:0 0 8px;font-size:0.96rem;">My Orders &amp; Live Tracking</h3>
         <div id="custOrdersList"></div>
       </div>
       <p id="custErr" style="color:#dc2626;font-size:0.8rem;margin:8px 0 0;min-height:16px;"></p>
@@ -1006,21 +1111,62 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         const custOut = document.getElementById("custSignedOutBox");
         const custIn = document.getElementById("custSignedInBox");
         const custEmailEl = document.getElementById("custUserEmail");
+        const custProfNameEl = document.getElementById("custProfName");
         const cartCustEl = document.getElementById("cartCustStatus");
+        const acctOut = document.getElementById("acctSignedOutView");
+        const acctIn = document.getElementById("acctSignedInView");
+        const hdrLabel = document.getElementById("hdrAccountLabel");
+        const hdrAv = document.getElementById("hdrAvatarCircle");
+        const ddAv = document.getElementById("ddAvatarCircle");
+        const custAv = document.getElementById("custModalAvatar");
+        const ddName = document.getElementById("ddUserName");
+        const ddEmail = document.getElementById("ddUserEmail");
+        const ddRoleBadge = document.getElementById("ddRoleBadge");
+
+        const renderAvatarInto = (el, u) => {{
+          if (!el) return;
+          if (!u) {{
+            el.innerHTML = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`;
+            return;
+          }}
+          if (u.photoURL) {{
+            el.innerHTML = `<img src="${{escHtml(u.photoURL)}}" alt="Profile" referrerpolicy="no-referrer" />`;
+          }} else {{
+            const ch = String(u.displayName || u.email || "U").trim().charAt(0).toUpperCase();
+            el.textContent = ch || "U";
+          }}
+        }};
+
         if (!user) {{
           stopCustListeners();
-          if (openBtn) openBtn.textContent = "Dealer / Manager Login";
+          if (openBtn) openBtn.innerHTML = `<span>🔐 Dealer / Manager / Staff Portal</span><span>›</span>`;
           if (opsPill) opsPill.style.display = "none";
           if (outBox) outBox.style.display = "";
           if (inBox) inBox.style.display = "none";
-          if (custBtn) custBtn.textContent = "Customer Login & Track Order";
+          if (acctOut) acctOut.style.display = "flex";
+          if (acctIn) acctIn.style.display = "none";
+          if (hdrLabel) hdrLabel.textContent = "Login";
+          renderAvatarInto(hdrAv, null);
+          renderAvatarInto(ddAv, null);
+          renderAvatarInto(custAv, null);
           if (custOut) custOut.style.display = "";
           if (custIn) custIn.style.display = "none";
-          if (cartCustEl) cartCustEl.textContent = "Tip: Log in via 'Customer Login' above to track your order status live!";
+          if (cartCustEl) cartCustEl.textContent = "Tip: Log in via the top-right Profile icon to track your order live!";
           renderCustomerOrders();
           return;
         }}
-        if (custBtn) custBtn.textContent = "My Orders (Track)";
+        const firstName = String(user.displayName || user.email || "Account").split(/[@\\s]+/)[0].slice(0, 12);
+        if (hdrLabel) hdrLabel.textContent = firstName;
+        renderAvatarInto(hdrAv, user);
+        renderAvatarInto(ddAv, user);
+        renderAvatarInto(custAv, user);
+        if (acctOut) acctOut.style.display = "none";
+        if (acctIn) acctIn.style.display = "flex";
+        if (ddName) ddName.textContent = user.displayName || "Customer";
+        if (ddEmail) ddEmail.textContent = user.email || user.uid;
+        if (ddRoleBadge) ddRoleBadge.textContent = "Customer Profile";
+        if (custProfNameEl) custProfNameEl.textContent = user.displayName || "Customer Profile";
+        if (custBtn) custBtn.innerHTML = `<span>📦 My Orders (Track)</span><span>›</span>`;
         if (custOut) custOut.style.display = "none";
         if (custIn) custIn.style.display = "block";
         if (custEmailEl) custEmailEl.textContent = user.email || user.uid;
@@ -1037,7 +1183,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
             roleSnap = await getDoc(roleRef);
           }}
           if (!roleSnap.exists()) {{
-            if (openBtn) openBtn.textContent = "Dealer / Manager Login";
+            if (openBtn) openBtn.innerHTML = `<span>🔐 Dealer / Manager / Staff Portal</span><span>›</span>`;
             if (opsPill) opsPill.style.display = "none";
             if (outBox) outBox.style.display = "";
             if (inBox) inBox.style.display = "none";
@@ -1045,8 +1191,9 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
             return;
           }}
           const roleName = String(roleSnap.data().role || "staff").toUpperCase();
-          if (openBtn) openBtn.textContent = `Logged in: ${{roleName}}`;
-          if (opsPill) opsPill.style.display = "inline-block";
+          if (openBtn) openBtn.innerHTML = `<span>🔐 Dealer Role: ${{roleName}}</span><span>›</span>`;
+          if (ddRoleBadge) ddRoleBadge.textContent = `${{roleName}} ACCESS`;
+          if (opsPill) opsPill.style.display = "flex";
           if (document.getElementById("dlUserEmail")) document.getElementById("dlUserEmail").textContent = user.email || user.uid;
           if (document.getElementById("dlUserRole")) document.getElementById("dlUserRole").textContent = roleName;
           if (outBox) outBox.style.display = "none";
@@ -1537,7 +1684,7 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       openWhatsAppMsg(msg);
     }};
 
-    document.getElementById("heroPayBtn").addEventListener("click", () => {{
+    document.getElementById("heroPayBtn")?.addEventListener("click", () => {{
       renderCartModal();
       document.getElementById("cartModal").classList.add("open");
     }});
@@ -1628,16 +1775,37 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       document.getElementById("orderHint").textContent = "Order summary copied!";
     }});
 
-    document.getElementById("custLoginOpenBtn").addEventListener("click", () => {{
+    const acctBtn = document.getElementById("accountMenuBtn");
+    const acctMenu = document.getElementById("accountDropdown");
+    const closeAcctMenu = () => {{
+      if (acctMenu) acctMenu.classList.remove("open");
+      if (acctBtn) acctBtn.setAttribute("aria-expanded", "false");
+    }};
+    acctBtn?.addEventListener("click", (e) => {{
+      e.stopPropagation();
+      const next = !acctMenu?.classList.contains("open");
+      if (acctMenu) acctMenu.classList.toggle("open", next);
+      if (acctBtn) acctBtn.setAttribute("aria-expanded", String(!!next));
+    }});
+    document.addEventListener("click", (e) => {{
+      if (acctMenu && acctBtn && !acctMenu.contains(e.target) && !acctBtn.contains(e.target)) closeAcctMenu();
+    }});
+
+    document.getElementById("custLoginOpenBtn")?.addEventListener("click", () => {{
+      closeAcctMenu();
+      document.getElementById("customerModal").classList.add("open");
+    }});
+    document.getElementById("ddTrackOrdersBtn")?.addEventListener("click", () => {{
+      closeAcctMenu();
       document.getElementById("customerModal").classList.add("open");
     }});
     document.getElementById("closeCustModalBtn").addEventListener("click", () => {{
       document.getElementById("customerModal").classList.remove("open");
     }});
-    document.getElementById("custGoogleBtn").addEventListener("click", async () => {{
+    async function triggerCustomerGoogleSignIn() {{
       const errEl = document.getElementById("custErr");
-      errEl.textContent = "";
-      if (!fbAuth) {{ errEl.textContent = "Firebase loading..."; return; }}
+      if (errEl) errEl.textContent = "";
+      if (!fbAuth) {{ if (errEl) errEl.textContent = "Firebase loading..."; return; }}
       const provider = new GoogleAuthProvider();
       try {{
         await signInWithPopup(fbAuth, provider);
@@ -1645,11 +1813,20 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
         if (err.code === "auth/popup-blocked") {{
           await signInWithRedirect(fbAuth, provider);
         }} else if (err.code === "auth/unauthorized-domain") {{
-          errEl.textContent = "Add '" + location.hostname + "' in Firebase Console -> Authentication -> Settings -> Authorized domains.";
+          if (errEl) errEl.textContent = "Add '" + location.hostname + "' in Firebase Console -> Authentication -> Settings -> Authorized domains.";
         }} else {{
-          errEl.textContent = err.message;
+          if (errEl) errEl.textContent = err.message;
         }}
       }}
+    }}
+    document.getElementById("custGoogleBtn")?.addEventListener("click", triggerCustomerGoogleSignIn);
+    document.getElementById("ddGoogleBtn")?.addEventListener("click", () => {{
+      closeAcctMenu();
+      triggerCustomerGoogleSignIn();
+    }});
+    document.getElementById("ddLogoutBtn")?.addEventListener("click", async () => {{
+      closeAcctMenu();
+      if (fbAuth) await signOut(fbAuth);
     }});
     document.getElementById("custEmailForm").addEventListener("submit", async (e) => {{
       e.preventDefault();
@@ -1682,7 +1859,8 @@ def build_storefront_html(rows: list[dict], profile: dict) -> str:
       if (fbAuth) await signOut(fbAuth);
     }});
 
-    document.getElementById("dealerLoginOpenBtn").addEventListener("click", () => {{
+    document.getElementById("dealerLoginOpenBtn")?.addEventListener("click", () => {{
+      closeAcctMenu();
       document.getElementById("dealerLoginModal").classList.add("open");
     }});
     document.getElementById("closeDealerLoginBtn").addEventListener("click", () => {{
