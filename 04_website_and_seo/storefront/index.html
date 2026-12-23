@@ -80,9 +80,10 @@
     .side-cat-rail {
       width: 224px; flex: 0 0 224px; background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 5px;
-      position: sticky; top: 72px; max-height: calc(100vh - 142px); overflow-y: auto;
+      position: sticky; top: 72px; max-height: calc(100vh - 142px); overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none;
       box-shadow: 0 2px 10px rgba(15,23,42,0.04); z-index: 10;
     }
+    .side-cat-rail::-webkit-scrollbar { display: none; }
     .side-cat-title { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 4px 8px 6px; border-bottom: 1px solid var(--border); margin-bottom: 2px; }
     .rail-cat-btn {
       position: relative; width: 100%; background: transparent; border: 1px solid transparent;
@@ -105,9 +106,6 @@
     .rail-name { font-size: 0.8rem; font-weight: 700; line-height: 1.25; word-break: break-word; }
     .rail-cnt { font-size: 0.69rem; color: var(--muted); font-weight: 600; }
     .catalog-stage { flex: 1 1 auto; min-width: 0; width: 100%; }
-    @media (min-width: 641px) {
-      .catalog-stage { max-height: calc(100vh - 142px); overflow-y: auto; padding-right: 4px; overscroll-behavior: auto; }
-    }
     .cat-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
     .chip { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 0.79rem; font-weight: 600; cursor: pointer; transition: all 0.18s; white-space: nowrap; flex: 0 0 auto; }
     .chip:hover { border-color: var(--primary); color: var(--primary-dark); }
