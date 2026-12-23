@@ -264,9 +264,9 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     .admin-sidebar {{
       width: 262px; flex: 0 0 262px; background: var(--sidebar-bg); color: #e2e8f0;
       border-right: 1px solid var(--sidebar-border); display: flex; flex-direction: column;
-      padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 50;
+      padding: 18px 14px; position: sticky; top: 0; height: 100vh; overflow: hidden; z-index: 50;
     }}
-    .side-brand {{ padding-bottom: 14px; border-bottom: 1px solid var(--sidebar-border); margin-bottom: 14px; }}
+    .side-brand {{ flex: 0 0 auto; padding-bottom: 14px; border-bottom: 1px solid var(--sidebar-border); margin-bottom: 14px; }}
     .side-brand-title {{ font-size: 1.05rem; font-weight: 800; color: #fff; letter-spacing: -0.01em; }}
     .side-brand-sub {{ font-size: 0.74rem; color: #94a3b8; margin-top: 2px; }}
     .side-badges {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }}
@@ -274,7 +274,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     .side-sync-pill {{ background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(34,197,94,0.3); border-radius: 999px; padding: 3px 9px; font-size: 0.7rem; font-weight: 700; }}
     .side-group {{ margin-bottom: 14px; }}
     .side-group-label {{ font-size: 0.67rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #64748b; padding: 0 10px 6px; }}
-    .side-nav {{ display: flex; flex-direction: column; gap: 3px; flex: 1; }}
+    .side-nav {{ display: flex; flex-direction: column; gap: 3px; flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-right: 2px; }}
     .tab-btn {{
       width: 100%; text-align: left; background: transparent; color: #cbd5e1; border: 0;
       border-radius: 10px; padding: 9px 11px; font-size: 0.83rem; font-weight: 600;
@@ -282,7 +282,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }}
     .tab-btn:hover {{ background: rgba(255,255,255,0.08); color: #fff; }}
     .tab-btn.active {{ background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(2,132,199,0.28); }}
-    .side-footer {{ margin-top: auto; padding-top: 12px; border-top: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 8px; }}
+    .side-footer {{ flex: 0 0 auto; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--sidebar-border); display: flex; flex-direction: column; gap: 8px; }}
     .admin-main {{ flex: 1 1 auto; min-width: 0; width: 100%; max-width: 100%; padding: 16px 22px 48px; display: flex; flex-direction: column; gap: 14px; }}
     .admin-topbar {{
       background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px;
@@ -331,6 +331,28 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       display: flex; gap: 9px; flex-wrap: wrap; align-items: center; justify-content: space-between;
     }}
     .form-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 9px; }}
+    .inv-chips-row {{ display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding: 4px 0 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }}
+    .inv-chips-row::-webkit-scrollbar {{ display: none; }}
+    .inv-cat-pill {{
+      flex: 0 0 auto; white-space: nowrap; background: #f8fafc; color: #334155;
+      border: 1px solid #cbd5e1; border-radius: 999px; padding: 5px 11px;
+      font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }}
+    .inv-cat-pill.active {{ background: #0f172a; color: #fff; border-color: #0f172a; }}
+    .inv-sub-pill {{
+      flex: 0 0 auto; white-space: nowrap; background: #eff6ff; color: #0369a1;
+      border: 1px solid #bae6fd; border-radius: 999px; padding: 4px 10px;
+      font-size: 0.73rem; font-weight: 700; cursor: pointer;
+    }}
+    .inv-sub-pill.active {{ background: #0284c7; color: #fff; border-color: #0284c7; }}
+    .inv-group-row td {{
+      background: #f1f5f9; color: #0f172a; font-weight: 800; font-size: 0.79rem;
+      padding: 8px 10px; border-top: 2px solid #cbd5e1; border-bottom: 1px solid #cbd5e1;
+    }}
+    .inv-sub-badge {{
+      display: inline-block; margin-top: 2px; background: #e0f2fe; color: #0369a1;
+      padding: 1px 7px; border-radius: 999px; font-size: 0.69rem; font-weight: 700;
+    }}
     .table-wrap {{ width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; }}
     table {{ width: 100%; border-collapse: collapse; font-size: 0.82rem; color: #0f172a; }}
     th {{ background: #f8fafc; color: #334155; font-weight: 700; text-align: left; padding: 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }}
@@ -564,13 +586,16 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           <p class="sub" style="margin:2px 0 0;">Search, add items, edit descriptions/prices/photos, import CSV, or delete discontinued SKUs</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <input id="invSearch" type="search" placeholder="Search SKU, item, brand..." style="min-width:190px;" />
+          <input id="invSearch" type="search" placeholder="Search SKU, item, brand, sub-category..." style="min-width:190px;" />
           <select id="invCatFilter"><option value="">All Categories</option></select>
+          <select id="invSubCatFilter"><option value="">All Sub-Categories</option></select>
           <a class="btn btn-outline" href="../index.html" target="_blank" rel="noopener">Open Storefront ↗</a>
           <label class="btn btn-green" id="importInvLabel" style="display:none;cursor:pointer;">Import Inventory CSV<input id="importInvInput" type="file" accept=".csv,text/csv" style="display:none;" /></label>
           <button class="btn btn-outline" id="exportInvBtn" type="button">Export Inventory CSV</button>
         </div>
       </div>
+      <div id="invCatChips" class="inv-chips-row"></div>
+      <div id="invSubCatChips" class="inv-chips-row" style="padding-top:0;margin-bottom:8px;"></div>
       <div id="invBanner" class="status-banner"></div>
       <form id="addProductForm" class="form-grid" style="display:none;margin-bottom:14px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--card);">
         <input id="newSku" type="text" placeholder="SKU (e.g. SS-NEW-001)" required />
@@ -926,7 +951,8 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       onAuthStateChanged, signOut
     }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import {{
-      getFirestore, collection, doc, getDoc, setDoc, addDoc, updateDoc,
+      getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
+      collection, doc, getDoc, setDoc, addDoc, updateDoc,
       onSnapshot, serverTimestamp, writeBatch
     }} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
@@ -953,7 +979,36 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
 
     const fbApp = initializeApp(FIREBASE_CONFIG);
     const auth = getAuth(fbApp);
-    const db = getFirestore(fbApp);
+    let db;
+    try {{
+      db = initializeFirestore(fbApp, {{
+        localCache: persistentLocalCache({{ tabManager: persistentMultipleTabManager() }})
+      }});
+    }} catch (e) {{
+      db = getFirestore(fbApp);
+    }}
+
+    function refreshSyncBadge() {{
+      const pill = document.getElementById("syncModePill");
+      if (!pill) return;
+      if (mode === "cloud") {{
+        if (navigator.onLine) {{
+          pill.textContent = "CLOUD LIVE";
+          pill.style.background = "rgba(34,197,94,0.16)";
+          pill.style.color = "#4ade80";
+        }} else {{
+          pill.textContent = "OFFLINE QUEUED";
+          pill.style.background = "rgba(245,158,11,0.2)";
+          pill.style.color = "#fbbf24";
+        }}
+      }} else {{
+        pill.textContent = "LOCAL DEMO";
+        pill.style.background = "rgba(56,189,248,0.16)";
+        pill.style.color = "#38bdf8";
+      }}
+    }}
+    window.addEventListener("online", refreshSyncBadge);
+    window.addEventListener("offline", refreshSyncBadge);
 
     let mode = "local"; // "cloud" | "local"
     let currentUser = null;
@@ -1400,32 +1455,133 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       }}).join("");
     }}
 
+    function getOpsSubCategory(item) {{
+      const explicit = String(item["Sub-Category"] || item.subCategory || "").trim();
+      if (explicit) return explicit;
+      const cat = String(item.Category || "").toLowerCase();
+      const txt = `${{item["Item Name"] || ""}} ${{item["Customer Description"] || ""}}`.toLowerCase();
+      if (cat.includes("security") || cat.includes("cctv")) {{
+        if (/dvr|nvr|hard disk|hdd/.test(txt)) return "DVR / NVR & Storage";
+        if (/power supply|bnc|battery|package|cable|ups/.test(txt)) return "CCTV Power & Installation";
+        return "CCTV Cameras";
+      }}
+      if (cat.includes("network") || cat.includes("internet")) {{
+        if (/switch|cable|fiber|patch/.test(txt)) return "Switches & LAN/Fiber Cables";
+        return "Wi-Fi, SIM Routers & Mesh";
+      }}
+      if (cat.includes("smart")) {{
+        if (/doorbell|lock|voice|biometric/.test(txt)) return "Smart Locks & Security";
+        return "Smart Plugs, Switches & Bulbs";
+      }}
+      if (cat.includes("furniture") || cat.includes("almirah")) {{
+        if (/sofa|sectional/.test(txt)) return "Sofas & Living Room Sets";
+        return "Almirahs & Showcases";
+      }}
+      if (cat.includes("power") || cat.includes("appliances")) {{
+        if (/inverter|battery|solar|pcu/.test(txt)) return "Inverters, Batteries & Solar";
+        if (/\\btv\\b|dish tv|dth|set-top/.test(txt)) return "LED TVs & Dish TV DTH";
+        if (/speaker|jolt|thump|monster|dj/.test(txt)) return "DJ & Party Speakers";
+        if (/refrigerator|fridge|washing|cooler|fan/.test(txt)) return "Refrigerators, Coolers & Fans";
+        return "Kitchen & Home Utilities";
+      }}
+      return "Power Strips & Accessories";
+    }}
+
+    window.setInvCat = function(cat) {{
+      const catSel = document.getElementById("invCatFilter");
+      const subSel = document.getElementById("invSubCatFilter");
+      if (catSel) catSel.value = cat;
+      if (subSel) subSel.value = "";
+      renderInventory();
+    }};
+
+    window.setInvSubCat = function(sub) {{
+      const subSel = document.getElementById("invSubCatFilter");
+      if (subSel) subSel.value = sub;
+      renderInventory();
+    }};
+
     function renderInventory() {{
       const q = (document.getElementById("invSearch").value || "").trim().toLowerCase();
       const catSel = document.getElementById("invCatFilter");
+      const subSel = document.getElementById("invSubCatFilter");
       const activeCat = catSel ? catSel.value : "";
+      const catCounts = {{}};
+      state.items.forEach(i => {{
+        const c = i.Category || "General";
+        catCounts[c] = (catCounts[c] || 0) + 1;
+      }});
+      const cats = Object.keys(catCounts).sort();
       if (catSel) {{
-        const cats = [...new Set(state.items.map(i => i.Category).filter(Boolean))].sort();
         catSel.innerHTML = `<option value="">All Categories (${{state.items.length}})</option>` +
-          cats.map(c => `<option value="${{escQs(c)}}">${{escQs(c)}}</option>`).join("");
+          cats.map(c => `<option value="${{escQs(c)}}">${{escQs(c)}} (${{catCounts[c]}})</option>`).join("");
         catSel.value = activeCat;
       }}
+      const catChips = document.getElementById("invCatChips");
+      if (catChips) {{
+        catChips.innerHTML = [`<button type="button" class="inv-cat-pill ${{activeCat === "" ? "active" : ""}}" onclick="setInvCat('')">All (${{state.items.length}})</button>`]
+          .concat(cats.map(c => `<button type="button" class="inv-cat-pill ${{activeCat === c ? "active" : ""}}" onclick="setInvCat('${{escQs(c)}}')">${{escQs(c)}} (${{catCounts[c]}})</button>`))
+          .join("");
+      }}
+
+      const inCat = state.items.filter(i => !activeCat || (i.Category || "General") === activeCat);
+      const subCounts = {{}};
+      inCat.forEach(i => {{
+        const sc = getOpsSubCategory(i);
+        subCounts[sc] = (subCounts[sc] || 0) + 1;
+      }});
+      const subCats = Object.keys(subCounts).sort();
+      let activeSub = subSel ? subSel.value : "";
+      if (activeSub && !subCounts[activeSub]) activeSub = "";
+      if (subSel) {{
+        subSel.innerHTML = `<option value="">All Sub-Categories (${{inCat.length}})</option>` +
+          subCats.map(sc => `<option value="${{escQs(sc)}}">${{escQs(sc)}} (${{subCounts[sc]}})</option>`).join("");
+        subSel.value = activeSub;
+      }}
+      const subChips = document.getElementById("invSubCatChips");
+      if (subChips) {{
+        subChips.innerHTML = [`<button type="button" class="inv-sub-pill ${{activeSub === "" ? "active" : ""}}" onclick="setInvSubCat('')">All Sub-Categories (${{inCat.length}})</button>`]
+          .concat(subCats.map(sc => `<button type="button" class="inv-sub-pill ${{activeSub === sc ? "active" : ""}}" onclick="setInvSubCat('${{escQs(sc)}}')">${{escQs(sc)}} (${{subCounts[sc]}})</button>`))
+          .join("");
+      }}
+
       const canEditStock = activeRole === "owner" || activeRole === "manager";
       const isOwner = activeRole === "owner";
+      const colSpan = isOwner ? 12 : 9;
 
       document.getElementById("invHead").innerHTML = `<tr>
-        <th>Photo</th><th>SKU</th><th>Product &amp; Category</th>${{isOwner ? "<th>Customer Description</th>" : ""}}<th>Brand</th><th>Stock</th>
+        <th>Photo</th><th>SKU</th><th>Product &amp; Sub-Category</th>${{isOwner ? "<th>Customer Description</th>" : ""}}<th>Brand</th><th>Stock</th>
         ${{isOwner ? "<th>Cost</th>" : ""}}
         <th>MRP</th><th>Disc %</th><th>Selling</th><th>Status</th>${{isOwner ? "<th>Delete</th>" : ""}}
       </tr>`;
 
-      const filtered = state.items.filter(i => {{
-        if (activeCat && i.Category !== activeCat) return false;
-        if (q && !(i["Master SKU"] + " " + i["Item Name"] + " " + i.Brand + " " + i.Category + " " + (i["Customer Description"] || "")).toLowerCase().includes(q)) return false;
-        return true;
+      const filtered = inCat
+        .map(i => ({{ ...i, _subCat: getOpsSubCategory(i) }}))
+        .filter(i => {{
+          if (activeSub && i._subCat !== activeSub) return false;
+          if (q && !(i["Master SKU"] + " " + i["Item Name"] + " " + i.Brand + " " + i.Category + " " + i._subCat + " " + (i["Customer Description"] || "")).toLowerCase().includes(q)) return false;
+          return true;
+        }})
+        .sort((a, b) =>
+          String(a.Category || "").localeCompare(String(b.Category || "")) ||
+          String(a._subCat || "").localeCompare(String(b._subCat || "")) ||
+          String(a["Master SKU"] || "").localeCompare(String(b["Master SKU"] || ""))
+        );
+
+      const groupCounts = {{}};
+      filtered.forEach(i => {{
+        const gk = `${{i.Category || "General"}}|||${{i._subCat}}`;
+        groupCounts[gk] = (groupCounts[gk] || 0) + 1;
       }});
+      let lastGroup = "";
 
       document.getElementById("invBody").innerHTML = filtered.map(i => {{
+        const gk = `${{i.Category || "General"}}|||${{i._subCat}}`;
+        let groupHeaderHtml = "";
+        if (gk !== lastGroup) {{
+          lastGroup = gk;
+          groupHeaderHtml = `<tr class="inv-group-row"><td colspan="${{colSpan}}">${{escQs(i.Category || "General")}} &rsaquo; <span style="color:var(--primary);">${{escQs(i._subCat)}}</span> <span class="badge" style="margin-left:6px;">${{groupCounts[gk]}} item(s)</span></td></tr>`;
+        }}
         const qty = Number(i["Stock Qty"] || 0);
         const isLow = qty <= BUFFER_MAX;
         const sku = i["Master SKU"];
@@ -1457,10 +1613,10 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           ? `<td><button type="button" class="btn btn-red" style="padding:4px 9px;font-size:0.74rem;" onclick="deleteProduct('${{skuSafe}}')">Delete</button></td>`
           : "";
 
-        return `<tr>
+        return `${{groupHeaderHtml}}<tr>
           ${{photoCell}}
           <td><code>${{skuSafe}}</code></td>
-          <td><strong>${{escQs(i["Item Name"])}}</strong><br><small style="color:var(--muted);">${{escQs(i.Category)}}</small></td>
+          <td><strong>${{escQs(i["Item Name"])}}</strong><br><small style="color:var(--muted);">${{escQs(i.Category)}}</small><br><span class="inv-sub-badge">${{escQs(i._subCat)}}</span></td>
           ${{descCell}}
           <td>${{escQs(i.Brand)}}</td>
           <td>${{stockCell}}</td>
@@ -1471,7 +1627,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
           <td><span class="badge ${{isLow ? "low" : "ok"}}">${{isLow ? "Low Stock" : "OK"}}</span></td>
           ${{delCell}}
         </tr>`;
-      }}).join("") || `<tr><td colspan="12" style="color:var(--muted);text-align:center;padding:18px;">No products match your search/filter.</td></tr>`;
+      }}).join("") || `<tr><td colspan="${{colSpan}}" style="color:var(--muted);text-align:center;padding:18px;">No products match your search/filter.</td></tr>`;
     }}
 
     function renderAlerts() {{
@@ -2265,7 +2421,12 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
     }});
 
     document.getElementById("invSearch").addEventListener("input", renderInventory);
-    document.getElementById("invCatFilter")?.addEventListener("change", renderInventory);
+    document.getElementById("invCatFilter")?.addEventListener("change", () => {{
+      const subSel = document.getElementById("invSubCatFilter");
+      if (subSel) subSel.value = "";
+      renderInventory();
+    }});
+    document.getElementById("invSubCatFilter")?.addEventListener("change", renderInventory);
 
     function escQs(val) {{
       return String(val || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -3011,8 +3172,7 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
       const isOwn = activeRole === "owner";
       const canMgr = isOwn || activeRole === "manager";
       document.getElementById("roleBadge").textContent = activeRole.toUpperCase() + " VIEW";
-      const syncPill = document.getElementById("syncModePill");
-      if (syncPill) syncPill.textContent = mode === "cloud" ? "CLOUD LIVE" : "LOCAL DEMO";
+      refreshSyncBadge();
       document.getElementById("invRoleTag").textContent = activeRole.toUpperCase();
       document.getElementById("roleSubtitle").textContent =
         (mode === "cloud" ? `Cloud Live (${{currentUser.email}})` : "Local Offline Demo (This Device Only)") + "{wa_label}{gstin_label}";
