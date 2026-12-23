@@ -2838,7 +2838,6 @@ def build_app_html(rows: list[dict], profile: dict) -> str:
                 name: merged["Item Name"],
                 brand: merged["Brand"],
                 category: merged["Category"],
-                subCategory: merged["Sub-Category"] || getOpsSubCategory(merged),
                 mrp,
                 discountPct: disc,
                 sellingPrice: selling,
